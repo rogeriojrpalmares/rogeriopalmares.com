@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>IKEv1 in a packet capture: Main Mode and Quick Mode, message by message | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="IKEv1 in a packet capture: Main Mode and Quick Mode, message by message" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="How two IPsec peers agree keys with IKEv1, read from a Wireshark capture: the six messages of Main Mode, the three of Quick Mode, where NAT traversal moves to UDP 4500, and why Aggressive Mode exposes the pre-shared key." />
+<meta property="og:description" content="How two IPsec peers agree keys with IKEv1, read from a Wireshark capture: the six messages of Main Mode, the three of Quick Mode, where NAT traversal moves to UDP 4500, and why Aggressive Mode exposes the pre-shared key." />
+<link rel="canonical" href="https://rogeriopalmares.com/notes/ikev1-main-mode-quick-mode/" />
+<meta property="og:url" content="https://rogeriopalmares.com/notes/ikev1-main-mode-quick-mode/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2025-11-02T09:00:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="IKEv1 in a packet capture: Main Mode and Quick Mode, message by message" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"dateModified":"2025-11-02T09:00:00+00:00","datePublished":"2025-11-02T09:00:00+00:00","description":"How two IPsec peers agree keys with IKEv1, read from a Wireshark capture: the six messages of Main Mode, the three of Quick Mode, where NAT traversal moves to UDP 4500, and why Aggressive Mode exposes the pre-shared key.","headline":"IKEv1 in a packet capture: Main Mode and Quick Mode, message by message","image":"https://rogeriopalmares.com/assets/img/social-card.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://rogeriopalmares.com/notes/ikev1-main-mode-quick-mode/"},"url":"https://rogeriopalmares.com/notes/ikev1-main-mode-quick-mode/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+
+</head>
+<body class="page-post">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/" aria-current="page">Notes</a></li>
+      <li><a href="/protocols/">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <article class="post">
+  <header class="post-head">
+    <p class="post-meta">
+      <time datetime="2025-11-02T09:00:00+00:00">2025-11-02</time><span>IPsec</span>
+      <span>10 min read</span>
+    </p>
+    <h1>IKEv1 in a packet capture: Main Mode and Quick Mode, message by message</h1>
+    <p class="page-lede">How two IPsec peers agree keys with IKEv1, read from a Wireshark capture: the six messages of Main Mode, the three of Quick Mode, where NAT traversal moves to UDP 4500, and why Aggressive Mode exposes the pre-shared key.</p>
+  </header>
+
+  <div class="post-body">
+    <aside class="toc" aria-label="Contents" hidden></aside>
+    <div class="prose">
+      <p>IPsec is a suite of protocols that secures traffic at the IP layer.<sup id="fnref:4301" role="doc-noteref"><a href="#fn:4301" class="footnote" rel="footnote">1</a></sup> It answers four questions about every packet:</p>
+
+<ul>
+  <li><strong>Authentication.</strong> Who sent it?</li>
+  <li><strong>Integrity.</strong> Was it changed in transit?</li>
+  <li><strong>Confidentiality.</strong> Can anyone else read it?</li>
+  <li><strong>Anti-replay.</strong> Have I already received it?</li>
+</ul>
+
+<p>Before two peers can protect anything, they have to agree on algorithms and keys. That is the job of the Internet Key Exchange (IKE). This note follows the first version, IKEv1,<sup id="fnref:2409" role="doc-noteref"><a href="#fn:2409" class="footnote" rel="footnote">2</a></sup> through a Wireshark capture of a site-to-site tunnel, message by message. IKEv2 has replaced it in new designs, but IKEv1 is still common on older firewalls and cloud VPN gateways, and it is where most of the vocabulary comes from.</p>
+
+<h2 id="where-ike-comes-from">Where IKE comes from</h2>
+
+<p>IKE and ISAKMP are often used as if they were the same thing. IKE is built from three earlier pieces:</p>
+
+<ul>
+  <li><strong>ISAKMP</strong> defines the framework: message formats, payloads and the security association (SA) life cycle. It does not define how keys are exchanged or how peers authenticate.</li>
+  <li><strong>Oakley</strong> describes a series of key exchanges, called modes, and what each provides, such as perfect forward secrecy, identity protection and authentication.</li>
+  <li><strong>SKEME</strong> contributes a key exchange technique with anonymity, repudiability and quick key refresh.</li>
+</ul>
+
+<p>IKEv1 works in two phases. <strong>Phase 1</strong> builds a protected channel between the peers, the ISAKMP SA, and can run in Main Mode or Aggressive Mode. <strong>Phase 2</strong>, Quick Mode, runs inside that channel and negotiates the IPsec SAs that carry user traffic, which is why it is often called the IPsec phase.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 572" role="img" aria-labelledby="ik-title ik-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="ik-title">IKEv1 Main Mode and Quick Mode</title>
+<desc id="ik-desc">Phase 1 Main Mode takes six messages: two to agree the proposal, two to exchange Diffie-Hellman values, nonces and NAT discovery hashes, after which both peers derive SKEYID_d, SKEYID_a and SKEYID_e, then two encrypted messages carrying identity and an authentication hash on UDP 4500. Phase 2 Quick Mode takes three encrypted messages, after which ESP traffic flows in one security association each way.</desc>
+<defs>
+<marker id="ik-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="ik-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="50" y="14" width="120" height="42" rx="4"/><text class="d-t" x="110" y="40" text-anchor="middle">Initiator</text>
+<rect class="d-node" x="470" y="14" width="120" height="42" rx="4"/><text class="d-t" x="530" y="40" text-anchor="middle">Responder</text>
+<line class="d-lifeline" x1="110" y1="56" x2="110" y2="558"/>
+<line class="d-lifeline" x1="530" y1="56" x2="530" y2="558"/>
+<text class="d-xs" x="320" y="76" text-anchor="middle">Phase 1: Main Mode</text>
+<line class="d-msg" x1="110" y1="108" x2="528" y2="108" marker-end="url(#ik-a)"/>
+<circle class="d-badge" cx="124" cy="94" r="8"/><text class="d-num" x="124" y="98" text-anchor="middle">1</text>
+<text class="d-s" x="320" y="100" text-anchor="middle">SA proposal, vendor IDs</text>
+<text class="d-xs d-mono" x="320" y="124" text-anchor="middle">UDP 500, responder cookie still zero</text>
+<line class="d-msg" x1="530" y1="164" x2="112" y2="164" marker-end="url(#ik-a)"/>
+<circle class="d-badge" cx="516" cy="150" r="8"/><text class="d-num" x="516" y="154" text-anchor="middle">2</text>
+<text class="d-s" x="320" y="156" text-anchor="middle">chosen transform, vendor IDs</text>
+<line class="d-msg" x1="110" y1="208" x2="528" y2="208" marker-end="url(#ik-a)"/>
+<circle class="d-badge" cx="124" cy="194" r="8"/><text class="d-num" x="124" y="198" text-anchor="middle">3</text>
+<text class="d-s" x="320" y="200" text-anchor="middle">KE, Ni, NAT-D</text>
+<line class="d-msg" x1="530" y1="252" x2="112" y2="252" marker-end="url(#ik-a)"/>
+<circle class="d-badge" cx="516" cy="238" r="8"/><text class="d-num" x="516" y="242" text-anchor="middle">4</text>
+<text class="d-s" x="320" y="244" text-anchor="middle">KE, Nr, NAT-D</text>
+<rect class="d-zone-c" x="150" y="268" width="340" height="30" rx="3"/>
+<text class="d-xs" x="320" y="287" text-anchor="middle">both sides derive SKEYID_d, SKEYID_a, SKEYID_e</text>
+<line class="d-msg-hi" x1="110" y1="332" x2="528" y2="332" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="124" cy="318" r="8"/><text class="d-num" x="124" y="322" text-anchor="middle">5</text>
+<text class="d-s d-hi" x="320" y="324" text-anchor="middle">IDi, HASH_I</text>
+<text class="d-xs d-mono" x="320" y="348" text-anchor="middle">UDP 4500, encrypted from here on</text>
+<line class="d-msg-hi" x1="530" y1="388" x2="112" y2="388" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="516" cy="374" r="8"/><text class="d-num" x="516" y="378" text-anchor="middle">6</text>
+<text class="d-s d-hi" x="320" y="380" text-anchor="middle">IDr, HASH_R</text>
+<line class="d-zone-line" x1="8" y1="408" x2="632" y2="408"/>
+<text class="d-xs" x="632" y="402" text-anchor="end">ISAKMP SA up</text>
+<text class="d-xs" x="320" y="428" text-anchor="middle">Phase 2: Quick Mode</text>
+<line class="d-msg-hi" x1="110" y1="456" x2="528" y2="456" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="124" cy="442" r="8"/><text class="d-num" x="124" y="446" text-anchor="middle">1</text>
+<text class="d-s d-hi" x="320" y="448" text-anchor="middle">HASH(1), SA, Ni, [KE], [IDci, IDcr]</text>
+<line class="d-msg-hi" x1="530" y1="496" x2="112" y2="496" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="516" cy="482" r="8"/><text class="d-num" x="516" y="486" text-anchor="middle">2</text>
+<text class="d-s d-hi" x="320" y="488" text-anchor="middle">HASH(2), SA, Nr, [KE], [IDci, IDcr]</text>
+<line class="d-msg-hi" x1="110" y1="536" x2="528" y2="536" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="124" cy="522" r="8"/><text class="d-num" x="124" y="526" text-anchor="middle">3</text>
+<text class="d-s d-hi" x="320" y="528" text-anchor="middle">HASH(3)</text>
+<line class="d-lag" x1="114" y1="562" x2="526" y2="562"/>
+<text class="d-s" x="320" y="554" text-anchor="middle">then ESP: one SA in each direction, each with its own SPI</text>
+</svg>
+
+<figcaption><b>The whole exchange.</b> Main Mode spends four messages agreeing a proposal and a Diffie–Hellman secret, then two encrypted messages proving who each peer is. Quick Mode runs entirely inside that protection and ends with one ESP security association in each direction.</figcaption>
+</figure>
+
+<h2 id="phase-1-main-mode">Phase 1: Main Mode</h2>
+
+<h3 id="messages-1-and-2-the-proposal">Messages 1 and 2: the proposal</h3>
+
+<p>The initiator opens on UDP 500 and offers one or more transforms. Each transform is a complete set: encryption algorithm, key length, hash, Diffie–Hellman group, authentication method and lifetime.</p>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/main-mode-1.png"><img src="/assets/img/notes/ipsec/main-mode-1.png" width="905" height="1328" loading="lazy" alt="Wireshark detail of Main Mode message 1: UDP 500 to 500, exchange type Identity Protection (Main Mode), responder SPI all zeros, one proposal with a single transform of AES-CBC 128, SHA, the alternate 1024-bit MODP group, pre-shared key authentication and a lifetime of 28800 seconds, followed by vendor ID payloads for XAUTH, RFC 3706 Dead Peer Detection and Cisco fragmentation."></a>
+<figcaption><b>Message 1.</b> A single transform: AES-CBC with a 128-bit key, SHA-1, Diffie–Hellman group 2 (the 1024-bit MODP group), pre-shared key authentication and an eight-hour lifetime. The responder SPI is still all zeros because the responder hasn't answered yet.</figcaption>
+</figure>
+
+<p>What Wireshark labels as SPIs here are the ISAKMP cookies, one chosen by each peer. Together they identify this ISAKMP SA for the rest of the exchange. The vendor ID payloads advertise optional features. This initiator supports XAUTH, Dead Peer Detection (DPD), Cisco’s IKE fragmentation and NAT traversal.</p>
+
+<p>In message 2, the responder picks a transform it supports from the ones offered, fills in its own cookie and sends its vendor IDs back. Its vendor IDs show that it also supports DPD and NAT traversal, so both features are switched on for this tunnel.</p>
+
+<p>The algorithms in this capture are old. Group 2 and SHA-1 are kept for compatibility with legacy peers; a new tunnel should use group 14 or higher and SHA-256 or better.</p>
+
+<h3 id="messages-3-and-4-the-key-exchange">Messages 3 and 4: the key exchange</h3>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/main-mode-3.png"><img src="/assets/img/notes/ipsec/main-mode-3.png" width="740" height="762" loading="lazy" alt="Wireshark detail of Main Mode message 3 on UDP 500: a Key Exchange payload of 132 bytes, a Nonce payload of 36 bytes and two NAT-D payloads, each carrying a hash of an address and port."></a>
+<figcaption><b>Message 3, from the initiator.</b> Key exchange data, a nonce and two NAT discovery hashes.</figcaption>
+</figure>
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/main-mode-4.png"><img src="/assets/img/notes/ipsec/main-mode-4.png" width="1093" height="1099" loading="lazy" alt="Wireshark detail of Main Mode message 4 on UDP 500: a Key Exchange payload of 132 bytes, a Nonce payload of 20 bytes and two NAT-D payloads."></a>
+<figcaption><b>Message 4, from the responder.</b> The same payloads in the other direction.</figcaption>
+</figure>
+
+<p>Each peer sends its Diffie–Hellman public value, a nonce (a large random number) and NAT discovery (NAT-D) hashes. The key exchange payload is 132 bytes: a 4-byte header and 128 bytes, or 1024 bits, of public value, as group 2 requires.</p>
+
+<p>NAT-D hashes are how the peers find out whether a NAT sits between them. Each peer hashes the addresses and ports it believes are in use and sends the result. If the hash of what the other side actually received doesn’t match, something on the path rewrote the packet.</p>
+
+<p>After message 4, each peer has everything it needs to compute the shared secret and derive three keys:</p>
+
+<ul>
+  <li><strong>SKEYID_e</strong> encrypts the remaining ISAKMP messages.</li>
+  <li><strong>SKEYID_a</strong> authenticates them.</li>
+  <li><strong>SKEYID_d</strong> is the material from which the IPsec keys are derived in Phase 2.</li>
+</ul>
+
+<h3 id="messages-5-and-6-proving-identity">Messages 5 and 6: proving identity</h3>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/main-mode-5.png"><img src="/assets/img/notes/ipsec/main-mode-5.png" width="1110" height="915" loading="lazy" alt="Wireshark detail of Main Mode message 5 on UDP 4500 to 4500: UDP encapsulation of IPsec packets with a non-ESP marker, the encryption flag set and 80 bytes of encrypted data."></a>
+<figcaption><b>Message 5.</b> Now on UDP 4500, with the encryption flag set. The payload is opaque.</figcaption>
+</figure>
+
+<p>Messages 5 and 6 are encrypted with SKEYID_e, so Wireshark can’t show what is inside. Each carries an identification payload, an IP address or hostname, and a hash that proves the sender knows the pre-shared key. Because both travel encrypted, an observer never sees who is authenticating, which is why Main Mode is also called identity protection mode.</p>
+
+<p>The ports have changed to UDP 4500. NAT traversal is in use,<sup id="fnref:3947" role="doc-noteref"><a href="#fn:3947" class="footnote" rel="footnote">3</a></sup> so from here on ISAKMP rides inside UDP 4500, with a four-byte non-ESP marker of zeros in front of it. The marker lets the receiver tell IKE messages apart from ESP packets, which will share the same port once the tunnel is up. The standard requires the move to 4500 when the NAT-D hashes reveal a NAT; many implementations move whenever both peers support NAT traversal.</p>
+
+<h2 id="phase-2-quick-mode">Phase 2: Quick Mode</h2>
+
+<h3 id="messages-1-and-2">Messages 1 and 2</h3>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/quick-mode-1.png"><img src="/assets/img/notes/ipsec/quick-mode-1.png" width="1110" height="522" loading="lazy" alt="Wireshark detail of Quick Mode message 1: exchange type Quick Mode, encryption flag set, a non-zero message ID of 0x56f16702 and 288 bytes of encrypted data."></a>
+<figcaption><b>Quick Mode message 1.</b> Encrypted under the ISAKMP SA. Unlike Main Mode, it has a non-zero message ID, which ties the three Quick Mode messages together.</figcaption>
+</figure>
+
+<p>Quick Mode is protected by the ISAKMP SA from its first message, so its contents are hidden too. The first two messages carry:</p>
+
+<ul>
+  <li><strong>The SA proposal</strong>, offered by the initiator and chosen by the responder. It names the IPsec protocol: Encapsulating Security Payload (ESP), which encrypts and authenticates, or Authentication Header (AH), which authenticates only and is rarely used now. It also sets the mode, tunnel or transport.</li>
+  <li><strong>SPIs.</strong> Each IPsec SA is one-way and is identified by a security parameter index (SPI). Each peer chooses the SPI for the SA it will receive on, so a working tunnel has two SAs and two SPIs.</li>
+  <li><strong>Nonces</strong>, fresh for this exchange.</li>
+  <li><strong>Perfect forward secrecy (PFS).</strong> If enabled, the messages carry new Diffie–Hellman values, so the IPsec keys don’t depend only on the Phase 1 secret. Without PFS, they are derived from SKEYID_d and the nonces.</li>
+  <li><strong>Proxy IDs</strong>, the traffic selectors: which source and destination subnets, protocols and ports the tunnel will carry. A mismatch here is one of the most common reasons a Phase 2 negotiation fails.</li>
+</ul>
+
+<h3 id="message-3">Message 3</h3>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/quick-mode-3.png"><img src="/assets/img/notes/ipsec/quick-mode-3.png" width="952" height="620" loading="lazy" alt="Wireshark detail of Quick Mode message 3: the same message ID 0x56f16702, encryption flag set and only 32 bytes of encrypted data."></a>
+<figcaption><b>Quick Mode message 3.</b> Only 32 bytes: a hash and padding.</figcaption>
+</figure>
+
+<p>The last message, from the initiator, contains only HASH(3). It proves the initiator is alive and received the responder’s reply, which lets the responder install the SAs. After it, ESP traffic starts to flow.</p>
+
+<h2 id="why-not-aggressive-mode">Why not Aggressive Mode?</h2>
+
+<p>Aggressive Mode completes Phase 1 in three messages instead of six. Fewer packets sounds easier to troubleshoot, so why do services such as AWS Site-to-Site VPN accept only Main Mode for IKEv1?</p>
+
+<p>Because of what the second message contains. In Aggressive Mode the responder’s first reply carries its Diffie–Hellman value, its nonce, its identity and its authentication hash, HASH_R, all in one message. Nothing has been agreed yet, so none of it can be encrypted.</p>
+
+<p>The pre-shared key is never sent. But HASH_R is computed from it, and every other input to that calculation is in the same cleartext exchange. Anyone who captures it, or simply sends a first message to the responder and records the reply, can try candidate keys offline until one produces the same hash. A weak pre-shared key falls quickly. Aggressive Mode also sends both identities in clear, so it gives up the identity protection that Main Mode provides.</p>
+
+<h2 id="what-to-take-from-it">What to take from it</h2>
+
+<p>IPsec rests on several mechanisms this note only touched: Diffie–Hellman, NAT traversal, Dead Peer Detection, ESP and AH. Reading a capture message by message is the fastest way to see how they fit together. The same approach works for IKEv2, which does the same job in four messages and is the version to choose for anything new.</p>
+
+<figure class="figure figure-capture figure-small">
+<img src="/assets/img/notes/ipsec/connection-closed.png" width="576" height="276" loading="lazy" alt="A dialogue box reading: Connection closed by remote host.">
+</figure>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:4301" role="doc-endnote">
+      <p>RFC 4301, Security Architecture for the Internet Protocol. <a href="#fnref:4301" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:2409" role="doc-endnote">
+      <p>RFC 2409, The Internet Key Exchange (IKE). IKEv2 is RFC 7296. <a href="#fnref:2409" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:3947" role="doc-endnote">
+      <p>RFC 3947, Negotiation of NAT-Traversal in the IKE, and RFC 3948 for the UDP encapsulation of ESP. <a href="#fnref:3947" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>
+
+    </div>
+  </div>
+
+  <footer class="post-foot">
+    <p class="byline">Written by <a href="/about/">Rogerio Palmares</a>, a network and security engineer in Dublin. Corrections and questions are welcome on <a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a>.</p>
+    <nav class="pager" aria-label="More notes">
+      <a class="pager-next" href="/notes/zero-trust-history-and-enforcement/"><span>Newer</span>Zero trust: where it came from and how vendors enforce it</a>
+    </nav>
+  </footer>
+</article>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+</body>
+</html>

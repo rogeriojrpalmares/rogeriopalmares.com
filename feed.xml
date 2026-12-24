@@ -1,0 +1,1207 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-GB"><generator uri="https://jekyllrb.com/" version="3.10.0">Jekyll</generator><link href="https://rogeriopalmares.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://rogeriopalmares.com/" rel="alternate" type="text/html" hreflang="en-GB" /><updated>2026-12-24T13:50:10+00:00</updated><id>https://rogeriopalmares.com/feed.xml</id><title type="html">Rogerio Palmares</title><subtitle>Explainers on how network security works, from zero trust access and microsegmentation to campus architecture, by Rogerio Palmares, a network and security engineer in Dublin.</subtitle><author><name>Rogerio Palmares</name></author><entry><title type="html">Campus network architectures: where the layer 3 boundary goes</title><link href="https://rogeriopalmares.com/notes/campus-network-architectures/" rel="alternate" type="text/html" title="Campus network architectures: where the layer 3 boundary goes" /><published>2026-12-19T11:00:00+00:00</published><updated>2026-12-19T11:00:00+00:00</updated><id>https://rogeriopalmares.com/notes/campus-network-architectures</id><content type="html" xml:base="https://rogeriopalmares.com/notes/campus-network-architectures/"><![CDATA[<p>Most campus architecture debates are one decision in disguise: where the boundary between layer 2 and layer 3 sits. That decision sets where the default gateway lives, whether spanning tree blocks links, how far a VLAN can stretch, how big a broadcast or failure domain gets, and where security policy can be enforced. The common designs are easiest to compare on exactly those terms.</p>
+
+<figure class="figure figure-scroll">
+<svg viewBox="0 0 720 520" role="img" aria-labelledby="ca-title ca-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="ca-title">Six campus architectures compared by layer 3 boundary</title>
+<desc id="ca-desc">Six small topologies. Three-tier with layer 2 access: gateway on distribution, one uplink blocked by spanning tree. Collapsed core: gateway on the core pair, access dual-homed with LAG. Routed access: gateway on every access switch, all links routed. EVPN core-distribution: gateway on distribution, access attached by ESI-LAG, VXLAN between distribution switches. EVPN IP Clos: anycast gateway on every access switch, VXLAN between access switches. Firewall as gateway: everything below the firewall is layer 2.</desc>
+<rect class="d-zone-line" x="8" y="8" width="232" height="228" rx="8"/>
+<text class="d-t" x="20" y="30">Three-tier, L2 access</text>
+<text class="d-xs" x="20" y="46">gateway on distribution (FHRP)</text>
+<text class="d-xs" x="18" y="88">Core</text>
+<text class="d-xs" x="18" y="142">Dist</text>
+<text class="d-xs" x="18" y="202">Access</text>
+<rect class="d-zone-b" x="14" y="156" width="220" height="64" rx="4"/>
+<line class="d-link" x1="104" y1="84" x2="172" y2="84"/>
+<line class="d-link" x1="104" y1="84" x2="104" y2="138"/>
+<line class="d-link" x1="104" y1="84" x2="172" y2="138"/>
+<line class="d-link" x1="172" y1="84" x2="104" y2="138"/>
+<line class="d-link" x1="172" y1="84" x2="172" y2="138"/>
+<line class="d-link" x1="104" y1="138" x2="172" y2="138"/>
+<line class="d-link" x1="104" y1="138" x2="80" y2="198"/>
+<line class="d-blocked" x1="172" y1="138" x2="80" y2="198"/>
+<line class="d-link" x1="104" y1="138" x2="138" y2="198"/>
+<line class="d-blocked" x1="172" y1="138" x2="138" y2="198"/>
+<line class="d-link" x1="104" y1="138" x2="196" y2="198"/>
+<line class="d-blocked" x1="172" y1="138" x2="196" y2="198"/>
+<rect class="d-node" x="84.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="84.0" y="130.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="152.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="152.0" y="130.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="60.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="118.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="176.0" y="190.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="118" cy="138" r="4"/>
+<circle class="d-gw" cx="186" cy="138" r="4"/>
+<line class="d-boundary" x1="16" y1="154" x2="232" y2="154"/>
+<text class="d-xs d-warn" x="230" y="149" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="230" y="167" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="248" y="8" width="232" height="228" rx="8"/>
+<text class="d-t" x="260" y="30">Collapsed core</text>
+<text class="d-xs" x="260" y="46">gateway on the core pair</text>
+<text class="d-xs" x="258" y="88">Core</text>
+<text class="d-xs" x="258" y="202">Access</text>
+<rect class="d-zone-b" x="254" y="102" width="220" height="118" rx="4"/>
+<line class="d-lag" x1="344" y1="84" x2="412" y2="84"/>
+<line class="d-lag" x1="344" y1="84" x2="320" y2="198"/>
+<line class="d-lag" x1="412" y1="84" x2="320" y2="198"/>
+<line class="d-lag" x1="344" y1="84" x2="378" y2="198"/>
+<line class="d-lag" x1="412" y1="84" x2="378" y2="198"/>
+<line class="d-lag" x1="344" y1="84" x2="436" y2="198"/>
+<line class="d-lag" x1="412" y1="84" x2="436" y2="198"/>
+<rect class="d-node" x="324.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="392.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="300.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="358.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="416.0" y="190.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="358" cy="84" r="4"/>
+<circle class="d-gw" cx="426" cy="84" r="4"/>
+<line class="d-boundary" x1="256" y1="100" x2="472" y2="100"/>
+<text class="d-xs d-warn" x="470" y="95" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="470" y="113" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="488" y="8" width="232" height="228" rx="8"/>
+<text class="d-t" x="500" y="30">Routed access</text>
+<text class="d-xs" x="500" y="46">gateway on every access switch</text>
+<text class="d-xs" x="498" y="88">Core</text>
+<text class="d-xs" x="498" y="142">Dist</text>
+<text class="d-xs" x="498" y="202">Access</text>
+<line class="d-link" x1="584" y1="84" x2="652" y2="84"/>
+<line class="d-link" x1="584" y1="84" x2="584" y2="138"/>
+<line class="d-link" x1="584" y1="84" x2="652" y2="138"/>
+<line class="d-link" x1="652" y1="84" x2="584" y2="138"/>
+<line class="d-link" x1="652" y1="84" x2="652" y2="138"/>
+<line class="d-link" x1="584" y1="138" x2="560" y2="198"/>
+<line class="d-link" x1="652" y1="138" x2="560" y2="198"/>
+<line class="d-link" x1="584" y1="138" x2="618" y2="198"/>
+<line class="d-link" x1="652" y1="138" x2="618" y2="198"/>
+<line class="d-link" x1="584" y1="138" x2="676" y2="198"/>
+<line class="d-link" x1="652" y1="138" x2="676" y2="198"/>
+<rect class="d-node" x="564.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="564.0" y="130.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="632.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="632.0" y="130.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="540.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="598.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="656.0" y="190.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="574" cy="198" r="4"/>
+<circle class="d-gw" cx="632" cy="198" r="4"/>
+<circle class="d-gw" cx="690" cy="198" r="4"/>
+<line class="d-boundary" x1="496" y1="214" x2="712" y2="214"/>
+<text class="d-xs d-warn" x="710" y="209" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="710" y="227" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="8" y="248" width="232" height="228" rx="8"/>
+<text class="d-t" x="20" y="270">EVPN core-distribution</text>
+<text class="d-xs" x="20" y="286">gateway on distribution (ERB)</text>
+<text class="d-xs" x="18" y="328">Core</text>
+<text class="d-xs" x="18" y="382">Dist</text>
+<text class="d-xs" x="18" y="442">Access</text>
+<rect class="d-zone-b" x="14" y="396" width="220" height="64" rx="4"/>
+<line class="d-link" x1="104" y1="324" x2="104" y2="378"/>
+<line class="d-link" x1="104" y1="324" x2="172" y2="378"/>
+<line class="d-link" x1="172" y1="324" x2="104" y2="378"/>
+<line class="d-link" x1="172" y1="324" x2="172" y2="378"/>
+<line class="d-lag" x1="104" y1="378" x2="80" y2="438"/>
+<line class="d-lag" x1="172" y1="378" x2="80" y2="438"/>
+<line class="d-lag" x1="104" y1="378" x2="138" y2="438"/>
+<line class="d-lag" x1="172" y1="378" x2="138" y2="438"/>
+<line class="d-lag" x1="104" y1="378" x2="196" y2="438"/>
+<line class="d-lag" x1="172" y1="378" x2="196" y2="438"/>
+<path class="d-overlay" d="M104,378 Q138.0,400 172,378"/>
+<rect class="d-node" x="84.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="84.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="152.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="152.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="60.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="118.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="176.0" y="430.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="118" cy="378" r="4"/>
+<circle class="d-gw" cx="186" cy="378" r="4"/>
+<line class="d-boundary" x1="16" y1="394" x2="232" y2="394"/>
+<text class="d-xs d-warn" x="230" y="389" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="230" y="407" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="248" y="248" width="232" height="228" rx="8"/>
+<text class="d-t" x="260" y="270">EVPN IP Clos</text>
+<text class="d-xs" x="260" y="286">anycast gateway on every access switch</text>
+<text class="d-xs" x="258" y="328">Core</text>
+<text class="d-xs" x="258" y="382">Dist</text>
+<text class="d-xs" x="258" y="442">Access</text>
+<line class="d-link" x1="344" y1="324" x2="344" y2="378"/>
+<line class="d-link" x1="344" y1="324" x2="412" y2="378"/>
+<line class="d-link" x1="412" y1="324" x2="344" y2="378"/>
+<line class="d-link" x1="412" y1="324" x2="412" y2="378"/>
+<line class="d-link" x1="344" y1="378" x2="320" y2="438"/>
+<line class="d-link" x1="412" y1="378" x2="320" y2="438"/>
+<line class="d-link" x1="344" y1="378" x2="378" y2="438"/>
+<line class="d-link" x1="412" y1="378" x2="378" y2="438"/>
+<line class="d-link" x1="344" y1="378" x2="436" y2="438"/>
+<line class="d-link" x1="412" y1="378" x2="436" y2="438"/>
+<path class="d-overlay" d="M320,438 Q349.0,460 378,438"/>
+<path class="d-overlay" d="M378,438 Q407.0,460 436,438"/>
+<rect class="d-node" x="324.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="324.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="392.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="392.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="300.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="358.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="416.0" y="430.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="334" cy="438" r="4"/>
+<circle class="d-gw" cx="392" cy="438" r="4"/>
+<circle class="d-gw" cx="450" cy="438" r="4"/>
+<line class="d-boundary" x1="256" y1="454" x2="472" y2="454"/>
+<text class="d-xs d-warn" x="470" y="449" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="470" y="467" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="488" y="248" width="232" height="228" rx="8"/>
+<text class="d-t" x="500" y="270">Firewall as gateway</text>
+<text class="d-xs" x="500" y="286">switching is layer 2 throughout</text>
+<text class="d-xs" x="498" y="328">Firewall</text>
+<text class="d-xs" x="498" y="382">Core</text>
+<text class="d-xs" x="498" y="442">Access</text>
+<rect class="d-zone-b" x="494" y="342" width="220" height="118" rx="4"/>
+<line class="d-link" x1="584" y1="324" x2="584" y2="378"/>
+<line class="d-link" x1="652" y1="324" x2="652" y2="378"/>
+<line class="d-lag" x1="584" y1="378" x2="652" y2="378"/>
+<line class="d-lag" x1="584" y1="378" x2="560" y2="438"/>
+<line class="d-lag" x1="652" y1="378" x2="560" y2="438"/>
+<line class="d-lag" x1="584" y1="378" x2="618" y2="438"/>
+<line class="d-lag" x1="652" y1="378" x2="618" y2="438"/>
+<line class="d-lag" x1="584" y1="378" x2="676" y2="438"/>
+<line class="d-lag" x1="652" y1="378" x2="676" y2="438"/>
+<rect class="d-fw" x="564.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-fw" x="632.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="564.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="632.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="540.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="598.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="656.0" y="430.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="598" cy="324" r="4"/>
+<circle class="d-gw" cx="666" cy="324" r="4"/>
+<line class="d-boundary" x1="496" y1="340" x2="712" y2="340"/>
+<text class="d-xs d-warn" x="710" y="335" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="710" y="353" text-anchor="end">L2</text>
+<line class="d-boundary" x1="12" y1="496" x2="36" y2="496"/>
+<text class="d-xs" x="42" y="500">L2 / L3 boundary</text>
+<circle class="d-gw" cx="152" cy="496" r="4"/>
+<text class="d-xs" x="170" y="500">default gateway</text>
+<line class="d-lag" x1="256" y1="496" x2="280" y2="496"/>
+<text class="d-xs" x="286" y="500">LAG or ESI-LAG</text>
+<line class="d-blocked" x1="374" y1="496" x2="398" y2="496"/>
+<text class="d-xs" x="404" y="500">blocked by STP</text>
+<line class="d-overlay" x1="486" y1="496" x2="510" y2="496"/>
+<text class="d-xs" x="516" y="500">VXLAN overlay</text>
+<rect class="d-zone-b" x="598" y="489" width="24" height="14" rx="3"/>
+<text class="d-xs" x="628" y="500">layer 2 domain</text>
+</svg>
+
+<figcaption><b>Six ways to build the same campus.</b> The dashed blue line marks the layer 2 to layer 3 boundary, the blue dot marks the default gateway, and the shaded area is the layer 2 domain.</figcaption>
+</figure>
+
+<h2 id="three-tier-with-layer-2-access">Three-tier with layer 2 access</h2>
+
+<p>The classic design. Access switches connect to a distribution pair over layer 2 trunks. The distribution pair holds the VLAN gateways with a first-hop redundancy protocol, VRRP or HSRP, and routes upstream to a core.</p>
+
+<p>Each access switch has two uplinks, and spanning tree blocks one of them to prevent a loop. The standard tuning is to make the same distribution switch both the STP root and the active gateway for each VLAN, so traffic doesn’t take an extra hop across the distribution pair.</p>
+
+<ul>
+  <li><strong>Good at:</strong> VLANs that reach every closet behind one distribution pair, inexpensive layer 2 access switches, and familiarity.</li>
+  <li><strong>Costs:</strong> half the uplinks sit idle; a loop or broadcast storm affects every closet in the block; STP and FHRP have to be kept aligned by hand; and convergence after a failure depends on spanning tree.</li>
+</ul>
+
+<p>Multi-chassis link aggregation<sup id="fnref:mclag" role="doc-noteref"><a href="#fn:mclag" class="footnote" rel="footnote">1</a></sup> removes the blocked link by making the distribution pair look like one switch to the access layer, so both uplinks forward. The price is a pair whose control planes are coupled, where a software fault or an upgrade can affect both halves at once.</p>
+
+<h2 id="collapsed-core">Collapsed core</h2>
+
+<p>Core and distribution merge into one pair. For a single building or a small campus, a separate core adds cost without adding much else. The collapsed pair holds the gateways and the upstream links, and access switches dual-home to it with MC-LAG or, in an EVPN design, ESI-LAG, which gives the same active-active uplinks without a proprietary pair. It scales until the pair runs out of ports, or until the site depends so heavily on two boxes that their failure is unacceptable.</p>
+
+<h2 id="routed-access">Routed access</h2>
+
+<p>The layer 3 boundary moves to the access switch. Each access switch is the gateway for its own VLANs and runs a routing protocol, usually OSPF, on its uplinks. Every uplink is a routed point-to-point link, both forward with equal-cost multipath, and spanning tree stops at the access switch.</p>
+
+<ul>
+  <li><strong>Good at:</strong> fast, predictable convergence driven by the routing protocol; a failure domain the size of one closet; no STP or FHRP to tune above the access layer.</li>
+  <li><strong>Costs:</strong> a VLAN can’t span closets, so each closet needs its own subnets and more address planning; access switches need layer 3 features; and anything that relied on layer 2 adjacency across the building loses it. Wireless suffers less than it used to, because tunnelled and controller-based WLANs keep client subnets off the access layer.</li>
+</ul>
+
+<h2 id="evpn-vxlan-fabrics">EVPN-VXLAN fabrics</h2>
+
+<p>A fabric separates the physical network from the logical one. The underlay is a routed network where every link is layer 3, typically running eBGP or OSPF. On top of it, VXLAN tunnels carry client traffic between VXLAN tunnel endpoints (VTEPs), and BGP EVPN is the control plane: VTEPs advertise MAC and IP addresses as BGP routes instead of learning them by flooding. Stretched VLANs come back without spanning tree, because the routed underlay has no loops to block.</p>
+
+<p>The variants differ in where the VTEPs and gateways sit:<sup id="fnref:sda" role="doc-noteref"><a href="#fn:sda" class="footnote" rel="footnote">2</a></sup></p>
+
+<ul>
+  <li><strong>EVPN multihoming (collapsed core).</strong> The fabric is just the core pair, and access switches attach with ESI-LAG. The smallest step into EVPN.</li>
+  <li><strong>Core-distribution.</strong> The fabric runs between core and distribution, and the existing access switches stay as they are, attached with ESI-LAG. Gateways sit on the core (centrally routed bridging, CRB) or on the distribution switches (edge-routed bridging, ERB). This suits a large campus that wants a modern core without replacing every access switch.</li>
+  <li>
+    <p><strong>IP Clos to the access layer.</strong> Every access switch is a VTEP with an anycast gateway: the same gateway IP and MAC on every switch. It combines routed access’s small failure domains with stretched VLANs, and because the access switch is the first device to see a client’s traffic, it is where <a href="/notes/microsegmentation-group-tags-vs-acls/">group-based microsegmentation</a> fits most naturally.</p>
+  </li>
+  <li><strong>Costs:</strong> more protocols to learn and troubleshoot, with underlay, overlay and EVPN route types all in play; access hardware that supports VXLAN in the IP Clos case; and MTU. VXLAN adds 50 bytes to every frame over an IPv4 underlay, so every underlay link needs a larger MTU or large frames are dropped without warning.</li>
+</ul>
+
+<h2 id="the-firewall-as-the-gateway">The firewall as the gateway</h2>
+
+<p>This design is common in security-led campuses. The switches stay layer 2, or a fabric carries VLANs with no gateways of its own, and the firewall holds the gateway for every VLAN. Every flow between subnets is inspected statefully, under one policy in one place.</p>
+
+<ul>
+  <li><strong>Good at:</strong> complete visibility and layer 7 control for traffic between subnets, and a design that is easy to explain to an auditor.</li>
+  <li><strong>Costs:</strong> the firewall’s throughput, session table and failover behaviour become the limits of the whole campus; traffic between two subnets in the same building hairpins to wherever the firewall is; and traffic inside a subnet still never reaches it. Group-based policy at the access layer is the usual way to close that last gap.</li>
+</ul>
+
+<h2 id="side-by-side">Side by side</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>Default gateway</th>
+      <th>Blocked uplinks</th>
+      <th>Stretched VLANs</th>
+      <th>Failure domain</th>
+      <th>Operational load</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Three-tier, L2 access</td>
+      <td>Distribution, FHRP</td>
+      <td>Yes, by STP</td>
+      <td>Within a distribution block</td>
+      <td>The distribution block</td>
+      <td>Low to medium</td>
+    </tr>
+    <tr>
+      <td>Three-tier with MC-LAG</td>
+      <td>Distribution pair</td>
+      <td>No</td>
+      <td>Within a distribution block</td>
+      <td>The block; pair is coupled</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Collapsed core</td>
+      <td>Core pair</td>
+      <td>No, with LAG</td>
+      <td>Whole site</td>
+      <td>Whole site</td>
+      <td>Low</td>
+    </tr>
+    <tr>
+      <td>Routed access</td>
+      <td>Each access switch</td>
+      <td>No</td>
+      <td>No</td>
+      <td>One closet</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>EVPN core-distribution</td>
+      <td>Core (CRB) or distribution (ERB)</td>
+      <td>No</td>
+      <td>Whole fabric</td>
+      <td>Depends on gateway placement</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>EVPN IP Clos</td>
+      <td>Each access switch, anycast</td>
+      <td>No</td>
+      <td>Whole fabric</td>
+      <td>One closet for routing</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Firewall as gateway</td>
+      <td>Firewall</td>
+      <td>Depends on the switching</td>
+      <td>Wherever layer 2 reaches</td>
+      <td>Firewall cluster</td>
+      <td>Medium, sized by the firewall</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="choosing">Choosing</h2>
+
+<p>Three questions narrow it down. Do you need the same VLAN in many closets? If not, routed access is simpler than any fabric. Where does policy have to be enforced: between subnets, which a firewall can do, or between devices in the same subnet, which has to happen at the access layer? And how much complexity can the team carry at three in the morning? An EVPN fabric that only one person understands is a bigger risk than a well-run three-tier network.</p>
+
+<div class="breaks">
+  <p><strong>What breaks first.</strong> In layer 2 designs, a loop: one mis-patched cable or an unmanaged switch under a desk, no BPDU guard on the port, and the whole block floods.</p>
+
+  <p>In fabrics, MTU: the underlay is a few bytes short, small packets work, and only large ones fail. Pings succeed while file transfers hang.</p>
+</div>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:mclag" role="doc-endnote">
+      <p>Stacking and Virtual Chassis, MC-LAG, HPE Aruba VSX and Cisco StackWise Virtual are all versions of the same idea. <a href="#fnref:mclag" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:sda" role="doc-endnote">
+      <p>Cisco SD-Access follows the same idea with a different control plane: LISP instead of BGP EVPN, with VXLAN in the data plane and the group tag carried in the VXLAN header. <a href="#fnref:sda" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>]]></content><author><name>Rogerio Palmares</name></author><summary type="html"><![CDATA[Three-tier, collapsed core, routed access, EVPN-VXLAN fabrics and the firewall as gateway, compared on what matters: where the gateway sits, how redundancy works and how far a failure spreads.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://rogeriopalmares.com/assets/img/social-card.png" /><media:content medium="image" url="https://rogeriopalmares.com/assets/img/social-card.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Microsegmentation: group tags versus firewall rules and ACLs</title><link href="https://rogeriopalmares.com/notes/microsegmentation-group-tags-vs-acls/" rel="alternate" type="text/html" title="Microsegmentation: group tags versus firewall rules and ACLs" /><published>2026-12-19T10:00:00+00:00</published><updated>2026-12-19T10:00:00+00:00</updated><id>https://rogeriopalmares.com/notes/microsegmentation-group-tags-vs-acls</id><content type="html" xml:base="https://rogeriopalmares.com/notes/microsegmentation-group-tags-vs-acls/"><![CDATA[<p>Macro-segmentation splits a network into large zones, such as VRFs or VLANs behind a firewall, and controls traffic between them. Microsegmentation goes further and controls traffic between individual devices or small groups, including devices in the same subnet. A printer and a student laptop on the same VLAN can still be kept apart.</p>
+
+<p>There are two ways to build it. One writes rules against IP addresses and enforces them on a firewall or in switch ACLs. The other gives each device a group tag when it joins the network, carries the tag with its traffic, and writes policy against groups. Both work, and they fail in different ways.</p>
+
+<h2 id="the-ip-based-approach">The IP-based approach</h2>
+
+<p>Here, identity is inferred from addresses. Staff are 10.10.0.0/16, printers are 10.30.0.0/24, and the rules say which ranges may talk to which. There are three places to enforce it:</p>
+
+<ul>
+  <li><strong>A firewall as the gateway.</strong> Every inter-VLAN flow is routed through the firewall, which applies stateful policy with full layer 7 inspection. The control is strong, but only for traffic that crosses a subnet boundary. Two devices in the same VLAN talk directly through the switch, and the firewall never sees it.</li>
+  <li><strong>Switch ACLs.</strong> Port and VLAN ACLs filter in switch hardware at line rate. They can stop traffic inside a VLAN, but they are stateless, written in IP terms, and they consume TCAM, which is small on access switches.</li>
+  <li><strong>Downloadable ACLs from NAC.</strong> The RADIUS server returns an ACL, or the name of one, in the Access-Accept, and the switch applies it to that session. The rule is now tied to an authenticated identity, which is a real improvement. Its content is still IP addresses: this user may reach 10.30.0.0/24 on TCP 9100.</li>
+</ul>
+
+<p>All three share a weakness: an address is a poor stand-in for identity. DHCP moves addresses around, subnets get reused for unrelated devices, and the rule count grows with every new range and exception. A rule base that began as “students cannot reach the library printers” ends up as hundreds of entries nobody dares delete.</p>
+
+<h2 id="the-group-based-approach">The group-based approach</h2>
+
+<p>Group-based policy separates two questions: what is this device, and what address does it have? It works in three stages.</p>
+
+<p><strong>Classify.</strong> When a device authenticates with 802.1X or MAC authentication, the RADIUS server returns a group tag in the Access-Accept, alongside or instead of a VLAN. Devices that cannot authenticate are tagged statically by port, MAC address, VLAN or subnet. The tag is a 16-bit number, called an SGT by Cisco and a GBP tag by Juniper.<sup id="fnref:sgt" role="doc-noteref"><a href="#fn:sgt" class="footnote" rel="footnote">1</a></sup></p>
+
+<p><strong>Propagate.</strong> The tag has to reach the device that enforces policy, which is often a different switch. It can travel two ways:</p>
+
+<ul>
+  <li><em>In the data plane</em>, inside every packet. Cisco TrustSec inline tagging inserts a Cisco Meta Data field into the Ethernet frame on each hop, which needs hardware support on every link. In an EVPN-VXLAN fabric the tag rides in the VXLAN header itself, so only the edge switches need to understand it.</li>
+  <li><em>In the control plane.</em> Cisco’s SGT Exchange Protocol (SXP) shares IP-to-tag bindings over TCP with devices that cannot tag inline. Firewalls often learn tags this way.</li>
+</ul>
+
+<p><strong>Enforce.</strong> Policy is a matrix with source groups down the side and destination groups across the top, and an action in each cell. The enforcing switch needs both tags. The source tag arrives with the packet. The destination tag is known locally for devices attached to that switch, which is why enforcement has traditionally happened at egress, on the switch nearest the destination. Some fabrics also learn remote devices’ tags through the EVPN control plane, so traffic can be dropped at ingress before it crosses the fabric.<sup id="fnref:ingress" role="doc-noteref"><a href="#fn:ingress" class="footnote" rel="footnote">2</a></sup></p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 372" role="img" aria-labelledby="gw-title gw-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="gw-title">Group-based policy packet walk</title>
+<desc id="gw-desc">A laptop authenticates and the RADIUS server returns group tag 100. Its traffic is classified as 100 at access switch 1, carried across the fabric in VXLAN-GBP with Group Policy ID 100, and access switch 2 looks up the matrix cell from group 100 to group 300, the printer, before delivering or dropping it.</desc>
+<defs>
+<marker id="gw-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="gw-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="gw-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="30" y="18" width="160" height="52" rx="6"/>
+<text class="d-t" x="110" y="40" text-anchor="middle">NAC / RADIUS</text>
+<text class="d-s" x="110" y="58" text-anchor="middle">assigns group tags</text>
+<rect class="d-node" x="290" y="18" width="140" height="52" rx="6"/>
+<text class="d-t" x="360" y="40" text-anchor="middle">Spine or core</text>
+<text class="d-s" x="360" y="58" text-anchor="middle">forwards, ignores tag</text>
+<rect class="d-node-hi" x="50" y="150" width="170" height="52" rx="6"/>
+<text class="d-t" x="135" y="172" text-anchor="middle">Access switch 1</text>
+<text class="d-s" x="135" y="190" text-anchor="middle">VTEP, classifies</text>
+<rect class="d-node-hi" x="500" y="150" width="170" height="52" rx="6"/>
+<text class="d-t" x="585" y="172" text-anchor="middle">Access switch 2</text>
+<text class="d-s" x="585" y="190" text-anchor="middle">VTEP, enforces</text>
+<rect class="d-node" x="75" y="292" width="120" height="50" rx="8"/>
+<text class="d-t" x="135" y="313" text-anchor="middle">Laptop</text>
+<text class="d-s" x="135" y="331" text-anchor="middle">Staff, tag 100</text>
+<rect class="d-node" x="525" y="292" width="120" height="50" rx="8"/>
+<text class="d-t" x="585" y="313" text-anchor="middle">Printer</text>
+<text class="d-s" x="585" y="331" text-anchor="middle">Printers, tag 300</text>
+<line class="d-link" x1="200" y1="150" x2="320" y2="70"/>
+<line class="d-link" x1="520" y1="150" x2="400" y2="70"/>
+<line class="d-link" x1="110" y1="70" x2="120" y2="150" marker-end="url(#gw-a)"/>
+<circle class="d-badge" cx="115" cy="110" r="9"/><text class="d-num" x="115" y="114" text-anchor="middle">1</text>
+<text class="d-s" x="100" y="108" text-anchor="end">Access-Accept</text>
+<text class="d-xs" x="100" y="124" text-anchor="end">with tag 100</text>
+<line class="d-link-hi" x1="135" y1="292" x2="135" y2="204" marker-end="url(#gw-ah)"/>
+<circle class="d-badge" cx="135" cy="248" r="9"/><text class="d-num" x="135" y="252" text-anchor="middle">2</text>
+<text class="d-s" x="152" y="244">frame arrives,</text>
+<text class="d-s" x="152" y="260">classified as 100</text>
+<path class="d-overlay" d="M220,176 H498" marker-end="url(#gw-ao)"/>
+<circle class="d-badge" cx="360" cy="176" r="9"/><text class="d-num" x="360" y="180" text-anchor="middle">3</text>
+<text class="d-s d-ok" x="360" y="140" text-anchor="middle">VXLAN-GBP overlay</text>
+<text class="d-xs d-mono" x="360" y="206" text-anchor="middle">Group Policy ID = 100</text>
+<line class="d-link-hi" x1="585" y1="202" x2="585" y2="290" marker-end="url(#gw-ah)"/>
+<circle class="d-badge" cx="585" cy="248" r="9"/><text class="d-num" x="585" y="252" text-anchor="middle">4</text>
+<text class="d-s" x="568" y="236" text-anchor="end">matrix lookup 100 → 300:</text>
+<text class="d-s" x="568" y="252" text-anchor="end">permit TCP 9100 and 631,</text>
+<text class="d-s" x="568" y="268" text-anchor="end">anything else dropped</text>
+<line class="d-overlay" x1="30" y1="362" x2="64" y2="362"/>
+<text class="d-xs" x="72" y="366">VXLAN tunnel (logical, physically via the spine)</text>
+<line class="d-link-hi" x1="370" y1="362" x2="404" y2="362" marker-end="url(#gw-ah)"/>
+<text class="d-xs" x="412" y="366">client traffic</text>
+</svg>
+
+<figcaption><b>Classify, propagate, enforce.</b> The RADIUS server tags the laptop as group 100 at authentication (1). Its traffic is classified on arrival (2) and carried across the fabric with the tag in the VXLAN header (3). The egress switch knows the printer is group 300, looks up the cell from 100 to 300 and forwards or drops the packet (4). The spine never looks at the tag.</figcaption>
+</figure>
+
+<h2 id="inside-the-vxlan-gbp-header">Inside the VXLAN-GBP header</h2>
+
+<p>VXLAN, defined in RFC 7348, wraps an Ethernet frame in UDP on port 4789 and adds an 8-byte header whose main job is to carry the 24-bit VXLAN Network Identifier (VNI). Most of the first 32 bits of that header are reserved. The Group Policy extension puts some of them to use.<sup id="fnref:draft" role="doc-noteref"><a href="#fn:draft" class="footnote" rel="footnote">3</a></sup></p>
+
+<figure class="figure figure-scroll">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="vg-title vg-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="vg-title">VXLAN-GBP header layout</title>
+<desc id="vg-desc">The VXLAN-GBP header sits after outer Ethernet, outer IP and UDP port 4789. Its first 32-bit word holds flag bits G at bit 0, I at bit 4, D at bit 9 and A at bit 12, followed by a 16-bit Group Policy ID in bits 16 to 31. The second word holds the 24-bit VNI and 8 reserved bits.</desc>
+<rect class="d-node" x="20" y="16" width="118" height="42" rx="4"/>
+<text class="d-s" x="79" y="34" text-anchor="middle">Outer Ethernet</text><text class="d-xs" x="79" y="49" text-anchor="middle">14 bytes</text>
+<rect class="d-node" x="142" y="16" width="104" height="42" rx="4"/>
+<text class="d-s" x="194" y="34" text-anchor="middle">Outer IPv4</text><text class="d-xs" x="194" y="49" text-anchor="middle">20 bytes</text>
+<rect class="d-node" x="250" y="16" width="130" height="42" rx="4"/>
+<text class="d-s" x="315" y="34" text-anchor="middle">UDP</text><text class="d-xs" x="315" y="49" text-anchor="middle">8 bytes, dst port 4789</text>
+<rect class="d-bits-hi" x="384" y="16" width="118" height="42" rx="4"/>
+<text class="d-s d-hi" x="443" y="34" text-anchor="middle">VXLAN-GBP</text><text class="d-xs" x="443" y="49" text-anchor="middle">8 bytes</text>
+<rect class="d-node" x="506" y="16" width="194" height="42" rx="4"/>
+<text class="d-s" x="603" y="34" text-anchor="middle">Original Ethernet frame</text><text class="d-xs" x="603" y="49" text-anchor="middle">client traffic, unchanged</text>
+<path class="d-zone-line" d="M384,58 L40,118 M502,58 L680,118"/>
+<text class="d-xs d-mono" x="50" y="114" text-anchor="middle">0</text>
+<text class="d-xs d-mono" x="210" y="114" text-anchor="middle">8</text>
+<text class="d-xs d-mono" x="370" y="114" text-anchor="middle">16</text>
+<text class="d-xs d-mono" x="530" y="114" text-anchor="middle">24</text>
+<text class="d-xs d-mono" x="670" y="114" text-anchor="middle">31</text>
+<rect class="d-bits-hi" x="40" y="120" width="20" height="34"/><text class="d-s d-hi" x="50" y="142" text-anchor="middle">G</text>
+<rect class="d-bits" x="60" y="120" width="20" height="34"/><text class="d-xs" x="70" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="80" y="120" width="20" height="34"/><text class="d-xs" x="90" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="100" y="120" width="20" height="34"/><text class="d-xs" x="110" y="142" text-anchor="middle">R</text>
+<rect class="d-bits-hi" x="120" y="120" width="20" height="34"/><text class="d-s d-hi" x="130" y="142" text-anchor="middle">I</text>
+<rect class="d-bits" x="140" y="120" width="20" height="34"/><text class="d-xs" x="150" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="160" y="120" width="20" height="34"/><text class="d-xs" x="170" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="180" y="120" width="20" height="34"/><text class="d-xs" x="190" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="200" y="120" width="20" height="34"/><text class="d-xs" x="210" y="142" text-anchor="middle">R</text>
+<rect class="d-bits-hi" x="220" y="120" width="20" height="34"/><text class="d-s d-hi" x="230" y="142" text-anchor="middle">D</text>
+<rect class="d-bits" x="240" y="120" width="20" height="34"/><text class="d-xs" x="250" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="260" y="120" width="20" height="34"/><text class="d-xs" x="270" y="142" text-anchor="middle">R</text>
+<rect class="d-bits-hi" x="280" y="120" width="20" height="34"/><text class="d-s d-hi" x="290" y="142" text-anchor="middle">A</text>
+<rect class="d-bits" x="300" y="120" width="20" height="34"/><text class="d-xs" x="310" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="320" y="120" width="20" height="34"/><text class="d-xs" x="330" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="340" y="120" width="20" height="34"/><text class="d-xs" x="350" y="142" text-anchor="middle">R</text>
+<rect class="d-bits-hi" x="360" y="120" width="320" height="34"/>
+<text class="d-s d-hi" x="520" y="142" text-anchor="middle">Group Policy ID: source group, 16 bits</text>
+<rect class="d-bits" x="40" y="154" width="480" height="34"/>
+<text class="d-s" x="280" y="176" text-anchor="middle">VXLAN Network Identifier (VNI), 24 bits</text>
+<rect class="d-bits" x="520" y="154" width="160" height="34"/>
+<text class="d-s" x="600" y="176" text-anchor="middle">Reserved, 8 bits</text>
+<text class="d-xs" x="40" y="214"><tspan class="d-hi">G</tspan> Group Policy ID present</text>
+<text class="d-xs" x="200" y="214"><tspan class="d-hi">I</tspan> VNI valid</text>
+<text class="d-xs" x="290" y="214"><tspan class="d-hi">D</tspan> don't learn the inner source MAC</text>
+<text class="d-xs" x="500" y="214"><tspan class="d-hi">A</tspan> policy already applied</text>
+<text class="d-xs" x="40" y="232">R: reserved, zero. Highlighted fields are the ones group-based policy adds or relies on.</text>
+<text class="d-xs" x="40" y="250">Total encapsulation overhead over an IPv4 underlay: 50 bytes.</text>
+</svg>
+
+<figcaption><b>Where the tag lives.</b> The source group travels in bits 16 to 31 of the VXLAN header's first word. Everything outside the 8-byte header is unchanged from plain VXLAN.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>G bit (bit 0)</strong> is set when the Group Policy ID field is in use.</li>
+  <li><strong>I bit (bit 4)</strong> is the standard VXLAN flag that marks the VNI as valid.</li>
+  <li><strong>D bit (bit 9), Don’t Learn,</strong> tells the receiving tunnel endpoint not to learn the inner source MAC address from this packet.</li>
+  <li><strong>A bit (bit 12), Policy Applied,</strong> is set once a device has enforced policy, so later devices don’t apply it twice.</li>
+  <li><strong>Group Policy ID (bits 16 to 31)</strong> carries the source group’s tag.</li>
+</ul>
+
+<p>Because the tag is part of the encapsulation, spine and distribution switches forward it without inspecting it, and adding a group or changing policy only touches the edge. The other side of that is that the tag disappears at the edge of the fabric. A firewall upstream sees the original IP packet with no group information unless it learns bindings some other way.</p>
+
+<h2 id="the-policy-matrix">The policy matrix</h2>
+
+<figure class="figure figure-scroll">
+<svg viewBox="0 0 720 306" role="img" aria-labelledby="pm-title pm-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pm-title">Example group-based policy matrix</title>
+<desc id="pm-desc">Rows are source groups and columns are destination groups: Staff 100, Students 200, Printers 300, Building systems 400. Staff may reach staff and print to printers. Students may only print. Printers may only reply. Building systems may only talk to building systems.</desc>
+<text class="d-s" x="450" y="20" text-anchor="middle">destination group</text>
+<rect class="d-cell-h" x="20" y="30" width="170" height="46"/>
+<text class="d-s" x="32" y="50">source ↓</text><text class="d-s" x="32" y="66">destination →</text>
+<rect class="d-cell-h" x="190" y="30" width="130" height="46"/>
+<text class="d-t" x="255.0" y="50" text-anchor="middle">Staff</text>
+<text class="d-xs d-mono" x="255.0" y="66" text-anchor="middle">100</text>
+<rect class="d-cell-h" x="320" y="30" width="130" height="46"/>
+<text class="d-t" x="385.0" y="50" text-anchor="middle">Students</text>
+<text class="d-xs d-mono" x="385.0" y="66" text-anchor="middle">200</text>
+<rect class="d-cell-h" x="450" y="30" width="130" height="46"/>
+<text class="d-t" x="515.0" y="50" text-anchor="middle">Printers</text>
+<text class="d-xs d-mono" x="515.0" y="66" text-anchor="middle">300</text>
+<rect class="d-cell-h" x="580" y="30" width="130" height="46"/>
+<text class="d-t" x="645.0" y="50" text-anchor="middle">Building systems</text>
+<text class="d-xs d-mono" x="645.0" y="66" text-anchor="middle">400</text>
+<rect class="d-cell-h" x="20" y="76" width="170" height="44"/>
+<text class="d-t" x="32" y="96">Staff</text>
+<text class="d-xs d-mono" x="32" y="111">100</text>
+<rect class="d-cell-ok" x="190" y="76" width="130" height="44"/>
+<text class="d-s" x="255.0" y="103" text-anchor="middle">Permit</text>
+<rect class="d-cell-no" x="320" y="76" width="130" height="44"/>
+<text class="d-s d-no" x="385.0" y="103" text-anchor="middle">Deny</text>
+<rect class="d-cell-ok" x="450" y="76" width="130" height="44"/>
+<text class="d-s" x="515.0" y="103" text-anchor="middle">Print ports</text>
+<rect class="d-cell-no" x="580" y="76" width="130" height="44"/>
+<text class="d-s d-no" x="645.0" y="103" text-anchor="middle">Deny</text>
+<rect class="d-cell-h" x="20" y="120" width="170" height="44"/>
+<text class="d-t" x="32" y="140">Students</text>
+<text class="d-xs d-mono" x="32" y="155">200</text>
+<rect class="d-cell-no" x="190" y="120" width="130" height="44"/>
+<text class="d-s d-no" x="255.0" y="147" text-anchor="middle">Deny</text>
+<rect class="d-cell-no" x="320" y="120" width="130" height="44"/>
+<text class="d-s d-no" x="385.0" y="147" text-anchor="middle">Deny</text>
+<rect class="d-cell-ok" x="450" y="120" width="130" height="44"/>
+<text class="d-s" x="515.0" y="147" text-anchor="middle">Print ports</text>
+<rect class="d-cell-no" x="580" y="120" width="130" height="44"/>
+<text class="d-s d-no" x="645.0" y="147" text-anchor="middle">Deny</text>
+<rect class="d-cell-h" x="20" y="164" width="170" height="44"/>
+<text class="d-t" x="32" y="184">Printers</text>
+<text class="d-xs d-mono" x="32" y="199">300</text>
+<rect class="d-cell-ok" x="190" y="164" width="130" height="44"/>
+<text class="d-s" x="255.0" y="191" text-anchor="middle">Return only</text>
+<rect class="d-cell-ok" x="320" y="164" width="130" height="44"/>
+<text class="d-s" x="385.0" y="191" text-anchor="middle">Return only</text>
+<rect class="d-cell-no" x="450" y="164" width="130" height="44"/>
+<text class="d-s d-no" x="515.0" y="191" text-anchor="middle">Deny</text>
+<rect class="d-cell-no" x="580" y="164" width="130" height="44"/>
+<text class="d-s d-no" x="645.0" y="191" text-anchor="middle">Deny</text>
+<rect class="d-cell-h" x="20" y="208" width="170" height="44"/>
+<text class="d-t" x="32" y="228">Building systems</text>
+<text class="d-xs d-mono" x="32" y="243">400</text>
+<rect class="d-cell-no" x="190" y="208" width="130" height="44"/>
+<text class="d-s d-no" x="255.0" y="235" text-anchor="middle">Deny</text>
+<rect class="d-cell-no" x="320" y="208" width="130" height="44"/>
+<text class="d-s d-no" x="385.0" y="235" text-anchor="middle">Deny</text>
+<rect class="d-cell-no" x="450" y="208" width="130" height="44"/>
+<text class="d-s d-no" x="515.0" y="235" text-anchor="middle">Deny</text>
+<rect class="d-cell-ok" x="580" y="208" width="130" height="44"/>
+<text class="d-s" x="645.0" y="235" text-anchor="middle">Permit</text>
+<text class="d-xs" x="20" y="280">Print ports: TCP 9100 and 631 only. Return only: replies to sessions the other side started.</text>
+<text class="d-xs" x="20" y="298">Switch enforcement is usually stateless, so return traffic needs its own cell. Values are illustrative.</text>
+</svg>
+
+<figcaption><b>An example matrix with four groups.</b> Each cell is one decision, so N groups need at most N² entries, however many devices or subnets sit in each group. Students cannot reach each other at all, which a VLAN design can only express with private VLANs or per-port ACLs.</figcaption>
+</figure>
+
+<p>The Printers row shows a detail that catches people out. Switch enforcement is usually stateless, so a permit from Staff to Printers does not automatically allow the printer’s replies. The reverse cell needs its own rule, restricted to replies where the platform can match on that.</p>
+
+<h2 id="side-by-side">Side by side</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>IP rules on a firewall or ACL</th>
+      <th>Group-based policy</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Source of identity</td>
+      <td>Inferred from the address</td>
+      <td>Tag assigned at authentication</td>
+    </tr>
+    <tr>
+      <td>Traffic inside a subnet</td>
+      <td>Switch ACLs only; a gateway firewall can’t see it</td>
+      <td>Enforced on the access switch</td>
+    </tr>
+    <tr>
+      <td>Rule growth</td>
+      <td>Grows with ranges and exceptions</td>
+      <td>Bounded by groups squared</td>
+    </tr>
+    <tr>
+      <td>State</td>
+      <td>Firewall stateful; switch ACLs stateless</td>
+      <td>Usually stateless on switches</td>
+    </tr>
+    <tr>
+      <td>Application awareness</td>
+      <td>Full layer 7 on a firewall</td>
+      <td>Layer 4 ports at most</td>
+    </tr>
+    <tr>
+      <td>Hardware</td>
+      <td>Any switch, within TCAM limits</td>
+      <td>Edge switches must support tags and the matrix</td>
+    </tr>
+    <tr>
+      <td>Multivendor</td>
+      <td>Universal</td>
+      <td>VXLAN-GBP is an open draft; interoperability varies</td>
+    </tr>
+    <tr>
+      <td>Troubleshooting</td>
+      <td>Familiar: address, port, rule hit</td>
+      <td>Needs tag visibility: which tag did the session get, and where was it dropped?</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="using-both">Using both</h2>
+
+<p>The approaches are not exclusive, and strong designs use both. VRFs and a firewall provide macro-segmentation between large trust zones, with stateful layer 7 inspection where it is worth the cost: user networks to the data centre, guests to anything, building systems to the internet. Group tags handle microsegmentation inside each zone, at line rate, where a firewall would be blind (same subnet) or a bottleneck.</p>
+
+<p>Classification is what makes the group-based half work. If the NAC policy assigns tags badly, the matrix enforces the wrong thing perfectly. Authentication and device profiling come before the matrix, not after it.</p>
+
+<div class="breaks">
+  <p><strong>What breaks first.</strong> Unknown tags. A device that authenticates but gets no tag, or a tag with no matrix entry, falls through to the default cell. Decide deliberately whether the default is permit or deny, and start with logging in monitor mode, because the first day of enforcement finds every device nobody classified.</p>
+</div>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:sgt" role="doc-endnote">
+      <p>Cisco first expanded SGT as Security Group Tag and later as Scalable Group Tag. The acronym, and the 16-bit field, stayed the same. <a href="#fnref:sgt" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:ingress" role="doc-endnote">
+      <p>Juniper’s Mist-managed campus fabrics enforce group policy at ingress by default. <a href="#fnref:ingress" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:draft" role="doc-endnote">
+      <p>Specified in the IETF Internet-Draft <code class="language-plaintext highlighter-rouge">draft-smith-vxlan-group-policy</code>. It is a draft, not an RFC, so check that both ends of a link implement it before relying on it between vendors. <a href="#fnref:draft" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>]]></content><author><name>Rogerio Palmares</name></author><summary type="html"><![CDATA[Two ways to control traffic between devices on the same network: rules written against IP addresses, or policy written against groups that travel with the packet. How group-based policy works, down to the VXLAN-GBP header.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://rogeriopalmares.com/assets/img/social-card.png" /><media:content medium="image" url="https://rogeriopalmares.com/assets/img/social-card.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">How ZTNA works: brokers, connectors and microtunnels</title><link href="https://rogeriopalmares.com/notes/how-ztna-works/" rel="alternate" type="text/html" title="How ZTNA works: brokers, connectors and microtunnels" /><published>2026-12-19T09:00:00+00:00</published><updated>2026-12-19T09:00:00+00:00</updated><id>https://rogeriopalmares.com/notes/how-ztna-works</id><content type="html" xml:base="https://rogeriopalmares.com/notes/how-ztna-works/"><![CDATA[<p>A remote-access VPN answers one question at connect time: is this user allowed on the network? Once the answer is yes, the user gets an IP address on a routed segment and can reach whatever the rules behind the concentrator allow. In practice that is more than the user needs, and the concentrator sits on the internet with a listening port that anyone can find.</p>
+
+<p>Zero trust network access (ZTNA) changes the unit of access from the network to the application. The user never gets a route to a subnet. Each application they open gets its own brokered session, authorised on its own and revocable on its own. This note walks through the mechanics of the broker-and-connector model, which most products share: Zscaler Private Access, Cloudflare Access, Netskope Private Access and HPE Aruba SSE all follow it with different names for the parts.</p>
+
+<h2 id="the-four-components">The four components</h2>
+
+<p>Every product built this way has the same four parts.<sup id="fnref:nist" role="doc-noteref"><a href="#fn:nist" class="footnote" rel="footnote">1</a></sup></p>
+
+<ul>
+  <li><strong>Agent</strong> on the user’s device. It captures traffic for protected applications, reports device posture and holds the user’s session. Most products also have a clientless mode for web applications, where a reverse proxy in the vendor’s cloud stands in for the agent.</li>
+  <li><strong>Identity provider (IdP)</strong> such as Entra ID, Okta or Google. Authentication happens here, normally SAML or OpenID Connect with MFA. The ZTNA service consumes the result; it is not the source of identity.</li>
+  <li><strong>Broker</strong>, the vendor’s point of presence, or a privately hosted one. Policy is evaluated here, and this is where the two halves of each session are joined.</li>
+  <li><strong>App connector</strong>, a small VM or container placed where it can reach the applications. It is the only component inside the private network.</li>
+</ul>
+
+<h2 id="inside-out-connectivity">Inside-out connectivity</h2>
+
+<p>The design decision that matters most is the direction of every connection. The agent and the connector both connect outbound to the broker, normally TLS on TCP 443,<sup id="fnref:443" role="doc-noteref"><a href="#fn:443" class="footnote" rel="footnote">2</a></sup> mutually authenticated with certificates issued when each was enrolled. Nothing connects inbound to the private network.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 392" role="img" aria-labelledby="zc-title zc-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zc-title">ZTNA connection directions</title>
+<desc id="zc-desc">The user's agent and the app connector both open outbound TLS connections to the broker. The broker stitches a per-application microtunnel through both, and the connector opens TCP to the application. Inbound connections to the private network find no listener.</desc>
+<defs>
+<marker id="zc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zc-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-zone-c" x="20" y="214" width="236" height="140" rx="8"/>
+<text class="d-xs" x="34" y="346">Any network: home, café, mobile</text>
+<rect class="d-zone-a" x="404" y="184" width="296" height="170" rx="8"/>
+<line class="d-fw" x1="404" y1="184" x2="700" y2="184"/>
+<text class="d-xs d-warn" x="690" y="202" text-anchor="end">Edge firewall: no inbound rule for the app</text>
+<text class="d-xs" x="578" y="228">Private network</text>
+<rect class="d-cloud" x="250" y="20" width="220" height="92" rx="46"/>
+<text class="d-t" x="360" y="60" text-anchor="middle">Broker</text>
+<text class="d-s" x="360" y="78" text-anchor="middle">vendor PoP: policy and stitching</text>
+<rect class="d-node-hi" x="48" y="270" width="176" height="58" rx="8"/>
+<text class="d-t" x="136" y="295" text-anchor="middle">User device</text>
+<text class="d-s" x="136" y="313" text-anchor="middle">agent: identity and posture</text>
+<rect class="d-node" x="424" y="270" width="136" height="58" rx="8"/>
+<text class="d-t" x="492" y="295" text-anchor="middle">App connector</text>
+<text class="d-s" x="492" y="313" text-anchor="middle">VM or container</text>
+<rect class="d-node" x="600" y="244" width="86" height="96" rx="6"/>
+<text class="d-t" x="643" y="282" text-anchor="middle">App</text>
+<text class="d-s d-mono" x="643" y="300" text-anchor="middle">10.0.20.15</text>
+<text class="d-s" x="643" y="317" text-anchor="middle">TCP 443</text>
+<line class="d-link" x1="140" y1="270" x2="292" y2="114" marker-end="url(#zc-a)"/>
+<line class="d-link" x1="484" y1="270" x2="428" y2="114" marker-end="url(#zc-a)"/>
+<path class="d-tunnel" d="M210,270 C260,214 318,150 352,116"/>
+<path class="d-tunnel" d="M368,116 C400,150 440,214 452,268"/>
+<line class="d-link-hi" x1="560" y1="299" x2="598" y2="299" marker-end="url(#zc-ah)"/>
+<circle class="d-badge" cx="216" cy="192" r="9"/><text class="d-num" x="216" y="196" text-anchor="middle">1</text>
+<text class="d-s" x="202" y="174" text-anchor="end">outbound TLS 443</text>
+<circle class="d-badge" cx="456" cy="192" r="9"/><text class="d-num" x="456" y="196" text-anchor="middle">2</text>
+<text class="d-s" x="472" y="166">outbound TLS 443</text>
+<circle class="d-badge" cx="360" cy="140" r="9"/><text class="d-num" x="360" y="144" text-anchor="middle">3</text>
+<text class="d-xs d-hi" x="360" y="166" text-anchor="middle">microtunnel:</text>
+<text class="d-xs d-hi" x="360" y="180" text-anchor="middle">this app only</text>
+<circle class="d-badge" cx="579" cy="280" r="9"/><text class="d-num" x="579" y="284" text-anchor="middle">4</text>
+<text class="d-xs" x="492" y="344" text-anchor="middle">app sees the connector's address</text>
+<line class="d-blocked" x1="652" y1="40" x2="652" y2="176"/>
+<path class="d-deny" d="M645,169 L659,183 M659,169 L645,183"/>
+<text class="d-s" x="640" y="40" text-anchor="end">Inbound connection</text>
+<text class="d-s" x="640" y="56" text-anchor="end">finds no listener</text>
+<line class="d-link" x1="24" y1="378" x2="58" y2="378" marker-end="url(#zc-a)"/>
+<text class="d-xs" x="66" y="382">connection, arrow shows who opens it</text>
+<line class="d-tunnel" x1="290" y1="378" x2="324" y2="378"/>
+<text class="d-xs" x="332" y="382">per-app microtunnel</text>
+<line class="d-blocked" x1="476" y1="378" x2="510" y2="378"/>
+<text class="d-xs" x="518" y="382">blocked or absent</text>
+</svg>
+
+<figcaption><b>Every connection is opened from the inside.</b> The agent (1) and the connector (2) each dial the broker on TLS 443. The broker stitches a per-application microtunnel through both (3), and the connector opens an ordinary TCP session to the application (4). The edge firewall needs no inbound rule.</figcaption>
+</figure>
+
+<p>Two things follow. The application needs no public IP address, no public DNS record and no inbound firewall rule, so a scan of the organisation’s address space finds nothing to attack. And the connector can go in any segment with outbound internet access, whether a DMZ, a data centre VLAN or a cloud VPC, without a change to the perimeter.</p>
+
+<h2 id="what-happens-when-a-user-opens-an-application">What happens when a user opens an application</h2>
+
+<figure class="figure figure-scroll">
+<svg viewBox="0 0 720 500" role="img" aria-labelledby="zs-title zs-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zs-title">ZTNA message sequence</title>
+<desc id="zs-desc">Nine steps: sign in to the identity provider, receive a token, open a control channel to the broker, answer DNS locally, request the app, policy decision, broker instructs the connector, connector opens TCP to the app, and application data flows in the microtunnel.</desc>
+<defs>
+<marker id="zs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zs-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node-hi" x="14" y="14" width="112" height="42" rx="6"/><text class="d-t" x="70" y="40" text-anchor="middle">Agent</text>
+<rect class="d-node" x="146" y="14" width="108" height="42" rx="6"/><text class="d-t" x="200" y="40" text-anchor="middle">IdP</text>
+<rect class="d-node" x="280" y="14" width="120" height="42" rx="6"/><text class="d-t" x="340" y="40" text-anchor="middle">Broker</text>
+<rect class="d-node" x="426" y="14" width="128" height="42" rx="6"/><text class="d-t" x="490" y="40" text-anchor="middle">App connector</text>
+<rect class="d-node" x="590" y="14" width="100" height="42" rx="6"/><text class="d-t" x="640" y="40" text-anchor="middle">App</text>
+<line class="d-lifeline" x1="70" y1="56" x2="70" y2="486"/>
+<line class="d-lifeline" x1="200" y1="56" x2="200" y2="486"/>
+<line class="d-lifeline" x1="340" y1="56" x2="340" y2="486"/>
+<line class="d-lifeline" x1="490" y1="56" x2="490" y2="486"/>
+<line class="d-lifeline" x1="640" y1="56" x2="640" y2="486"/>
+<line class="d-msg" x1="70" y1="92" x2="198" y2="92" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="78" r="8"/><text class="d-num" x="84" y="82" text-anchor="middle">1</text>
+<text class="d-s" x="140" y="84" text-anchor="middle">sign in, MFA</text>
+<text class="d-xs" x="140" y="106" text-anchor="middle">SAML or OIDC</text>
+<line class="d-msg" x1="200" y1="132" x2="72" y2="132" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="214" cy="132" r="8"/><text class="d-num" x="214" y="136" text-anchor="middle">2</text>
+<text class="d-s" x="132" y="124" text-anchor="middle">assertion or token</text>
+<line class="d-msg" x1="70" y1="170" x2="338" y2="170" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="156" r="8"/><text class="d-num" x="84" y="160" text-anchor="middle">3</text>
+<text class="d-s" x="250" y="162" text-anchor="middle">control channel, posture</text>
+<text class="d-xs" x="250" y="184" text-anchor="middle">mutual TLS, TCP 443</text>
+<line class="d-zone-line" x1="10" y1="200" x2="710" y2="200"/>
+<text class="d-xs" x="706" y="194" text-anchor="end">once per sign-in</text>
+<text class="d-xs" x="706" y="214" text-anchor="end">per application</text>
+<path class="d-msg" d="M70,232 H104 V252 H72" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="222" r="8"/><text class="d-num" x="84" y="226" text-anchor="middle">4</text>
+<text class="d-s" x="114" y="240">DNS answered locally</text>
+<text class="d-xs d-mono" x="114" y="256">app.example.internal → 100.64.x.x</text>
+<line class="d-msg" x1="70" y1="288" x2="338" y2="288" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="274" r="8"/><text class="d-num" x="84" y="278" text-anchor="middle">5</text>
+<text class="d-s" x="250" y="280" text-anchor="middle">request app.example.internal:443</text>
+<path class="d-msg" d="M340,318 H374 V338 H342" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="354" cy="308" r="8"/><text class="d-num" x="354" y="312" text-anchor="middle">6</text>
+<text class="d-s" x="384" y="326">policy decision</text>
+<text class="d-xs" x="384" y="342">user, group, posture, location</text>
+<line class="d-msg" x1="340" y1="376" x2="488" y2="376" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="354" cy="362" r="8"/><text class="d-num" x="354" y="366" text-anchor="middle">7</text>
+<text class="d-s" x="420" y="368" text-anchor="middle">set up session</text>
+<text class="d-xs" x="415" y="390" text-anchor="middle">over its outbound tunnel</text>
+<line class="d-msg" x1="490" y1="416" x2="638" y2="416" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="504" cy="402" r="8"/><text class="d-num" x="504" y="406" text-anchor="middle">8</text>
+<text class="d-s" x="570" y="408" text-anchor="middle">TCP handshake</text>
+<text class="d-xs" x="565" y="430" text-anchor="middle">source: connector IP</text>
+<line class="d-msg-hi" x1="72" y1="464" x2="638" y2="464" marker-start="url(#zs-ah)" marker-end="url(#zs-ah)"/>
+<circle class="d-badge" cx="340" cy="464" r="3.5"/><circle class="d-badge" cx="490" cy="464" r="3.5"/>
+<circle class="d-badge" cx="96" cy="450" r="8"/><text class="d-num" x="96" y="454" text-anchor="middle">9</text>
+<text class="d-s d-hi" x="214" y="456" text-anchor="middle">application data in the microtunnel</text>
+</svg>
+
+<figcaption><b>One application session, message by message.</b> Steps 1 to 3 happen once per sign-in. Steps 4 to 9 repeat for every application the user opens.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Sign-in.</strong> The agent sends the user to the IdP, which authenticates them with MFA.</li>
+  <li><strong>Token.</strong> The IdP returns an assertion or token, which the agent presents to the broker.</li>
+  <li><strong>Control channel.</strong> The agent holds a long-lived, mutually authenticated TLS connection to the nearest broker. Posture data such as OS version, disk encryption, EDR status and certificate presence is reported over it and refreshed during the session.</li>
+  <li><strong>DNS answered locally.</strong> When the user opens <code class="language-plaintext highlighter-rouge">app.example.internal</code>, the agent recognises a protected name and answers the DNS query itself, usually with a synthetic address from a range such as 100.64.0.0/10. The address exists only on the device. It is a handle the agent uses to steer packets into the right session.</li>
+  <li><strong>Request.</strong> The first packet to the synthetic address triggers a request to the broker: this user, on this device, wants TCP 443 on <code class="language-plaintext highlighter-rouge">app.example.internal</code>.</li>
+  <li><strong>Policy decision.</strong> The broker checks the request against user and group from the IdP, device posture, location, time and, where the product has one, a risk score. Anything not explicitly allowed is denied here.</li>
+  <li><strong>Session set-up.</strong> The broker picks a healthy connector that can reach the application, usually the one with the lowest latency, and instructs it over the connector’s existing outbound tunnel.</li>
+  <li><strong>Connection to the application.</strong> The connector resolves the real name with internal DNS and opens an ordinary TCP connection. The source address the application sees is the connector’s, not the user’s.</li>
+  <li><strong>Data.</strong> The broker joins the two legs, and the user’s traffic flows from agent to broker to connector inside the outer tunnels.</li>
+</ol>
+
+<h2 id="what-a-microtunnel-is">What a microtunnel is</h2>
+
+<p>The outer tunnels carry many applications for many users. Inside them, each application session is a separate logical channel, multiplexed over the outer TLS connections. Zscaler’s terminology makes the split explicit: the Z-Tunnel is the mutually authenticated outer connection between the device and the broker, and the microtunnel (M-Tunnel) is the end-to-end channel for one application, from the agent through the broker to the connector. Other vendors use other names for the same structure.</p>
+
+<p>The per-application channel is where ZTNA gets its security properties:</p>
+
+<ul>
+  <li><strong>No lateral reach.</strong> The device never has layer 3 adjacency with the private network. There is no subnet to scan and no route to the server next door, because packets only enter a microtunnel when they match an authorised application.</li>
+  <li><strong>Independent revocation.</strong> If posture fails or an administrator removes access, the broker tears down one microtunnel and leaves the user’s other sessions alone.</li>
+  <li><strong>Per-application logs.</strong> Each session is recorded with user, device, application, connector and duration, which tells you far more than a VPN log saying a user connected and was given 10.8.4.27.</li>
+</ul>
+
+<h2 id="how-this-differs-from-a-vpn">How this differs from a VPN</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>Remote-access VPN</th>
+      <th>ZTNA</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Unit of access</td>
+      <td>A network segment</td>
+      <td>One application: name or address, plus port</td>
+    </tr>
+    <tr>
+      <td>When access is checked</td>
+      <td>At connect time</td>
+      <td>Per session, and again as posture changes</td>
+    </tr>
+    <tr>
+      <td>Internet exposure</td>
+      <td>Concentrator listens for connections</td>
+      <td>No inbound listener; every component dials out</td>
+    </tr>
+    <tr>
+      <td>What the device can reach</td>
+      <td>Anything routable and permitted</td>
+      <td>Only synthetic addresses for permitted apps</td>
+    </tr>
+    <tr>
+      <td>Source address the app sees</td>
+      <td>The user’s VPN pool address</td>
+      <td>The connector’s address</td>
+    </tr>
+    <tr>
+      <td>Traffic path</td>
+      <td>Device, concentrator, application</td>
+      <td>Device, nearest broker, connector, application</td>
+    </tr>
+    <tr>
+      <td>Server-initiated connections</td>
+      <td>Work if routing allows</td>
+      <td>Generally not supported</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="where-it-breaks">Where it breaks</h2>
+
+<div class="breaks">
+  <p><strong>What breaks first.</strong> Anything that needs the server to open a connection to the client. Remote assistance tools, push-based software deployment, SIP signalling that expects inbound calls and active-mode FTP all assume the client is reachable. In the broker model it has no reachable address, so these need a separate answer: a vendor feature built for it, or a small residual VPN.</p>
+</div>
+
+<p>Other trade-offs to plan for:</p>
+
+<ul>
+  <li><strong>Lost source address.</strong> Applications and their logs see the connector’s IP. Anything that used client IP for access control, rate limiting or audit has to move to the broker’s logs or an identity header.</li>
+  <li><strong>Latency through the broker.</strong> Every session passes through a point of presence. If the nearest one is in another country, interactive applications feel it. On campus, a user can end up leaving the building to reach a server down the corridor unless the product offers private brokers or local enforcement.</li>
+  <li><strong>DNS carries the design.</strong> Applications are usually defined by domain name. A wildcard such as <code class="language-plaintext highlighter-rouge">*.example.internal</code> is convenient and quietly recreates network-level access, and split-horizon DNS mistakes show up as an application that works on the VPN and fails on ZTNA.</li>
+  <li><strong>UDP and long-lived flows.</strong> TCP web applications are well supported everywhere. UDP, bulk transfers and very long sessions vary by product and are worth testing early.</li>
+  <li><strong>Posture is only as good as its inputs.</strong> “Compliant” usually means the agent read a value from the OS or the EDR. Unmanaged devices offer little to check, which is why many designs give them clientless browser access only.</li>
+  <li><strong>The vendor is in the data path.</strong> An outage at the broker, or a bad connector upgrade, removes access for everyone at once. Connector redundancy is the part you control.</li>
+</ul>
+
+<h2 id="when-it-is-the-right-tool">When it is the right tool</h2>
+
+<p>ZTNA suits remote access to a known set of applications by people who should not have network-level access: staff working from home, contractors, third-party support. It replaces the VPN for most of them. It does not replace segmentation inside the campus or data centre. A device plugged into a switch port is on the network, and controlling what it can reach there is a job for network access control and segmentation, which the <a href="/notes/microsegmentation-group-tags-vs-acls/">next note</a> covers.</p>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:nist" role="doc-endnote">
+      <p>In the terms of NIST SP 800-207, the zero trust architecture standard, the broker hosts the policy decision point, and the agent and connector together form the policy enforcement point. <a href="#fnref:nist" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:443" role="doc-endnote">
+      <p>Port 443 is used because it is almost always allowed outbound, even on hotel, guest and mobile networks that block everything else. <a href="#fnref:443" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>]]></content><author><name>Rogerio Palmares</name></author><summary type="html"><![CDATA[Zero trust network access swaps network-level VPN access for one brokered session per application. What happens on the wire, why the application disappears from the internet, and what breaks.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://rogeriopalmares.com/assets/img/social-card.png" /><media:content medium="image" url="https://rogeriopalmares.com/assets/img/social-card.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Zero trust: where it came from and how vendors enforce it</title><link href="https://rogeriopalmares.com/notes/zero-trust-history-and-enforcement/" rel="alternate" type="text/html" title="Zero trust: where it came from and how vendors enforce it" /><published>2025-12-26T09:00:00+00:00</published><updated>2025-12-26T09:00:00+00:00</updated><id>https://rogeriopalmares.com/notes/zero-trust-history-and-enforcement</id><content type="html" xml:base="https://rogeriopalmares.com/notes/zero-trust-history-and-enforcement/"><![CDATA[<p>For years, remote access meant a VPN. Users outside the office connected to a concentrator and were given an address on the internal network. After the pandemic, remote and hybrid work became normal and the number of people relying on that model grew sharply.</p>
+
+<p>The VPN follows what is often called the castle-and-moat model. Outside the network, a user can reach nothing. Once connected, they can reach far more than their job needs, because the network itself is the boundary of trust. If an attacker gets in, through stolen credentials or a compromised laptop, that same reach becomes the path for lateral movement, interception and ransomware.</p>
+
+<p>Two other changes weakened the model further. Workloads moved to the cloud, so there is no longer one castle to defend. And personal devices became normal in hybrid work, so network and security teams now have to give access to large numbers of devices they don’t manage.</p>
+
+<h2 id="a-brief-history-of-zero-trust">A brief history of zero trust</h2>
+
+<p>“Never trust, always verify” took decades to become standard practice.</p>
+
+<ul>
+  <li><strong>1994: the academic seed.</strong> Stephen Paul Marsh used the term in his doctoral thesis at the University of Stirling, <em>Formalising Trust as a Computational Concept</em>. Instead of treating trust as a yes or no, he modelled it on a scale on which zero trust is a state where trust is neither assumed nor ignored, but calculated.</li>
+  <li><strong>2010: the Forrester model.</strong> John Kindervag, then an analyst at Forrester Research, published the Zero Trust model of information security. He argued that the split between a trusted inside and an untrusted outside was itself the weakness: all traffic, wherever it comes from, should be inspected, controlled and logged. The product category called zero trust network access (ZTNA) came later, when analysts began using the term around 2019.</li>
+  <li><strong>2014: Google’s BeyondCorp.</strong> Google described how it had moved its own staff to a model with no privileged internal network, granting access per user and per device. It was the first large-scale proof that an enterprise could work that way.</li>
+  <li><strong>2020: NIST SP 800-207.</strong> The US National Institute of Standards and Technology published <em>Zero Trust Architecture</em>, turning the idea into a reference architecture with named components: a policy engine and policy administrator that decide, and a policy enforcement point that acts.</li>
+  <li><strong>2021: the US federal mandate.</strong> Executive Order 14028 directed US federal agencies to adopt zero trust architectures.</li>
+</ul>
+
+<h2 id="three-principles">Three principles</h2>
+
+<p>Zero trust rests on three principles:</p>
+
+<ul>
+  <li><strong>Least privilege.</strong> Users get the minimum access their job needs, and only to the specific resources involved.</li>
+  <li><strong>Continuous authentication and authorisation.</strong> Trust is never settled at login. Identity, device state and permissions are checked again throughout the session.</li>
+  <li><strong>Microsegmentation.</strong> The network is divided into small zones, so a compromise in one place can’t spread freely to the next. The <a href="/notes/microsegmentation-group-tags-vs-acls/">note on group tags and ACLs</a> covers how that is enforced on a campus network.</li>
+</ul>
+
+<h2 id="the-components">The components</h2>
+
+<p>A ZTNA deployment needs three parts, which map onto NIST’s vocabulary:</p>
+
+<ul>
+  <li><strong>Identity provider (IdP)</strong>, such as Microsoft Entra ID or Okta. It is the source of truth for who the user is. Multi-factor authentication here is not optional: stolen passwords are the most common way in.</li>
+  <li><strong>Policy engine</strong>, hosted on-premises or in the cloud. It takes telemetry about the device, such as patch level, endpoint protection and suspicious behaviour, combines it with identity from the IdP, and decides whether this user on this device meets the trust level a given application requires.</li>
+  <li><strong>Enforcement point</strong>, physical or virtual, between the user and the application. It applies the policy engine’s decision and lets no traffic through until identity and device context have been checked.</li>
+</ul>
+
+<h2 id="how-a-user-gets-access">How a user gets access</h2>
+
+<p>The question changes from “who has a key to the front door?” to “is this person, on this device, allowed to use this application right now?”</p>
+
+<ol>
+  <li><strong>The request.</strong> A user on a managed device opens an internal application. The ZTNA agent, or a browser-based gateway in agentless setups, intercepts the request. Unlike a VPN client, which works transparently at the network layer once connected, the agent takes part in every access decision. It opens a control channel to the policy service before any application traffic flows.</li>
+  <li><strong>Gathering identity and device data.</strong> The policy service receives two streams of information:
+    <ul>
+      <li><strong>User identity</strong> from the IdP: authentication status, MFA result, group memberships and roles.</li>
+      <li><strong>Device posture</strong> from the agent: operating system version and patch level, the state of antivirus or EDR such as CrowdStrike or Microsoft Defender, disk encryption and the local firewall, and risk indicators such as known vulnerabilities or signs of jailbreaking.</li>
+    </ul>
+  </li>
+  <li><strong>A dynamic trust profile.</strong> The two streams combine into a trust profile that is temporary and tied to context. A patched corporate laptop in a known office might get a high-trust profile. The same user on a personal device on public Wi-Fi would get a lower one, which can rule out the most sensitive applications.</li>
+</ol>
+
+<p>The <a href="/notes/how-ztna-works/">note on how ZTNA works</a> follows this flow at packet level, from the DNS answer on the device to the microtunnel.</p>
+
+<h2 id="two-ways-to-enforce-policy">Two ways to enforce policy</h2>
+
+<p>The principles are the same across vendors. Where enforcement happens is not, and that difference drives deployment planning.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 404" role="img" aria-labelledby="ze-title ze-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="ze-title">Two ZTNA enforcement models</title>
+<desc id="ze-desc">Top: in the firewall-proxy model, the endpoint agent reports posture to an endpoint management server, which turns it into tags and syncs them to the firewall; the agent then connects to the firewall's access proxy, which checks the tags and forwards traffic to the application. Bottom: in the cloud-broker model, the agent and a connector inside the private network both dial out to a cloud broker, which decides and joins the two connections; the connector then opens the session to the application.</desc>
+<defs>
+<marker id="ze-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="ze-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t" x="8" y="18">Proxy at the firewall</text>
+<text class="d-xs" x="8" y="36">for example Fortinet: FortiClient, EMS and a FortiGate access proxy</text>
+<rect class="d-node-hi" x="8" y="104" width="120" height="44" rx="4"/>
+<text class="d-t" x="68" y="124" text-anchor="middle">Agent</text><text class="d-xs" x="68" y="140" text-anchor="middle">posture, identity</text>
+<rect class="d-node" x="200" y="50" width="150" height="44" rx="4"/>
+<text class="d-t" x="275" y="70" text-anchor="middle">Endpoint manager</text><text class="d-xs" x="275" y="86" text-anchor="middle">posture into tags</text>
+<rect class="d-fw" x="270" y="146" width="140" height="44" rx="4"/>
+<text class="d-t" x="340" y="166" text-anchor="middle">Firewall proxy</text><text class="d-xs" x="340" y="182" text-anchor="middle">decides and forwards</text>
+<rect class="d-node" x="512" y="146" width="120" height="44" rx="4"/>
+<text class="d-t" x="572" y="172" text-anchor="middle">App</text>
+<line class="d-msg" x1="128" y1="112" x2="198" y2="82" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="150" y="84" text-anchor="end">posture</text>
+<line class="d-msg" x1="300" y1="94" x2="324" y2="144" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="322" y="118">tags sync</text>
+<line class="d-msg-hi" x1="128" y1="136" x2="268" y2="166" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="190" y="170" text-anchor="middle">TLS to proxy</text>
+<line class="d-msg-hi" x1="410" y1="168" x2="510" y2="168" marker-end="url(#ze-ah)"/>
+<text class="d-xs" x="460" y="160" text-anchor="middle">if allowed</text>
+<line class="d-zone-line" x1="8" y1="220" x2="632" y2="220"/>
+<text class="d-t" x="8" y="250">Cloud broker</text>
+<text class="d-xs" x="8" y="268">for example Zscaler, HPE Aruba SSE, Palo Alto Prisma Access</text>
+<rect class="d-cloud" x="236" y="282" width="168" height="56" rx="18"/>
+<text class="d-t" x="320" y="306" text-anchor="middle">Broker</text><text class="d-xs" x="320" y="322" text-anchor="middle">decides and joins</text>
+<rect class="d-zone-c" x="452" y="276" width="180" height="124" rx="4"/>
+<text class="d-xs" x="626" y="292" text-anchor="end">private network</text>
+<rect class="d-node-hi" x="8" y="338" width="120" height="44" rx="4"/>
+<text class="d-t" x="68" y="358" text-anchor="middle">Agent</text><text class="d-xs" x="68" y="374" text-anchor="middle">posture, identity</text>
+<rect class="d-node" x="462" y="298" width="110" height="38" rx="4"/>
+<text class="d-t" x="517" y="322" text-anchor="middle">Connector</text>
+<rect class="d-node" x="462" y="356" width="110" height="34" rx="4"/>
+<text class="d-t" x="517" y="378" text-anchor="middle">App</text>
+<line class="d-msg-hi" x1="128" y1="352" x2="236" y2="322" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="190" y="362">dials out</text>
+<line class="d-msg-hi" x1="462" y1="316" x2="406" y2="312" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="436" y="298" text-anchor="middle">dials out</text>
+<line class="d-msg" x1="517" y1="336" x2="517" y2="354" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="525" y="350">TCP</text>
+</svg>
+
+<figcaption><b>Where the decision is enforced.</b> In the firewall model, the endpoint manager turns posture into tags, and the firewall's access proxy decides and sits in the traffic path. In the broker model, both the agent and an internal connector dial out to a cloud broker, which decides and joins the two connections.</figcaption>
+</figure>
+
+<h3 id="a-proxy-at-the-firewall-fortinet">A proxy at the firewall: Fortinet</h3>
+
+<p>Fortinet builds ZTNA from two components. FortiClient EMS, the endpoint management server, collects telemetry from the FortiClient agent on each device and turns it into ZTNA tags that describe the device’s current state, for example that Windows Defender is running, a critical patch is missing or suspicious activity has been seen.</p>
+
+<p>EMS synchronises those tags to the FortiGate, which sits at the perimeter or close to the applications. The FortiGate acts as an access proxy: it checks each connection against ZTNA policies written in terms of the tags, and if the user and device qualify, it proxies the traffic to the application. If endpoint protection is switched off or a critical vulnerability appears, the tags change and the FortiGate blocks access.</p>
+
+<p>Here the FortiGate is both the policy decision point and the path the traffic takes. EMS supplies the facts, and the firewall acts on them.</p>
+
+<h3 id="a-broker-in-the-cloud-zscaler-hpe-aruba-palo-alto-networks">A broker in the cloud: Zscaler, HPE Aruba, Palo Alto Networks</h3>
+
+<p>These vendors use an inside-out model. Policy decisions are made in the vendor’s cloud, and lightweight connectors inside the customer’s network make outbound-only connections to it. Nothing listens for inbound connections, and users reach individual applications, never the network.</p>
+
+<ul>
+  <li><strong>Zscaler Private Access.</strong> The Zscaler Client Connector contacts the Zscaler cloud, where the policy engine evaluates identity, device posture and context such as location and time. If access is allowed, the cloud brokers a microtunnel between the user and an App Connector, a small virtual appliance near the application. There is no direct network path between client and application; the cloud joins the two halves. If access is denied, the application stays invisible.</li>
+  <li><strong>HPE Aruba Networking SSE</strong>, formerly Axis Security, works on the same principle. Its SSE Connector, a virtual machine in the customer’s data centre, only ever dials out to the HPE cloud. The connector makes no decisions itself: the cloud authenticates the user, applies policy and then joins the encrypted traffic between user and application.</li>
+  <li><strong>Palo Alto Networks Prisma Access</strong> uses connector VMs near private applications that build outbound IPsec tunnels to the service, keeping internal address space hidden. Traffic through Prisma Access can then be inspected by its other security services, including threat prevention, WildFire sandboxing, URL filtering and data loss prevention, for the whole session, not just at connection time.</li>
+</ul>
+
+<h2 id="checking-continuously">Checking continuously</h2>
+
+<p>In every model, the decision is not made once. Throughout the session, the policy service keeps watching device posture and user behaviour. If a vulnerability appears, malware is detected or activity looks wrong, it can revoke access immediately or respond in proportion: drop the user to read-only access, ask for another authentication factor, or disconnect the device until it has been fixed.</p>
+
+<p>That is the real difference from a VPN. A user who connected with valid credentials at 9 a.m. and is still connected at 4 p.m. keeps exactly the same access, whatever has happened in between.</p>
+
+<h2 id="logging-every-decision">Logging every decision</h2>
+
+<p>ZTNA also records every access attempt, allowed or denied, with its context: user, device, time, location, application and the policy rule that decided it. That lets a security team answer who accessed what and why, and spot patterns that don’t fit, such as a user suddenly opening applications they have never used, from a country they have never worked in.</p>
+
+<h2 id="beyond-the-perimeter">Beyond the perimeter</h2>
+
+<p>Moving from VPNs to ZTNA is more than a product swap. It moves the boundary of trust from network location to identity and device context, which removes the implicit trust that attackers have exploited for decades. Whichever vendor you choose, the rule is the same: never trust, always verify.</p>]]></content><author><name>Rogerio Palmares</name></author><summary type="html"><![CDATA[Why the castle-and-moat VPN model stopped fitting, how zero trust grew from a 1994 thesis into a US federal mandate, and the two ways vendors enforce ZTNA policy: a proxy at the firewall or a broker in the cloud.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://rogeriopalmares.com/assets/img/social-card.png" /><media:content medium="image" url="https://rogeriopalmares.com/assets/img/social-card.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">IKEv1 in a packet capture: Main Mode and Quick Mode, message by message</title><link href="https://rogeriopalmares.com/notes/ikev1-main-mode-quick-mode/" rel="alternate" type="text/html" title="IKEv1 in a packet capture: Main Mode and Quick Mode, message by message" /><published>2025-11-02T09:00:00+00:00</published><updated>2025-11-02T09:00:00+00:00</updated><id>https://rogeriopalmares.com/notes/ikev1-main-mode-quick-mode</id><content type="html" xml:base="https://rogeriopalmares.com/notes/ikev1-main-mode-quick-mode/"><![CDATA[<p>IPsec is a suite of protocols that secures traffic at the IP layer.<sup id="fnref:4301" role="doc-noteref"><a href="#fn:4301" class="footnote" rel="footnote">1</a></sup> It answers four questions about every packet:</p>
+
+<ul>
+  <li><strong>Authentication.</strong> Who sent it?</li>
+  <li><strong>Integrity.</strong> Was it changed in transit?</li>
+  <li><strong>Confidentiality.</strong> Can anyone else read it?</li>
+  <li><strong>Anti-replay.</strong> Have I already received it?</li>
+</ul>
+
+<p>Before two peers can protect anything, they have to agree on algorithms and keys. That is the job of the Internet Key Exchange (IKE). This note follows the first version, IKEv1,<sup id="fnref:2409" role="doc-noteref"><a href="#fn:2409" class="footnote" rel="footnote">2</a></sup> through a Wireshark capture of a site-to-site tunnel, message by message. IKEv2 has replaced it in new designs, but IKEv1 is still common on older firewalls and cloud VPN gateways, and it is where most of the vocabulary comes from.</p>
+
+<h2 id="where-ike-comes-from">Where IKE comes from</h2>
+
+<p>IKE and ISAKMP are often used as if they were the same thing. IKE is built from three earlier pieces:</p>
+
+<ul>
+  <li><strong>ISAKMP</strong> defines the framework: message formats, payloads and the security association (SA) life cycle. It does not define how keys are exchanged or how peers authenticate.</li>
+  <li><strong>Oakley</strong> describes a series of key exchanges, called modes, and what each provides, such as perfect forward secrecy, identity protection and authentication.</li>
+  <li><strong>SKEME</strong> contributes a key exchange technique with anonymity, repudiability and quick key refresh.</li>
+</ul>
+
+<p>IKEv1 works in two phases. <strong>Phase 1</strong> builds a protected channel between the peers, the ISAKMP SA, and can run in Main Mode or Aggressive Mode. <strong>Phase 2</strong>, Quick Mode, runs inside that channel and negotiates the IPsec SAs that carry user traffic, which is why it is often called the IPsec phase.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 572" role="img" aria-labelledby="ik-title ik-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="ik-title">IKEv1 Main Mode and Quick Mode</title>
+<desc id="ik-desc">Phase 1 Main Mode takes six messages: two to agree the proposal, two to exchange Diffie-Hellman values, nonces and NAT discovery hashes, after which both peers derive SKEYID_d, SKEYID_a and SKEYID_e, then two encrypted messages carrying identity and an authentication hash on UDP 4500. Phase 2 Quick Mode takes three encrypted messages, after which ESP traffic flows in one security association each way.</desc>
+<defs>
+<marker id="ik-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="ik-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="50" y="14" width="120" height="42" rx="4"/><text class="d-t" x="110" y="40" text-anchor="middle">Initiator</text>
+<rect class="d-node" x="470" y="14" width="120" height="42" rx="4"/><text class="d-t" x="530" y="40" text-anchor="middle">Responder</text>
+<line class="d-lifeline" x1="110" y1="56" x2="110" y2="558"/>
+<line class="d-lifeline" x1="530" y1="56" x2="530" y2="558"/>
+<text class="d-xs" x="320" y="76" text-anchor="middle">Phase 1: Main Mode</text>
+<line class="d-msg" x1="110" y1="108" x2="528" y2="108" marker-end="url(#ik-a)"/>
+<circle class="d-badge" cx="124" cy="94" r="8"/><text class="d-num" x="124" y="98" text-anchor="middle">1</text>
+<text class="d-s" x="320" y="100" text-anchor="middle">SA proposal, vendor IDs</text>
+<text class="d-xs d-mono" x="320" y="124" text-anchor="middle">UDP 500, responder cookie still zero</text>
+<line class="d-msg" x1="530" y1="164" x2="112" y2="164" marker-end="url(#ik-a)"/>
+<circle class="d-badge" cx="516" cy="150" r="8"/><text class="d-num" x="516" y="154" text-anchor="middle">2</text>
+<text class="d-s" x="320" y="156" text-anchor="middle">chosen transform, vendor IDs</text>
+<line class="d-msg" x1="110" y1="208" x2="528" y2="208" marker-end="url(#ik-a)"/>
+<circle class="d-badge" cx="124" cy="194" r="8"/><text class="d-num" x="124" y="198" text-anchor="middle">3</text>
+<text class="d-s" x="320" y="200" text-anchor="middle">KE, Ni, NAT-D</text>
+<line class="d-msg" x1="530" y1="252" x2="112" y2="252" marker-end="url(#ik-a)"/>
+<circle class="d-badge" cx="516" cy="238" r="8"/><text class="d-num" x="516" y="242" text-anchor="middle">4</text>
+<text class="d-s" x="320" y="244" text-anchor="middle">KE, Nr, NAT-D</text>
+<rect class="d-zone-c" x="150" y="268" width="340" height="30" rx="3"/>
+<text class="d-xs" x="320" y="287" text-anchor="middle">both sides derive SKEYID_d, SKEYID_a, SKEYID_e</text>
+<line class="d-msg-hi" x1="110" y1="332" x2="528" y2="332" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="124" cy="318" r="8"/><text class="d-num" x="124" y="322" text-anchor="middle">5</text>
+<text class="d-s d-hi" x="320" y="324" text-anchor="middle">IDi, HASH_I</text>
+<text class="d-xs d-mono" x="320" y="348" text-anchor="middle">UDP 4500, encrypted from here on</text>
+<line class="d-msg-hi" x1="530" y1="388" x2="112" y2="388" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="516" cy="374" r="8"/><text class="d-num" x="516" y="378" text-anchor="middle">6</text>
+<text class="d-s d-hi" x="320" y="380" text-anchor="middle">IDr, HASH_R</text>
+<line class="d-zone-line" x1="8" y1="408" x2="632" y2="408"/>
+<text class="d-xs" x="632" y="402" text-anchor="end">ISAKMP SA up</text>
+<text class="d-xs" x="320" y="428" text-anchor="middle">Phase 2: Quick Mode</text>
+<line class="d-msg-hi" x1="110" y1="456" x2="528" y2="456" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="124" cy="442" r="8"/><text class="d-num" x="124" y="446" text-anchor="middle">1</text>
+<text class="d-s d-hi" x="320" y="448" text-anchor="middle">HASH(1), SA, Ni, [KE], [IDci, IDcr]</text>
+<line class="d-msg-hi" x1="530" y1="496" x2="112" y2="496" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="516" cy="482" r="8"/><text class="d-num" x="516" y="486" text-anchor="middle">2</text>
+<text class="d-s d-hi" x="320" y="488" text-anchor="middle">HASH(2), SA, Nr, [KE], [IDci, IDcr]</text>
+<line class="d-msg-hi" x1="110" y1="536" x2="528" y2="536" marker-end="url(#ik-ah)"/>
+<circle class="d-badge" cx="124" cy="522" r="8"/><text class="d-num" x="124" y="526" text-anchor="middle">3</text>
+<text class="d-s d-hi" x="320" y="528" text-anchor="middle">HASH(3)</text>
+<line class="d-lag" x1="114" y1="562" x2="526" y2="562"/>
+<text class="d-s" x="320" y="554" text-anchor="middle">then ESP: one SA in each direction, each with its own SPI</text>
+</svg>
+
+<figcaption><b>The whole exchange.</b> Main Mode spends four messages agreeing a proposal and a Diffie–Hellman secret, then two encrypted messages proving who each peer is. Quick Mode runs entirely inside that protection and ends with one ESP security association in each direction.</figcaption>
+</figure>
+
+<h2 id="phase-1-main-mode">Phase 1: Main Mode</h2>
+
+<h3 id="messages-1-and-2-the-proposal">Messages 1 and 2: the proposal</h3>
+
+<p>The initiator opens on UDP 500 and offers one or more transforms. Each transform is a complete set: encryption algorithm, key length, hash, Diffie–Hellman group, authentication method and lifetime.</p>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/main-mode-1.png"><img src="/assets/img/notes/ipsec/main-mode-1.png" width="905" height="1328" loading="lazy" alt="Wireshark detail of Main Mode message 1: UDP 500 to 500, exchange type Identity Protection (Main Mode), responder SPI all zeros, one proposal with a single transform of AES-CBC 128, SHA, the alternate 1024-bit MODP group, pre-shared key authentication and a lifetime of 28800 seconds, followed by vendor ID payloads for XAUTH, RFC 3706 Dead Peer Detection and Cisco fragmentation."></a>
+<figcaption><b>Message 1.</b> A single transform: AES-CBC with a 128-bit key, SHA-1, Diffie–Hellman group 2 (the 1024-bit MODP group), pre-shared key authentication and an eight-hour lifetime. The responder SPI is still all zeros because the responder hasn't answered yet.</figcaption>
+</figure>
+
+<p>What Wireshark labels as SPIs here are the ISAKMP cookies, one chosen by each peer. Together they identify this ISAKMP SA for the rest of the exchange. The vendor ID payloads advertise optional features. This initiator supports XAUTH, Dead Peer Detection (DPD), Cisco’s IKE fragmentation and NAT traversal.</p>
+
+<p>In message 2, the responder picks a transform it supports from the ones offered, fills in its own cookie and sends its vendor IDs back. Its vendor IDs show that it also supports DPD and NAT traversal, so both features are switched on for this tunnel.</p>
+
+<p>The algorithms in this capture are old. Group 2 and SHA-1 are kept for compatibility with legacy peers; a new tunnel should use group 14 or higher and SHA-256 or better.</p>
+
+<h3 id="messages-3-and-4-the-key-exchange">Messages 3 and 4: the key exchange</h3>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/main-mode-3.png"><img src="/assets/img/notes/ipsec/main-mode-3.png" width="740" height="762" loading="lazy" alt="Wireshark detail of Main Mode message 3 on UDP 500: a Key Exchange payload of 132 bytes, a Nonce payload of 36 bytes and two NAT-D payloads, each carrying a hash of an address and port."></a>
+<figcaption><b>Message 3, from the initiator.</b> Key exchange data, a nonce and two NAT discovery hashes.</figcaption>
+</figure>
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/main-mode-4.png"><img src="/assets/img/notes/ipsec/main-mode-4.png" width="1093" height="1099" loading="lazy" alt="Wireshark detail of Main Mode message 4 on UDP 500: a Key Exchange payload of 132 bytes, a Nonce payload of 20 bytes and two NAT-D payloads."></a>
+<figcaption><b>Message 4, from the responder.</b> The same payloads in the other direction.</figcaption>
+</figure>
+
+<p>Each peer sends its Diffie–Hellman public value, a nonce (a large random number) and NAT discovery (NAT-D) hashes. The key exchange payload is 132 bytes: a 4-byte header and 128 bytes, or 1024 bits, of public value, as group 2 requires.</p>
+
+<p>NAT-D hashes are how the peers find out whether a NAT sits between them. Each peer hashes the addresses and ports it believes are in use and sends the result. If the hash of what the other side actually received doesn’t match, something on the path rewrote the packet.</p>
+
+<p>After message 4, each peer has everything it needs to compute the shared secret and derive three keys:</p>
+
+<ul>
+  <li><strong>SKEYID_e</strong> encrypts the remaining ISAKMP messages.</li>
+  <li><strong>SKEYID_a</strong> authenticates them.</li>
+  <li><strong>SKEYID_d</strong> is the material from which the IPsec keys are derived in Phase 2.</li>
+</ul>
+
+<h3 id="messages-5-and-6-proving-identity">Messages 5 and 6: proving identity</h3>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/main-mode-5.png"><img src="/assets/img/notes/ipsec/main-mode-5.png" width="1110" height="915" loading="lazy" alt="Wireshark detail of Main Mode message 5 on UDP 4500 to 4500: UDP encapsulation of IPsec packets with a non-ESP marker, the encryption flag set and 80 bytes of encrypted data."></a>
+<figcaption><b>Message 5.</b> Now on UDP 4500, with the encryption flag set. The payload is opaque.</figcaption>
+</figure>
+
+<p>Messages 5 and 6 are encrypted with SKEYID_e, so Wireshark can’t show what is inside. Each carries an identification payload, an IP address or hostname, and a hash that proves the sender knows the pre-shared key. Because both travel encrypted, an observer never sees who is authenticating, which is why Main Mode is also called identity protection mode.</p>
+
+<p>The ports have changed to UDP 4500. NAT traversal is in use,<sup id="fnref:3947" role="doc-noteref"><a href="#fn:3947" class="footnote" rel="footnote">3</a></sup> so from here on ISAKMP rides inside UDP 4500, with a four-byte non-ESP marker of zeros in front of it. The marker lets the receiver tell IKE messages apart from ESP packets, which will share the same port once the tunnel is up. The standard requires the move to 4500 when the NAT-D hashes reveal a NAT; many implementations move whenever both peers support NAT traversal.</p>
+
+<h2 id="phase-2-quick-mode">Phase 2: Quick Mode</h2>
+
+<h3 id="messages-1-and-2">Messages 1 and 2</h3>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/quick-mode-1.png"><img src="/assets/img/notes/ipsec/quick-mode-1.png" width="1110" height="522" loading="lazy" alt="Wireshark detail of Quick Mode message 1: exchange type Quick Mode, encryption flag set, a non-zero message ID of 0x56f16702 and 288 bytes of encrypted data."></a>
+<figcaption><b>Quick Mode message 1.</b> Encrypted under the ISAKMP SA. Unlike Main Mode, it has a non-zero message ID, which ties the three Quick Mode messages together.</figcaption>
+</figure>
+
+<p>Quick Mode is protected by the ISAKMP SA from its first message, so its contents are hidden too. The first two messages carry:</p>
+
+<ul>
+  <li><strong>The SA proposal</strong>, offered by the initiator and chosen by the responder. It names the IPsec protocol: Encapsulating Security Payload (ESP), which encrypts and authenticates, or Authentication Header (AH), which authenticates only and is rarely used now. It also sets the mode, tunnel or transport.</li>
+  <li><strong>SPIs.</strong> Each IPsec SA is one-way and is identified by a security parameter index (SPI). Each peer chooses the SPI for the SA it will receive on, so a working tunnel has two SAs and two SPIs.</li>
+  <li><strong>Nonces</strong>, fresh for this exchange.</li>
+  <li><strong>Perfect forward secrecy (PFS).</strong> If enabled, the messages carry new Diffie–Hellman values, so the IPsec keys don’t depend only on the Phase 1 secret. Without PFS, they are derived from SKEYID_d and the nonces.</li>
+  <li><strong>Proxy IDs</strong>, the traffic selectors: which source and destination subnets, protocols and ports the tunnel will carry. A mismatch here is one of the most common reasons a Phase 2 negotiation fails.</li>
+</ul>
+
+<h3 id="message-3">Message 3</h3>
+
+<figure class="figure figure-capture">
+<a href="/assets/img/notes/ipsec/quick-mode-3.png"><img src="/assets/img/notes/ipsec/quick-mode-3.png" width="952" height="620" loading="lazy" alt="Wireshark detail of Quick Mode message 3: the same message ID 0x56f16702, encryption flag set and only 32 bytes of encrypted data."></a>
+<figcaption><b>Quick Mode message 3.</b> Only 32 bytes: a hash and padding.</figcaption>
+</figure>
+
+<p>The last message, from the initiator, contains only HASH(3). It proves the initiator is alive and received the responder’s reply, which lets the responder install the SAs. After it, ESP traffic starts to flow.</p>
+
+<h2 id="why-not-aggressive-mode">Why not Aggressive Mode?</h2>
+
+<p>Aggressive Mode completes Phase 1 in three messages instead of six. Fewer packets sounds easier to troubleshoot, so why do services such as AWS Site-to-Site VPN accept only Main Mode for IKEv1?</p>
+
+<p>Because of what the second message contains. In Aggressive Mode the responder’s first reply carries its Diffie–Hellman value, its nonce, its identity and its authentication hash, HASH_R, all in one message. Nothing has been agreed yet, so none of it can be encrypted.</p>
+
+<p>The pre-shared key is never sent. But HASH_R is computed from it, and every other input to that calculation is in the same cleartext exchange. Anyone who captures it, or simply sends a first message to the responder and records the reply, can try candidate keys offline until one produces the same hash. A weak pre-shared key falls quickly. Aggressive Mode also sends both identities in clear, so it gives up the identity protection that Main Mode provides.</p>
+
+<h2 id="what-to-take-from-it">What to take from it</h2>
+
+<p>IPsec rests on several mechanisms this note only touched: Diffie–Hellman, NAT traversal, Dead Peer Detection, ESP and AH. Reading a capture message by message is the fastest way to see how they fit together. The same approach works for IKEv2, which does the same job in four messages and is the version to choose for anything new.</p>
+
+<figure class="figure figure-capture figure-small">
+<img src="/assets/img/notes/ipsec/connection-closed.png" width="576" height="276" loading="lazy" alt="A dialogue box reading: Connection closed by remote host.">
+</figure>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:4301" role="doc-endnote">
+      <p>RFC 4301, Security Architecture for the Internet Protocol. <a href="#fnref:4301" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:2409" role="doc-endnote">
+      <p>RFC 2409, The Internet Key Exchange (IKE). IKEv2 is RFC 7296. <a href="#fnref:2409" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:3947" role="doc-endnote">
+      <p>RFC 3947, Negotiation of NAT-Traversal in the IKE, and RFC 3948 for the UDP encapsulation of ESP. <a href="#fnref:3947" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>]]></content><author><name>Rogerio Palmares</name></author><summary type="html"><![CDATA[How two IPsec peers agree keys with IKEv1, read from a Wireshark capture: the six messages of Main Mode, the three of Quick Mode, where NAT traversal moves to UDP 4500, and why Aggressive Mode exposes the pre-shared key.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://rogeriopalmares.com/assets/img/social-card.png" /><media:content medium="image" url="https://rogeriopalmares.com/assets/img/social-card.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>

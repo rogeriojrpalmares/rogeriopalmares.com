@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Rogerio Palmares | Network and security engineer</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Rogerio Palmares" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Explainers on how network security works, from zero trust access and microsegmentation to campus architecture, by Rogerio Palmares, a network and security engineer in Dublin." />
+<meta property="og:description" content="Explainers on how network security works, from zero trust access and microsegmentation to campus architecture, by Rogerio Palmares, a network and security engineer in Dublin." />
+<link rel="canonical" href="https://rogeriopalmares.com/" />
+<meta property="og:url" content="https://rogeriopalmares.com/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="Rogerio Palmares" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"description":"Explainers on how network security works, from zero trust access and microsegmentation to campus architecture, by Rogerio Palmares, a network and security engineer in Dublin.","headline":"Rogerio Palmares","image":"https://rogeriopalmares.com/assets/img/social-card.png","name":"Rogerio Palmares","sameAs":["https://www.linkedin.com/in/rogeriopalmares/"],"url":"https://rogeriopalmares.com/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Rogerio Palmares",
+    "jobTitle": "Senior Network Engineer",
+    "knowsAbout": ["Network engineering", "Network security", "Network automation", "Zero trust network access", "Network access control", "Microsegmentation", "Campus network design", "AWS networking", "BGP"],
+    "worksFor": { "@type": "CollegeOrUniversity", "name": "Dublin City University" },
+    "url": "https://rogeriopalmares.com/",
+    "sameAs": ["https://www.linkedin.com/in/rogeriopalmares/"],
+    "alumniOf": [
+      { "@type": "CollegeOrUniversity", "name": "National College of Ireland" },
+      { "@type": "CollegeOrUniversity", "name": "Universidade Federal Fluminense" },
+      { "@type": "CollegeOrUniversity", "name": "New York Institute of Technology" }
+    ]
+  }
+  </script>
+</head>
+<body class="page-home">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/" aria-current="page"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/">Notes</a></li>
+      <li><a href="/protocols/">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <header class="hero">
+  <h1>I write about how networks work: engineering, security and automation, from the protocols up.</h1>
+  <p class="hero-lede">Senior Network Engineer at Dublin City University. Previously at AWS, Workhuman and Logicalis.</p>
+</header>
+
+<figure class="hero-figure packet" aria-labelledby="pk-caption">
+  <div class="pk-bar">
+    <p class="pk-title">The packet that loaded this page</p>
+    <div class="pk-tabs" role="group" aria-label="Header">
+      <button type="button" class="pk-tab" data-layer="ip" aria-pressed="true">IPv4</button>
+      <button type="button" class="pk-tab" data-layer="tcp" aria-pressed="false">TCP</button>
+    </div>
+  </div>
+  <div class="pk-diagram">
+    <div class="pk-ruler" aria-hidden="true"></div>
+    <div class="pk-grid" role="group" aria-label="Header fields. Use the arrow keys to move between fields."></div>
+  </div>
+  <div class="pk-readout" aria-live="polite">
+    <p class="pk-name"></p>
+    <p class="pk-desc"></p>
+  </div>
+  <pre class="pk-hex" aria-hidden="true"></pre>
+  <figcaption id="pk-caption">Usually the first packet your browser sends to load a page here: a TCP SYN to port 443. The identifiers are chosen afresh on every visit and the checksums are calculated in your browser. Select a field to see what it does.</figcaption>
+</figure>
+
+<section class="block" aria-labelledby="latest-title">
+  <div class="block-head">
+    <h2 id="latest-title">Notes</h2>
+  </div>
+  
+  <ul class="list">
+  <li>
+    <a class="row" href="/notes/campus-network-architectures/">
+      <span class="row-date"><time datetime="2026-12-19T11:00:00+00:00">2026-12-19</time><span class="row-topic">Campus design</span></span>
+      <span class="row-title">Campus network architectures: where the layer 3 boundary goes</span>
+      <span class="row-desc">Three-tier, collapsed core, routed access, EVPN-VXLAN fabrics and the firewall as gateway, compared on what matters: where the gateway sits, how redundancy works and how far a failure spreads.</span>
+    </a>
+  </li>
+  <li>
+    <a class="row" href="/notes/microsegmentation-group-tags-vs-acls/">
+      <span class="row-date"><time datetime="2026-12-19T10:00:00+00:00">2026-12-19</time><span class="row-topic">Segmentation</span></span>
+      <span class="row-title">Microsegmentation: group tags versus firewall rules and ACLs</span>
+      <span class="row-desc">Two ways to control traffic between devices on the same network: rules written against IP addresses, or policy written against groups that travel with the packet. How group-based policy works, down to the VXLAN-GBP header.</span>
+    </a>
+  </li>
+  <li>
+    <a class="row" href="/notes/how-ztna-works/">
+      <span class="row-date"><time datetime="2026-12-19T09:00:00+00:00">2026-12-19</time><span class="row-topic">Zero trust access</span></span>
+      <span class="row-title">How ZTNA works: brokers, connectors and microtunnels</span>
+      <span class="row-desc">Zero trust network access swaps network-level VPN access for one brokered session per application. What happens on the wire, why the application disappears from the internet, and what breaks.</span>
+    </a>
+  </li>
+  <li>
+    <a class="row" href="/notes/zero-trust-history-and-enforcement/">
+      <span class="row-date"><time datetime="2025-12-26T09:00:00+00:00">2025-12-26</time><span class="row-topic">Zero trust access</span></span>
+      <span class="row-title">Zero trust: where it came from and how vendors enforce it</span>
+      <span class="row-desc">Why the castle-and-moat VPN model stopped fitting, how zero trust grew from a 1994 thesis into a US federal mandate, and the two ways vendors enforce ZTNA policy: a proxy at the firewall or a broker in the cloud.</span>
+    </a>
+  </li>
+  <li>
+    <a class="row" href="/notes/ikev1-main-mode-quick-mode/">
+      <span class="row-date"><time datetime="2025-11-02T09:00:00+00:00">2025-11-02</time><span class="row-topic">IPsec</span></span>
+      <span class="row-title">IKEv1 in a packet capture: Main Mode and Quick Mode, message by message</span>
+      <span class="row-desc">How two IPsec peers agree keys with IKEv1, read from a Wireshark capture: the six messages of Main Mode, the three of Quick Mode, where NAT traversal moves to UDP 4500, and why Aggressive Mode exposes the pre-shared key.</span>
+    </a>
+  </li>
+</ul>
+
+</section>
+
+<section class="block" aria-labelledby="talks-title">
+  <div class="block-head">
+    <h2 id="talks-title">Talks</h2>
+    <a href="/talks/">More about the talks</a>
+  </div>
+  <ul class="list">
+    <li>
+      <a class="row" href="https://www.conference.heanet.ie/validated-trust">
+        <span class="row-date">2025</span>
+        <span class="row-title">How to Implement and Sustain Zero Trust Network Access (ZTNA)</span>
+        <span class="row-desc">HEAnet Conference</span>
+      </a>
+    </li>
+    <li>
+      <a class="row" href="https://www.heanet.ie/talk/enhancing-campus-security-implementing-network-access-control-at-dublin-city-university?conference=2024">
+        <span class="row-date">2024</span>
+        <span class="row-title">Enhancing Campus Security: Implementing Network Access Control at Dublin City University</span>
+        <span class="row-desc">HEAnet Conference</span>
+      </a>
+    </li>
+  </ul>
+</section>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+</body>
+</html>

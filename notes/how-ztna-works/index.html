@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>How ZTNA works: brokers, connectors and microtunnels | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="How ZTNA works: brokers, connectors and microtunnels" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Zero trust network access swaps network-level VPN access for one brokered session per application. What happens on the wire, why the application disappears from the internet, and what breaks." />
+<meta property="og:description" content="Zero trust network access swaps network-level VPN access for one brokered session per application. What happens on the wire, why the application disappears from the internet, and what breaks." />
+<link rel="canonical" href="https://rogeriopalmares.com/notes/how-ztna-works/" />
+<meta property="og:url" content="https://rogeriopalmares.com/notes/how-ztna-works/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-12-19T09:00:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="How ZTNA works: brokers, connectors and microtunnels" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"dateModified":"2026-12-19T09:00:00+00:00","datePublished":"2026-12-19T09:00:00+00:00","description":"Zero trust network access swaps network-level VPN access for one brokered session per application. What happens on the wire, why the application disappears from the internet, and what breaks.","headline":"How ZTNA works: brokers, connectors and microtunnels","image":"https://rogeriopalmares.com/assets/img/social-card.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://rogeriopalmares.com/notes/how-ztna-works/"},"url":"https://rogeriopalmares.com/notes/how-ztna-works/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+
+</head>
+<body class="page-post">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/" aria-current="page">Notes</a></li>
+      <li><a href="/protocols/">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <article class="post">
+  <header class="post-head">
+    <p class="post-meta">
+      <time datetime="2026-12-19T09:00:00+00:00">2026-12-19</time><span>Zero trust access</span>
+      <span>11 min read</span>
+    </p>
+    <h1>How ZTNA works: brokers, connectors and microtunnels</h1>
+    <p class="page-lede">Zero trust network access swaps network-level VPN access for one brokered session per application. What happens on the wire, why the application disappears from the internet, and what breaks.</p>
+  </header>
+
+  <div class="post-body">
+    <aside class="toc" aria-label="Contents" hidden></aside>
+    <div class="prose">
+      <p>A remote-access VPN answers one question at connect time: is this user allowed on the network? Once the answer is yes, the user gets an IP address on a routed segment and can reach whatever the rules behind the concentrator allow. In practice that is more than the user needs, and the concentrator sits on the internet with a listening port that anyone can find.</p>
+
+<p>Zero trust network access (ZTNA) changes the unit of access from the network to the application. The user never gets a route to a subnet. Each application they open gets its own brokered session, authorised on its own and revocable on its own. This note walks through the mechanics of the broker-and-connector model, which most products share: Zscaler Private Access, Cloudflare Access, Netskope Private Access and HPE Aruba SSE all follow it with different names for the parts.</p>
+
+<h2 id="the-four-components">The four components</h2>
+
+<p>Every product built this way has the same four parts.<sup id="fnref:nist" role="doc-noteref"><a href="#fn:nist" class="footnote" rel="footnote">1</a></sup></p>
+
+<ul>
+  <li><strong>Agent</strong> on the user’s device. It captures traffic for protected applications, reports device posture and holds the user’s session. Most products also have a clientless mode for web applications, where a reverse proxy in the vendor’s cloud stands in for the agent.</li>
+  <li><strong>Identity provider (IdP)</strong> such as Entra ID, Okta or Google. Authentication happens here, normally SAML or OpenID Connect with MFA. The ZTNA service consumes the result; it is not the source of identity.</li>
+  <li><strong>Broker</strong>, the vendor’s point of presence, or a privately hosted one. Policy is evaluated here, and this is where the two halves of each session are joined.</li>
+  <li><strong>App connector</strong>, a small VM or container placed where it can reach the applications. It is the only component inside the private network.</li>
+</ul>
+
+<h2 id="inside-out-connectivity">Inside-out connectivity</h2>
+
+<p>The design decision that matters most is the direction of every connection. The agent and the connector both connect outbound to the broker, normally TLS on TCP 443,<sup id="fnref:443" role="doc-noteref"><a href="#fn:443" class="footnote" rel="footnote">2</a></sup> mutually authenticated with certificates issued when each was enrolled. Nothing connects inbound to the private network.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 392" role="img" aria-labelledby="zc-title zc-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zc-title">ZTNA connection directions</title>
+<desc id="zc-desc">The user's agent and the app connector both open outbound TLS connections to the broker. The broker stitches a per-application microtunnel through both, and the connector opens TCP to the application. Inbound connections to the private network find no listener.</desc>
+<defs>
+<marker id="zc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zc-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-zone-c" x="20" y="214" width="236" height="140" rx="8"/>
+<text class="d-xs" x="34" y="346">Any network: home, café, mobile</text>
+<rect class="d-zone-a" x="404" y="184" width="296" height="170" rx="8"/>
+<line class="d-fw" x1="404" y1="184" x2="700" y2="184"/>
+<text class="d-xs d-warn" x="690" y="202" text-anchor="end">Edge firewall: no inbound rule for the app</text>
+<text class="d-xs" x="578" y="228">Private network</text>
+<rect class="d-cloud" x="250" y="20" width="220" height="92" rx="46"/>
+<text class="d-t" x="360" y="60" text-anchor="middle">Broker</text>
+<text class="d-s" x="360" y="78" text-anchor="middle">vendor PoP: policy and stitching</text>
+<rect class="d-node-hi" x="48" y="270" width="176" height="58" rx="8"/>
+<text class="d-t" x="136" y="295" text-anchor="middle">User device</text>
+<text class="d-s" x="136" y="313" text-anchor="middle">agent: identity and posture</text>
+<rect class="d-node" x="424" y="270" width="136" height="58" rx="8"/>
+<text class="d-t" x="492" y="295" text-anchor="middle">App connector</text>
+<text class="d-s" x="492" y="313" text-anchor="middle">VM or container</text>
+<rect class="d-node" x="600" y="244" width="86" height="96" rx="6"/>
+<text class="d-t" x="643" y="282" text-anchor="middle">App</text>
+<text class="d-s d-mono" x="643" y="300" text-anchor="middle">10.0.20.15</text>
+<text class="d-s" x="643" y="317" text-anchor="middle">TCP 443</text>
+<line class="d-link" x1="140" y1="270" x2="292" y2="114" marker-end="url(#zc-a)"/>
+<line class="d-link" x1="484" y1="270" x2="428" y2="114" marker-end="url(#zc-a)"/>
+<path class="d-tunnel" d="M210,270 C260,214 318,150 352,116"/>
+<path class="d-tunnel" d="M368,116 C400,150 440,214 452,268"/>
+<line class="d-link-hi" x1="560" y1="299" x2="598" y2="299" marker-end="url(#zc-ah)"/>
+<circle class="d-badge" cx="216" cy="192" r="9"/><text class="d-num" x="216" y="196" text-anchor="middle">1</text>
+<text class="d-s" x="202" y="174" text-anchor="end">outbound TLS 443</text>
+<circle class="d-badge" cx="456" cy="192" r="9"/><text class="d-num" x="456" y="196" text-anchor="middle">2</text>
+<text class="d-s" x="472" y="166">outbound TLS 443</text>
+<circle class="d-badge" cx="360" cy="140" r="9"/><text class="d-num" x="360" y="144" text-anchor="middle">3</text>
+<text class="d-xs d-hi" x="360" y="166" text-anchor="middle">microtunnel:</text>
+<text class="d-xs d-hi" x="360" y="180" text-anchor="middle">this app only</text>
+<circle class="d-badge" cx="579" cy="280" r="9"/><text class="d-num" x="579" y="284" text-anchor="middle">4</text>
+<text class="d-xs" x="492" y="344" text-anchor="middle">app sees the connector's address</text>
+<line class="d-blocked" x1="652" y1="40" x2="652" y2="176"/>
+<path class="d-deny" d="M645,169 L659,183 M659,169 L645,183"/>
+<text class="d-s" x="640" y="40" text-anchor="end">Inbound connection</text>
+<text class="d-s" x="640" y="56" text-anchor="end">finds no listener</text>
+<line class="d-link" x1="24" y1="378" x2="58" y2="378" marker-end="url(#zc-a)"/>
+<text class="d-xs" x="66" y="382">connection, arrow shows who opens it</text>
+<line class="d-tunnel" x1="290" y1="378" x2="324" y2="378"/>
+<text class="d-xs" x="332" y="382">per-app microtunnel</text>
+<line class="d-blocked" x1="476" y1="378" x2="510" y2="378"/>
+<text class="d-xs" x="518" y="382">blocked or absent</text>
+</svg>
+
+<figcaption><b>Every connection is opened from the inside.</b> The agent (1) and the connector (2) each dial the broker on TLS 443. The broker stitches a per-application microtunnel through both (3), and the connector opens an ordinary TCP session to the application (4). The edge firewall needs no inbound rule.</figcaption>
+</figure>
+
+<p>Two things follow. The application needs no public IP address, no public DNS record and no inbound firewall rule, so a scan of the organisation’s address space finds nothing to attack. And the connector can go in any segment with outbound internet access, whether a DMZ, a data centre VLAN or a cloud VPC, without a change to the perimeter.</p>
+
+<h2 id="what-happens-when-a-user-opens-an-application">What happens when a user opens an application</h2>
+
+<figure class="figure figure-scroll">
+<svg viewBox="0 0 720 500" role="img" aria-labelledby="zs-title zs-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zs-title">ZTNA message sequence</title>
+<desc id="zs-desc">Nine steps: sign in to the identity provider, receive a token, open a control channel to the broker, answer DNS locally, request the app, policy decision, broker instructs the connector, connector opens TCP to the app, and application data flows in the microtunnel.</desc>
+<defs>
+<marker id="zs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zs-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node-hi" x="14" y="14" width="112" height="42" rx="6"/><text class="d-t" x="70" y="40" text-anchor="middle">Agent</text>
+<rect class="d-node" x="146" y="14" width="108" height="42" rx="6"/><text class="d-t" x="200" y="40" text-anchor="middle">IdP</text>
+<rect class="d-node" x="280" y="14" width="120" height="42" rx="6"/><text class="d-t" x="340" y="40" text-anchor="middle">Broker</text>
+<rect class="d-node" x="426" y="14" width="128" height="42" rx="6"/><text class="d-t" x="490" y="40" text-anchor="middle">App connector</text>
+<rect class="d-node" x="590" y="14" width="100" height="42" rx="6"/><text class="d-t" x="640" y="40" text-anchor="middle">App</text>
+<line class="d-lifeline" x1="70" y1="56" x2="70" y2="486"/>
+<line class="d-lifeline" x1="200" y1="56" x2="200" y2="486"/>
+<line class="d-lifeline" x1="340" y1="56" x2="340" y2="486"/>
+<line class="d-lifeline" x1="490" y1="56" x2="490" y2="486"/>
+<line class="d-lifeline" x1="640" y1="56" x2="640" y2="486"/>
+<line class="d-msg" x1="70" y1="92" x2="198" y2="92" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="78" r="8"/><text class="d-num" x="84" y="82" text-anchor="middle">1</text>
+<text class="d-s" x="140" y="84" text-anchor="middle">sign in, MFA</text>
+<text class="d-xs" x="140" y="106" text-anchor="middle">SAML or OIDC</text>
+<line class="d-msg" x1="200" y1="132" x2="72" y2="132" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="214" cy="132" r="8"/><text class="d-num" x="214" y="136" text-anchor="middle">2</text>
+<text class="d-s" x="132" y="124" text-anchor="middle">assertion or token</text>
+<line class="d-msg" x1="70" y1="170" x2="338" y2="170" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="156" r="8"/><text class="d-num" x="84" y="160" text-anchor="middle">3</text>
+<text class="d-s" x="250" y="162" text-anchor="middle">control channel, posture</text>
+<text class="d-xs" x="250" y="184" text-anchor="middle">mutual TLS, TCP 443</text>
+<line class="d-zone-line" x1="10" y1="200" x2="710" y2="200"/>
+<text class="d-xs" x="706" y="194" text-anchor="end">once per sign-in</text>
+<text class="d-xs" x="706" y="214" text-anchor="end">per application</text>
+<path class="d-msg" d="M70,232 H104 V252 H72" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="222" r="8"/><text class="d-num" x="84" y="226" text-anchor="middle">4</text>
+<text class="d-s" x="114" y="240">DNS answered locally</text>
+<text class="d-xs d-mono" x="114" y="256">app.example.internal → 100.64.x.x</text>
+<line class="d-msg" x1="70" y1="288" x2="338" y2="288" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="274" r="8"/><text class="d-num" x="84" y="278" text-anchor="middle">5</text>
+<text class="d-s" x="250" y="280" text-anchor="middle">request app.example.internal:443</text>
+<path class="d-msg" d="M340,318 H374 V338 H342" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="354" cy="308" r="8"/><text class="d-num" x="354" y="312" text-anchor="middle">6</text>
+<text class="d-s" x="384" y="326">policy decision</text>
+<text class="d-xs" x="384" y="342">user, group, posture, location</text>
+<line class="d-msg" x1="340" y1="376" x2="488" y2="376" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="354" cy="362" r="8"/><text class="d-num" x="354" y="366" text-anchor="middle">7</text>
+<text class="d-s" x="420" y="368" text-anchor="middle">set up session</text>
+<text class="d-xs" x="415" y="390" text-anchor="middle">over its outbound tunnel</text>
+<line class="d-msg" x1="490" y1="416" x2="638" y2="416" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="504" cy="402" r="8"/><text class="d-num" x="504" y="406" text-anchor="middle">8</text>
+<text class="d-s" x="570" y="408" text-anchor="middle">TCP handshake</text>
+<text class="d-xs" x="565" y="430" text-anchor="middle">source: connector IP</text>
+<line class="d-msg-hi" x1="72" y1="464" x2="638" y2="464" marker-start="url(#zs-ah)" marker-end="url(#zs-ah)"/>
+<circle class="d-badge" cx="340" cy="464" r="3.5"/><circle class="d-badge" cx="490" cy="464" r="3.5"/>
+<circle class="d-badge" cx="96" cy="450" r="8"/><text class="d-num" x="96" y="454" text-anchor="middle">9</text>
+<text class="d-s d-hi" x="214" y="456" text-anchor="middle">application data in the microtunnel</text>
+</svg>
+
+<figcaption><b>One application session, message by message.</b> Steps 1 to 3 happen once per sign-in. Steps 4 to 9 repeat for every application the user opens.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Sign-in.</strong> The agent sends the user to the IdP, which authenticates them with MFA.</li>
+  <li><strong>Token.</strong> The IdP returns an assertion or token, which the agent presents to the broker.</li>
+  <li><strong>Control channel.</strong> The agent holds a long-lived, mutually authenticated TLS connection to the nearest broker. Posture data such as OS version, disk encryption, EDR status and certificate presence is reported over it and refreshed during the session.</li>
+  <li><strong>DNS answered locally.</strong> When the user opens <code class="language-plaintext highlighter-rouge">app.example.internal</code>, the agent recognises a protected name and answers the DNS query itself, usually with a synthetic address from a range such as 100.64.0.0/10. The address exists only on the device. It is a handle the agent uses to steer packets into the right session.</li>
+  <li><strong>Request.</strong> The first packet to the synthetic address triggers a request to the broker: this user, on this device, wants TCP 443 on <code class="language-plaintext highlighter-rouge">app.example.internal</code>.</li>
+  <li><strong>Policy decision.</strong> The broker checks the request against user and group from the IdP, device posture, location, time and, where the product has one, a risk score. Anything not explicitly allowed is denied here.</li>
+  <li><strong>Session set-up.</strong> The broker picks a healthy connector that can reach the application, usually the one with the lowest latency, and instructs it over the connector’s existing outbound tunnel.</li>
+  <li><strong>Connection to the application.</strong> The connector resolves the real name with internal DNS and opens an ordinary TCP connection. The source address the application sees is the connector’s, not the user’s.</li>
+  <li><strong>Data.</strong> The broker joins the two legs, and the user’s traffic flows from agent to broker to connector inside the outer tunnels.</li>
+</ol>
+
+<h2 id="what-a-microtunnel-is">What a microtunnel is</h2>
+
+<p>The outer tunnels carry many applications for many users. Inside them, each application session is a separate logical channel, multiplexed over the outer TLS connections. Zscaler’s terminology makes the split explicit: the Z-Tunnel is the mutually authenticated outer connection between the device and the broker, and the microtunnel (M-Tunnel) is the end-to-end channel for one application, from the agent through the broker to the connector. Other vendors use other names for the same structure.</p>
+
+<p>The per-application channel is where ZTNA gets its security properties:</p>
+
+<ul>
+  <li><strong>No lateral reach.</strong> The device never has layer 3 adjacency with the private network. There is no subnet to scan and no route to the server next door, because packets only enter a microtunnel when they match an authorised application.</li>
+  <li><strong>Independent revocation.</strong> If posture fails or an administrator removes access, the broker tears down one microtunnel and leaves the user’s other sessions alone.</li>
+  <li><strong>Per-application logs.</strong> Each session is recorded with user, device, application, connector and duration, which tells you far more than a VPN log saying a user connected and was given 10.8.4.27.</li>
+</ul>
+
+<h2 id="how-this-differs-from-a-vpn">How this differs from a VPN</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>Remote-access VPN</th>
+      <th>ZTNA</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Unit of access</td>
+      <td>A network segment</td>
+      <td>One application: name or address, plus port</td>
+    </tr>
+    <tr>
+      <td>When access is checked</td>
+      <td>At connect time</td>
+      <td>Per session, and again as posture changes</td>
+    </tr>
+    <tr>
+      <td>Internet exposure</td>
+      <td>Concentrator listens for connections</td>
+      <td>No inbound listener; every component dials out</td>
+    </tr>
+    <tr>
+      <td>What the device can reach</td>
+      <td>Anything routable and permitted</td>
+      <td>Only synthetic addresses for permitted apps</td>
+    </tr>
+    <tr>
+      <td>Source address the app sees</td>
+      <td>The user’s VPN pool address</td>
+      <td>The connector’s address</td>
+    </tr>
+    <tr>
+      <td>Traffic path</td>
+      <td>Device, concentrator, application</td>
+      <td>Device, nearest broker, connector, application</td>
+    </tr>
+    <tr>
+      <td>Server-initiated connections</td>
+      <td>Work if routing allows</td>
+      <td>Generally not supported</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="where-it-breaks">Where it breaks</h2>
+
+<div class="breaks">
+  <p><strong>What breaks first.</strong> Anything that needs the server to open a connection to the client. Remote assistance tools, push-based software deployment, SIP signalling that expects inbound calls and active-mode FTP all assume the client is reachable. In the broker model it has no reachable address, so these need a separate answer: a vendor feature built for it, or a small residual VPN.</p>
+</div>
+
+<p>Other trade-offs to plan for:</p>
+
+<ul>
+  <li><strong>Lost source address.</strong> Applications and their logs see the connector’s IP. Anything that used client IP for access control, rate limiting or audit has to move to the broker’s logs or an identity header.</li>
+  <li><strong>Latency through the broker.</strong> Every session passes through a point of presence. If the nearest one is in another country, interactive applications feel it. On campus, a user can end up leaving the building to reach a server down the corridor unless the product offers private brokers or local enforcement.</li>
+  <li><strong>DNS carries the design.</strong> Applications are usually defined by domain name. A wildcard such as <code class="language-plaintext highlighter-rouge">*.example.internal</code> is convenient and quietly recreates network-level access, and split-horizon DNS mistakes show up as an application that works on the VPN and fails on ZTNA.</li>
+  <li><strong>UDP and long-lived flows.</strong> TCP web applications are well supported everywhere. UDP, bulk transfers and very long sessions vary by product and are worth testing early.</li>
+  <li><strong>Posture is only as good as its inputs.</strong> “Compliant” usually means the agent read a value from the OS or the EDR. Unmanaged devices offer little to check, which is why many designs give them clientless browser access only.</li>
+  <li><strong>The vendor is in the data path.</strong> An outage at the broker, or a bad connector upgrade, removes access for everyone at once. Connector redundancy is the part you control.</li>
+</ul>
+
+<h2 id="when-it-is-the-right-tool">When it is the right tool</h2>
+
+<p>ZTNA suits remote access to a known set of applications by people who should not have network-level access: staff working from home, contractors, third-party support. It replaces the VPN for most of them. It does not replace segmentation inside the campus or data centre. A device plugged into a switch port is on the network, and controlling what it can reach there is a job for network access control and segmentation, which the <a href="/notes/microsegmentation-group-tags-vs-acls/">next note</a> covers.</p>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:nist" role="doc-endnote">
+      <p>In the terms of NIST SP 800-207, the zero trust architecture standard, the broker hosts the policy decision point, and the agent and connector together form the policy enforcement point. <a href="#fnref:nist" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:443" role="doc-endnote">
+      <p>Port 443 is used because it is almost always allowed outbound, even on hotel, guest and mobile networks that block everything else. <a href="#fnref:443" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>
+
+    </div>
+  </div>
+
+  <footer class="post-foot">
+    <p class="byline">Written by <a href="/about/">Rogerio Palmares</a>, a network and security engineer in Dublin. Corrections and questions are welcome on <a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a>.</p>
+    <nav class="pager" aria-label="More notes">
+      <a class="pager-prev" href="/notes/zero-trust-history-and-enforcement/"><span>Older</span>Zero trust: where it came from and how vendors enforce it</a>
+      <a class="pager-next" href="/notes/microsegmentation-group-tags-vs-acls/"><span>Newer</span>Microsegmentation: group tags versus firewall rules and ACLs</a>
+    </nav>
+  </footer>
+</article>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+</body>
+</html>

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Campus network architectures: where the layer 3 boundary goes | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Campus network architectures: where the layer 3 boundary goes" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Three-tier, collapsed core, routed access, EVPN-VXLAN fabrics and the firewall as gateway, compared on what matters: where the gateway sits, how redundancy works and how far a failure spreads." />
+<meta property="og:description" content="Three-tier, collapsed core, routed access, EVPN-VXLAN fabrics and the firewall as gateway, compared on what matters: where the gateway sits, how redundancy works and how far a failure spreads." />
+<link rel="canonical" href="https://rogeriopalmares.com/notes/campus-network-architectures/" />
+<meta property="og:url" content="https://rogeriopalmares.com/notes/campus-network-architectures/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-12-19T11:00:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="Campus network architectures: where the layer 3 boundary goes" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"dateModified":"2026-12-19T11:00:00+00:00","datePublished":"2026-12-19T11:00:00+00:00","description":"Three-tier, collapsed core, routed access, EVPN-VXLAN fabrics and the firewall as gateway, compared on what matters: where the gateway sits, how redundancy works and how far a failure spreads.","headline":"Campus network architectures: where the layer 3 boundary goes","image":"https://rogeriopalmares.com/assets/img/social-card.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://rogeriopalmares.com/notes/campus-network-architectures/"},"url":"https://rogeriopalmares.com/notes/campus-network-architectures/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+
+</head>
+<body class="page-post">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/" aria-current="page">Notes</a></li>
+      <li><a href="/protocols/">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <article class="post">
+  <header class="post-head">
+    <p class="post-meta">
+      <time datetime="2026-12-19T11:00:00+00:00">2026-12-19</time><span>Campus design</span>
+      <span>12 min read</span>
+    </p>
+    <h1>Campus network architectures: where the layer 3 boundary goes</h1>
+    <p class="page-lede">Three-tier, collapsed core, routed access, EVPN-VXLAN fabrics and the firewall as gateway, compared on what matters: where the gateway sits, how redundancy works and how far a failure spreads.</p>
+  </header>
+
+  <div class="post-body">
+    <aside class="toc" aria-label="Contents" hidden></aside>
+    <div class="prose">
+      <p>Most campus architecture debates are one decision in disguise: where the boundary between layer 2 and layer 3 sits. That decision sets where the default gateway lives, whether spanning tree blocks links, how far a VLAN can stretch, how big a broadcast or failure domain gets, and where security policy can be enforced. The common designs are easiest to compare on exactly those terms.</p>
+
+<figure class="figure figure-scroll">
+<svg viewBox="0 0 720 520" role="img" aria-labelledby="ca-title ca-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="ca-title">Six campus architectures compared by layer 3 boundary</title>
+<desc id="ca-desc">Six small topologies. Three-tier with layer 2 access: gateway on distribution, one uplink blocked by spanning tree. Collapsed core: gateway on the core pair, access dual-homed with LAG. Routed access: gateway on every access switch, all links routed. EVPN core-distribution: gateway on distribution, access attached by ESI-LAG, VXLAN between distribution switches. EVPN IP Clos: anycast gateway on every access switch, VXLAN between access switches. Firewall as gateway: everything below the firewall is layer 2.</desc>
+<rect class="d-zone-line" x="8" y="8" width="232" height="228" rx="8"/>
+<text class="d-t" x="20" y="30">Three-tier, L2 access</text>
+<text class="d-xs" x="20" y="46">gateway on distribution (FHRP)</text>
+<text class="d-xs" x="18" y="88">Core</text>
+<text class="d-xs" x="18" y="142">Dist</text>
+<text class="d-xs" x="18" y="202">Access</text>
+<rect class="d-zone-b" x="14" y="156" width="220" height="64" rx="4"/>
+<line class="d-link" x1="104" y1="84" x2="172" y2="84"/>
+<line class="d-link" x1="104" y1="84" x2="104" y2="138"/>
+<line class="d-link" x1="104" y1="84" x2="172" y2="138"/>
+<line class="d-link" x1="172" y1="84" x2="104" y2="138"/>
+<line class="d-link" x1="172" y1="84" x2="172" y2="138"/>
+<line class="d-link" x1="104" y1="138" x2="172" y2="138"/>
+<line class="d-link" x1="104" y1="138" x2="80" y2="198"/>
+<line class="d-blocked" x1="172" y1="138" x2="80" y2="198"/>
+<line class="d-link" x1="104" y1="138" x2="138" y2="198"/>
+<line class="d-blocked" x1="172" y1="138" x2="138" y2="198"/>
+<line class="d-link" x1="104" y1="138" x2="196" y2="198"/>
+<line class="d-blocked" x1="172" y1="138" x2="196" y2="198"/>
+<rect class="d-node" x="84.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="84.0" y="130.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="152.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="152.0" y="130.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="60.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="118.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="176.0" y="190.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="118" cy="138" r="4"/>
+<circle class="d-gw" cx="186" cy="138" r="4"/>
+<line class="d-boundary" x1="16" y1="154" x2="232" y2="154"/>
+<text class="d-xs d-warn" x="230" y="149" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="230" y="167" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="248" y="8" width="232" height="228" rx="8"/>
+<text class="d-t" x="260" y="30">Collapsed core</text>
+<text class="d-xs" x="260" y="46">gateway on the core pair</text>
+<text class="d-xs" x="258" y="88">Core</text>
+<text class="d-xs" x="258" y="202">Access</text>
+<rect class="d-zone-b" x="254" y="102" width="220" height="118" rx="4"/>
+<line class="d-lag" x1="344" y1="84" x2="412" y2="84"/>
+<line class="d-lag" x1="344" y1="84" x2="320" y2="198"/>
+<line class="d-lag" x1="412" y1="84" x2="320" y2="198"/>
+<line class="d-lag" x1="344" y1="84" x2="378" y2="198"/>
+<line class="d-lag" x1="412" y1="84" x2="378" y2="198"/>
+<line class="d-lag" x1="344" y1="84" x2="436" y2="198"/>
+<line class="d-lag" x1="412" y1="84" x2="436" y2="198"/>
+<rect class="d-node" x="324.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="392.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="300.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="358.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="416.0" y="190.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="358" cy="84" r="4"/>
+<circle class="d-gw" cx="426" cy="84" r="4"/>
+<line class="d-boundary" x1="256" y1="100" x2="472" y2="100"/>
+<text class="d-xs d-warn" x="470" y="95" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="470" y="113" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="488" y="8" width="232" height="228" rx="8"/>
+<text class="d-t" x="500" y="30">Routed access</text>
+<text class="d-xs" x="500" y="46">gateway on every access switch</text>
+<text class="d-xs" x="498" y="88">Core</text>
+<text class="d-xs" x="498" y="142">Dist</text>
+<text class="d-xs" x="498" y="202">Access</text>
+<line class="d-link" x1="584" y1="84" x2="652" y2="84"/>
+<line class="d-link" x1="584" y1="84" x2="584" y2="138"/>
+<line class="d-link" x1="584" y1="84" x2="652" y2="138"/>
+<line class="d-link" x1="652" y1="84" x2="584" y2="138"/>
+<line class="d-link" x1="652" y1="84" x2="652" y2="138"/>
+<line class="d-link" x1="584" y1="138" x2="560" y2="198"/>
+<line class="d-link" x1="652" y1="138" x2="560" y2="198"/>
+<line class="d-link" x1="584" y1="138" x2="618" y2="198"/>
+<line class="d-link" x1="652" y1="138" x2="618" y2="198"/>
+<line class="d-link" x1="584" y1="138" x2="676" y2="198"/>
+<line class="d-link" x1="652" y1="138" x2="676" y2="198"/>
+<rect class="d-node" x="564.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="564.0" y="130.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="632.0" y="76.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="632.0" y="130.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="540.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="598.0" y="190.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="656.0" y="190.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="574" cy="198" r="4"/>
+<circle class="d-gw" cx="632" cy="198" r="4"/>
+<circle class="d-gw" cx="690" cy="198" r="4"/>
+<line class="d-boundary" x1="496" y1="214" x2="712" y2="214"/>
+<text class="d-xs d-warn" x="710" y="209" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="710" y="227" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="8" y="248" width="232" height="228" rx="8"/>
+<text class="d-t" x="20" y="270">EVPN core-distribution</text>
+<text class="d-xs" x="20" y="286">gateway on distribution (ERB)</text>
+<text class="d-xs" x="18" y="328">Core</text>
+<text class="d-xs" x="18" y="382">Dist</text>
+<text class="d-xs" x="18" y="442">Access</text>
+<rect class="d-zone-b" x="14" y="396" width="220" height="64" rx="4"/>
+<line class="d-link" x1="104" y1="324" x2="104" y2="378"/>
+<line class="d-link" x1="104" y1="324" x2="172" y2="378"/>
+<line class="d-link" x1="172" y1="324" x2="104" y2="378"/>
+<line class="d-link" x1="172" y1="324" x2="172" y2="378"/>
+<line class="d-lag" x1="104" y1="378" x2="80" y2="438"/>
+<line class="d-lag" x1="172" y1="378" x2="80" y2="438"/>
+<line class="d-lag" x1="104" y1="378" x2="138" y2="438"/>
+<line class="d-lag" x1="172" y1="378" x2="138" y2="438"/>
+<line class="d-lag" x1="104" y1="378" x2="196" y2="438"/>
+<line class="d-lag" x1="172" y1="378" x2="196" y2="438"/>
+<path class="d-overlay" d="M104,378 Q138.0,400 172,378"/>
+<rect class="d-node" x="84.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="84.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="152.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="152.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="60.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="118.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="176.0" y="430.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="118" cy="378" r="4"/>
+<circle class="d-gw" cx="186" cy="378" r="4"/>
+<line class="d-boundary" x1="16" y1="394" x2="232" y2="394"/>
+<text class="d-xs d-warn" x="230" y="389" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="230" y="407" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="248" y="248" width="232" height="228" rx="8"/>
+<text class="d-t" x="260" y="270">EVPN IP Clos</text>
+<text class="d-xs" x="260" y="286">anycast gateway on every access switch</text>
+<text class="d-xs" x="258" y="328">Core</text>
+<text class="d-xs" x="258" y="382">Dist</text>
+<text class="d-xs" x="258" y="442">Access</text>
+<line class="d-link" x1="344" y1="324" x2="344" y2="378"/>
+<line class="d-link" x1="344" y1="324" x2="412" y2="378"/>
+<line class="d-link" x1="412" y1="324" x2="344" y2="378"/>
+<line class="d-link" x1="412" y1="324" x2="412" y2="378"/>
+<line class="d-link" x1="344" y1="378" x2="320" y2="438"/>
+<line class="d-link" x1="412" y1="378" x2="320" y2="438"/>
+<line class="d-link" x1="344" y1="378" x2="378" y2="438"/>
+<line class="d-link" x1="412" y1="378" x2="378" y2="438"/>
+<line class="d-link" x1="344" y1="378" x2="436" y2="438"/>
+<line class="d-link" x1="412" y1="378" x2="436" y2="438"/>
+<path class="d-overlay" d="M320,438 Q349.0,460 378,438"/>
+<path class="d-overlay" d="M378,438 Q407.0,460 436,438"/>
+<rect class="d-node" x="324.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="324.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="392.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="392.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="300.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="358.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node-hi" x="416.0" y="430.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="334" cy="438" r="4"/>
+<circle class="d-gw" cx="392" cy="438" r="4"/>
+<circle class="d-gw" cx="450" cy="438" r="4"/>
+<line class="d-boundary" x1="256" y1="454" x2="472" y2="454"/>
+<text class="d-xs d-warn" x="470" y="449" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="470" y="467" text-anchor="end">L2</text>
+<rect class="d-zone-line" x="488" y="248" width="232" height="228" rx="8"/>
+<text class="d-t" x="500" y="270">Firewall as gateway</text>
+<text class="d-xs" x="500" y="286">switching is layer 2 throughout</text>
+<text class="d-xs" x="498" y="328">Firewall</text>
+<text class="d-xs" x="498" y="382">Core</text>
+<text class="d-xs" x="498" y="442">Access</text>
+<rect class="d-zone-b" x="494" y="342" width="220" height="118" rx="4"/>
+<line class="d-link" x1="584" y1="324" x2="584" y2="378"/>
+<line class="d-link" x1="652" y1="324" x2="652" y2="378"/>
+<line class="d-lag" x1="584" y1="378" x2="652" y2="378"/>
+<line class="d-lag" x1="584" y1="378" x2="560" y2="438"/>
+<line class="d-lag" x1="652" y1="378" x2="560" y2="438"/>
+<line class="d-lag" x1="584" y1="378" x2="618" y2="438"/>
+<line class="d-lag" x1="652" y1="378" x2="618" y2="438"/>
+<line class="d-lag" x1="584" y1="378" x2="676" y2="438"/>
+<line class="d-lag" x1="652" y1="378" x2="676" y2="438"/>
+<rect class="d-fw" x="564.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-fw" x="632.0" y="316.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="564.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="632.0" y="370.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="540.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="598.0" y="430.0" width="40" height="16" rx="3"/>
+<rect class="d-node" x="656.0" y="430.0" width="40" height="16" rx="3"/>
+<circle class="d-gw" cx="598" cy="324" r="4"/>
+<circle class="d-gw" cx="666" cy="324" r="4"/>
+<line class="d-boundary" x1="496" y1="340" x2="712" y2="340"/>
+<text class="d-xs d-warn" x="710" y="335" text-anchor="end">L3</text>
+<text class="d-xs d-warn" x="710" y="353" text-anchor="end">L2</text>
+<line class="d-boundary" x1="12" y1="496" x2="36" y2="496"/>
+<text class="d-xs" x="42" y="500">L2 / L3 boundary</text>
+<circle class="d-gw" cx="152" cy="496" r="4"/>
+<text class="d-xs" x="170" y="500">default gateway</text>
+<line class="d-lag" x1="256" y1="496" x2="280" y2="496"/>
+<text class="d-xs" x="286" y="500">LAG or ESI-LAG</text>
+<line class="d-blocked" x1="374" y1="496" x2="398" y2="496"/>
+<text class="d-xs" x="404" y="500">blocked by STP</text>
+<line class="d-overlay" x1="486" y1="496" x2="510" y2="496"/>
+<text class="d-xs" x="516" y="500">VXLAN overlay</text>
+<rect class="d-zone-b" x="598" y="489" width="24" height="14" rx="3"/>
+<text class="d-xs" x="628" y="500">layer 2 domain</text>
+</svg>
+
+<figcaption><b>Six ways to build the same campus.</b> The dashed blue line marks the layer 2 to layer 3 boundary, the blue dot marks the default gateway, and the shaded area is the layer 2 domain.</figcaption>
+</figure>
+
+<h2 id="three-tier-with-layer-2-access">Three-tier with layer 2 access</h2>
+
+<p>The classic design. Access switches connect to a distribution pair over layer 2 trunks. The distribution pair holds the VLAN gateways with a first-hop redundancy protocol, VRRP or HSRP, and routes upstream to a core.</p>
+
+<p>Each access switch has two uplinks, and spanning tree blocks one of them to prevent a loop. The standard tuning is to make the same distribution switch both the STP root and the active gateway for each VLAN, so traffic doesn’t take an extra hop across the distribution pair.</p>
+
+<ul>
+  <li><strong>Good at:</strong> VLANs that reach every closet behind one distribution pair, inexpensive layer 2 access switches, and familiarity.</li>
+  <li><strong>Costs:</strong> half the uplinks sit idle; a loop or broadcast storm affects every closet in the block; STP and FHRP have to be kept aligned by hand; and convergence after a failure depends on spanning tree.</li>
+</ul>
+
+<p>Multi-chassis link aggregation<sup id="fnref:mclag" role="doc-noteref"><a href="#fn:mclag" class="footnote" rel="footnote">1</a></sup> removes the blocked link by making the distribution pair look like one switch to the access layer, so both uplinks forward. The price is a pair whose control planes are coupled, where a software fault or an upgrade can affect both halves at once.</p>
+
+<h2 id="collapsed-core">Collapsed core</h2>
+
+<p>Core and distribution merge into one pair. For a single building or a small campus, a separate core adds cost without adding much else. The collapsed pair holds the gateways and the upstream links, and access switches dual-home to it with MC-LAG or, in an EVPN design, ESI-LAG, which gives the same active-active uplinks without a proprietary pair. It scales until the pair runs out of ports, or until the site depends so heavily on two boxes that their failure is unacceptable.</p>
+
+<h2 id="routed-access">Routed access</h2>
+
+<p>The layer 3 boundary moves to the access switch. Each access switch is the gateway for its own VLANs and runs a routing protocol, usually OSPF, on its uplinks. Every uplink is a routed point-to-point link, both forward with equal-cost multipath, and spanning tree stops at the access switch.</p>
+
+<ul>
+  <li><strong>Good at:</strong> fast, predictable convergence driven by the routing protocol; a failure domain the size of one closet; no STP or FHRP to tune above the access layer.</li>
+  <li><strong>Costs:</strong> a VLAN can’t span closets, so each closet needs its own subnets and more address planning; access switches need layer 3 features; and anything that relied on layer 2 adjacency across the building loses it. Wireless suffers less than it used to, because tunnelled and controller-based WLANs keep client subnets off the access layer.</li>
+</ul>
+
+<h2 id="evpn-vxlan-fabrics">EVPN-VXLAN fabrics</h2>
+
+<p>A fabric separates the physical network from the logical one. The underlay is a routed network where every link is layer 3, typically running eBGP or OSPF. On top of it, VXLAN tunnels carry client traffic between VXLAN tunnel endpoints (VTEPs), and BGP EVPN is the control plane: VTEPs advertise MAC and IP addresses as BGP routes instead of learning them by flooding. Stretched VLANs come back without spanning tree, because the routed underlay has no loops to block.</p>
+
+<p>The variants differ in where the VTEPs and gateways sit:<sup id="fnref:sda" role="doc-noteref"><a href="#fn:sda" class="footnote" rel="footnote">2</a></sup></p>
+
+<ul>
+  <li><strong>EVPN multihoming (collapsed core).</strong> The fabric is just the core pair, and access switches attach with ESI-LAG. The smallest step into EVPN.</li>
+  <li><strong>Core-distribution.</strong> The fabric runs between core and distribution, and the existing access switches stay as they are, attached with ESI-LAG. Gateways sit on the core (centrally routed bridging, CRB) or on the distribution switches (edge-routed bridging, ERB). This suits a large campus that wants a modern core without replacing every access switch.</li>
+  <li>
+    <p><strong>IP Clos to the access layer.</strong> Every access switch is a VTEP with an anycast gateway: the same gateway IP and MAC on every switch. It combines routed access’s small failure domains with stretched VLANs, and because the access switch is the first device to see a client’s traffic, it is where <a href="/notes/microsegmentation-group-tags-vs-acls/">group-based microsegmentation</a> fits most naturally.</p>
+  </li>
+  <li><strong>Costs:</strong> more protocols to learn and troubleshoot, with underlay, overlay and EVPN route types all in play; access hardware that supports VXLAN in the IP Clos case; and MTU. VXLAN adds 50 bytes to every frame over an IPv4 underlay, so every underlay link needs a larger MTU or large frames are dropped without warning.</li>
+</ul>
+
+<h2 id="the-firewall-as-the-gateway">The firewall as the gateway</h2>
+
+<p>This design is common in security-led campuses. The switches stay layer 2, or a fabric carries VLANs with no gateways of its own, and the firewall holds the gateway for every VLAN. Every flow between subnets is inspected statefully, under one policy in one place.</p>
+
+<ul>
+  <li><strong>Good at:</strong> complete visibility and layer 7 control for traffic between subnets, and a design that is easy to explain to an auditor.</li>
+  <li><strong>Costs:</strong> the firewall’s throughput, session table and failover behaviour become the limits of the whole campus; traffic between two subnets in the same building hairpins to wherever the firewall is; and traffic inside a subnet still never reaches it. Group-based policy at the access layer is the usual way to close that last gap.</li>
+</ul>
+
+<h2 id="side-by-side">Side by side</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>Default gateway</th>
+      <th>Blocked uplinks</th>
+      <th>Stretched VLANs</th>
+      <th>Failure domain</th>
+      <th>Operational load</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Three-tier, L2 access</td>
+      <td>Distribution, FHRP</td>
+      <td>Yes, by STP</td>
+      <td>Within a distribution block</td>
+      <td>The distribution block</td>
+      <td>Low to medium</td>
+    </tr>
+    <tr>
+      <td>Three-tier with MC-LAG</td>
+      <td>Distribution pair</td>
+      <td>No</td>
+      <td>Within a distribution block</td>
+      <td>The block; pair is coupled</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Collapsed core</td>
+      <td>Core pair</td>
+      <td>No, with LAG</td>
+      <td>Whole site</td>
+      <td>Whole site</td>
+      <td>Low</td>
+    </tr>
+    <tr>
+      <td>Routed access</td>
+      <td>Each access switch</td>
+      <td>No</td>
+      <td>No</td>
+      <td>One closet</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>EVPN core-distribution</td>
+      <td>Core (CRB) or distribution (ERB)</td>
+      <td>No</td>
+      <td>Whole fabric</td>
+      <td>Depends on gateway placement</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>EVPN IP Clos</td>
+      <td>Each access switch, anycast</td>
+      <td>No</td>
+      <td>Whole fabric</td>
+      <td>One closet for routing</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Firewall as gateway</td>
+      <td>Firewall</td>
+      <td>Depends on the switching</td>
+      <td>Wherever layer 2 reaches</td>
+      <td>Firewall cluster</td>
+      <td>Medium, sized by the firewall</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="choosing">Choosing</h2>
+
+<p>Three questions narrow it down. Do you need the same VLAN in many closets? If not, routed access is simpler than any fabric. Where does policy have to be enforced: between subnets, which a firewall can do, or between devices in the same subnet, which has to happen at the access layer? And how much complexity can the team carry at three in the morning? An EVPN fabric that only one person understands is a bigger risk than a well-run three-tier network.</p>
+
+<div class="breaks">
+  <p><strong>What breaks first.</strong> In layer 2 designs, a loop: one mis-patched cable or an unmanaged switch under a desk, no BPDU guard on the port, and the whole block floods.</p>
+
+  <p>In fabrics, MTU: the underlay is a few bytes short, small packets work, and only large ones fail. Pings succeed while file transfers hang.</p>
+</div>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:mclag" role="doc-endnote">
+      <p>Stacking and Virtual Chassis, MC-LAG, HPE Aruba VSX and Cisco StackWise Virtual are all versions of the same idea. <a href="#fnref:mclag" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:sda" role="doc-endnote">
+      <p>Cisco SD-Access follows the same idea with a different control plane: LISP instead of BGP EVPN, with VXLAN in the data plane and the group tag carried in the VXLAN header. <a href="#fnref:sda" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>
+
+    </div>
+  </div>
+
+  <footer class="post-foot">
+    <p class="byline">Written by <a href="/about/">Rogerio Palmares</a>, a network and security engineer in Dublin. Corrections and questions are welcome on <a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a>.</p>
+    <nav class="pager" aria-label="More notes">
+      <a class="pager-prev" href="/notes/microsegmentation-group-tags-vs-acls/"><span>Older</span>Microsegmentation: group tags versus firewall rules and ACLs</a>
+    </nav>
+  </footer>
+</article>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+</body>
+</html>

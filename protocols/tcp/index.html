@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>TCP, segment by segment | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="TCP, segment by segment" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Step through how TCP opens a connection, repairs a loss, and slows down for the receiver and for the network. Then see which header fields do each job and tune a slow path." />
+<meta property="og:description" content="Step through how TCP opens a connection, repairs a loss, and slows down for the receiver and for the network. Then see which header fields do each job and tune a slow path." />
+<link rel="canonical" href="https://rogeriopalmares.com/protocols/tcp/" />
+<meta property="og:url" content="https://rogeriopalmares.com/protocols/tcp/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="TCP, segment by segment" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"description":"Step through how TCP opens a connection, repairs a loss, and slows down for the receiver and for the network. Then see which header fields do each job and tune a slow path.","headline":"TCP, segment by segment","image":"https://rogeriopalmares.com/assets/img/social-card.png","url":"https://rogeriopalmares.com/protocols/tcp/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+<link rel="stylesheet" href="/assets/css/player.css?v=1798120210">
+
+</head>
+<body class="page-plain">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/">Notes</a></li>
+      <li><a href="/protocols/" aria-current="page">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <header class="page-head">
+  <h1>TCP, segment by segment</h1>
+  <p class="page-lede">Step through how TCP connects, repairs a loss, and slows down for the receiver and the network. Open any segment to read its bytes.</p>
+  <p class="tcp-jump"><a href="#header">The header, by job</a> <a href="#tuning">Tuning: fill the pipe</a></p>
+</header>
+
+<section class="player" aria-label="TCP, step by step">
+  <div class="player-tabs" role="group" aria-label="Scenario"></div>
+  <div class="player-meta"><span class="player-time"></span><span class="player-count"></span></div>
+  <div class="player-stage"></div>
+  <div class="tcp-panel"></div>
+    <div class="player-timers"></div>
+  <div class="player-say">
+    <div aria-live="polite">
+      <h2 class="player-title"></h2>
+      <p class="player-text"></p>
+      <p class="player-note"><b>In the header</b> <span></span></p>
+    </div>
+    <p class="player-wait"><b>Waiting for</b> <span></span></p>
+    <p class="player-stuck"></p>
+  </div>
+  <div class="player-controls" role="group" aria-label="Playback. The left and right arrow keys move between steps.">
+    <div class="player-segs"></div>
+    <div class="player-buttons">
+      <button type="button" data-do="back">Back</button>
+      <button type="button" data-do="play">Play</button>
+      <button type="button" data-do="next" class="is-main">Next</button>
+    </div>
+  </div>
+
+  <div class="player-part tcp-states">
+    <div class="player-part-head"><h3>Connection states</h3></div>
+    <div class="tcp-machine"></div>
+  </div>
+    <div class="player-part">
+    <div class="player-part-head"><h3>Packets in this step</h3><button type="button" class="player-replay" data-do="replay">Replay</button></div>
+    <p class="player-none">No packets in this step.</p>
+    <ul class="player-packets"></ul>
+    <div class="player-inspect" hidden>
+      <p class="player-ip"></p>
+      <div class="player-secs" role="group" aria-label="Part of the packet"></div>
+      <div class="pk-diagram"><div class="pk-grid" role="group" aria-label="Fields, 32 bits to a row. Use the arrow keys to move between fields."></div></div>
+      <p class="player-shade"></p>
+      <div class="pk-readout" aria-live="polite"><p class="pk-name"></p><p class="pk-desc"></p></div>
+      <pre class="pk-hex" aria-hidden="true"></pre>
+    </div>
+  </div>
+
+</section>
+
+<section class="player-notes prose">
+  <h2 id="header">The header, by job</h2>
+  <p>Choose a job to see which fields do it. Filled fields do the work, and outlined ones help. Tap a field to read what it does.</p>
+  <div class="tcp-map">
+    <div class="tcp-jobs" role="group" aria-label="Job"></div>
+    <div class="pk-readout" aria-live="polite"><p class="pk-name"></p><p class="pk-desc"></p></div>
+    <div class="tcp-map-body">
+      <div class="pk-grid tcp-map-head" role="group" aria-label="The 20-byte header, 32 bits to a row"></div>
+      <p>The flags, enlarged</p>
+      <div class="tcp-map-flags" role="group" aria-label="Flags"></div>
+      <p>Common options, sent when needed</p>
+      <div class="tcp-map-opts" role="group" aria-label="Options"></div>
+    </div>
+  </div>
+  <p>Flow control and congestion control are easy to mix up. Flow control is the receiver talking about its own buffer, and it has a field. Congestion control is the sender guessing about the network, and it has almost nothing in the header. The sender may have no more in flight than the smaller of the two windows.</p>
+
+  <h2 id="tuning">Tuning: fill the pipe</h2>
+  <p>A path holds its speed multiplied by its round-trip time. To use all of it, TCP must keep that much data in flight. Pick a case or move the sliders to see what is holding it back.</p>
+  <div class="tcp-tune">
+    <div class="tune-presets" role="group" aria-label="Examples"></div>
+    <div class="tune-result" aria-live="polite">
+      <p class="tune-rate"></p>
+      <div class="tune-pipe"><i><b></b></i><span></span></div>
+      <p class="tune-say"></p>
+      <ul class="tune-limits"></ul>
+    </div>
+    <div class="tune-knobs">
+      <label for="tune-mbps"><span>Link speed</span><output data-out="mbps"></output><input id="tune-mbps" type="range" min="0" max="9"></label>
+      <label for="tune-ms"><span>Round-trip time</span><output data-out="ms"></output><input id="tune-ms" type="range" min="0" max="9"></label>
+      <label for="tune-win"><span>Largest window</span><output data-out="win"></output><input id="tune-win" type="range" min="0" max="15"></label>
+      <label for="tune-loss"><span>Segments lost</span><output data-out="loss"></output><input id="tune-loss" type="range" min="0" max="5"></label>
+    </div>
+  </div>
+  <p>These are ceilings for one connection in a steady state. The loss figure is a rule of thumb for Reno: 1.22 × segment size ÷ (round-trip time × √loss). Header overhead is ignored.</p>
+
+  <h2 id="simplified">What this page simplifies</h2>
+  <ul>
+    <li>Sequence numbers on the arrows are relative, counted from zero, as packet analysers show them. The header view has the real 32-bit values.</li>
+    <li>The segments are complete, with valid checksums and options.</li>
+    <li>In the lost segment scenario the server acknowledges every segment. Real receivers often wait for a second one, or a short timer.</li>
+    <li>The congestion chart follows the classic Reno rules on a path of fixed size. Real paths change all the time, because other traffic shares them.</li>
+  </ul>
+  <p>Based on <a href="https://www.rfc-editor.org/rfc/rfc9293">RFC 9293</a> for TCP itself, <a href="https://www.rfc-editor.org/rfc/rfc5681">RFC 5681</a> for congestion control, <a href="https://www.rfc-editor.org/rfc/rfc6298">RFC 6298</a> for the retransmission timer, <a href="https://www.rfc-editor.org/rfc/rfc7323">RFC 7323</a> for window scaling and timestamps, <a href="https://www.rfc-editor.org/rfc/rfc2018">RFC 2018</a> for SACK and <a href="https://www.rfc-editor.org/rfc/rfc3168">RFC 3168</a> for ECN.</p>
+</section>
+
+      <nav class="topic-more" aria-label="Other topics">
+  <h2>Choose another topic</h2>
+  <ul class="topics">
+    <li><a href="/protocols/ospf/"><b>OSPF</b><span>Neighbours, LSAs and link failures, in OSPFv2 and OSPFv3.</span></a></li>
+    <li><a href="/protocols/bgp/"><b>BGP</b><span>Sessions, route reflectors, best path and withdrawals.</span></a></li>
+    <li><a href="/protocols/packet/"><b>Life of a packet</b><span>Inside the chip of a QFX5120 or EX4650, lookup by lookup.</span></a></li>
+  </ul>
+</nav>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+  <script src="/assets/js/player.js?v=1798120210" defer></script>
+  <script src="/assets/js/tcp.js?v=1798120210" defer></script>
+</body>
+</html>

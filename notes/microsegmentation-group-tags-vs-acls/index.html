@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Microsegmentation: group tags versus firewall rules and ACLs | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Microsegmentation: group tags versus firewall rules and ACLs" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Two ways to control traffic between devices on the same network: rules written against IP addresses, or policy written against groups that travel with the packet. How group-based policy works, down to the VXLAN-GBP header." />
+<meta property="og:description" content="Two ways to control traffic between devices on the same network: rules written against IP addresses, or policy written against groups that travel with the packet. How group-based policy works, down to the VXLAN-GBP header." />
+<link rel="canonical" href="https://rogeriopalmares.com/notes/microsegmentation-group-tags-vs-acls/" />
+<meta property="og:url" content="https://rogeriopalmares.com/notes/microsegmentation-group-tags-vs-acls/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-12-19T10:00:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="Microsegmentation: group tags versus firewall rules and ACLs" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"dateModified":"2026-12-19T10:00:00+00:00","datePublished":"2026-12-19T10:00:00+00:00","description":"Two ways to control traffic between devices on the same network: rules written against IP addresses, or policy written against groups that travel with the packet. How group-based policy works, down to the VXLAN-GBP header.","headline":"Microsegmentation: group tags versus firewall rules and ACLs","image":"https://rogeriopalmares.com/assets/img/social-card.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://rogeriopalmares.com/notes/microsegmentation-group-tags-vs-acls/"},"url":"https://rogeriopalmares.com/notes/microsegmentation-group-tags-vs-acls/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+
+</head>
+<body class="page-post">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/" aria-current="page">Notes</a></li>
+      <li><a href="/protocols/">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <article class="post">
+  <header class="post-head">
+    <p class="post-meta">
+      <time datetime="2026-12-19T10:00:00+00:00">2026-12-19</time><span>Segmentation</span>
+      <span>13 min read</span>
+    </p>
+    <h1>Microsegmentation: group tags versus firewall rules and ACLs</h1>
+    <p class="page-lede">Two ways to control traffic between devices on the same network: rules written against IP addresses, or policy written against groups that travel with the packet. How group-based policy works, down to the VXLAN-GBP header.</p>
+  </header>
+
+  <div class="post-body">
+    <aside class="toc" aria-label="Contents" hidden></aside>
+    <div class="prose">
+      <p>Macro-segmentation splits a network into large zones, such as VRFs or VLANs behind a firewall, and controls traffic between them. Microsegmentation goes further and controls traffic between individual devices or small groups, including devices in the same subnet. A printer and a student laptop on the same VLAN can still be kept apart.</p>
+
+<p>There are two ways to build it. One writes rules against IP addresses and enforces them on a firewall or in switch ACLs. The other gives each device a group tag when it joins the network, carries the tag with its traffic, and writes policy against groups. Both work, and they fail in different ways.</p>
+
+<h2 id="the-ip-based-approach">The IP-based approach</h2>
+
+<p>Here, identity is inferred from addresses. Staff are 10.10.0.0/16, printers are 10.30.0.0/24, and the rules say which ranges may talk to which. There are three places to enforce it:</p>
+
+<ul>
+  <li><strong>A firewall as the gateway.</strong> Every inter-VLAN flow is routed through the firewall, which applies stateful policy with full layer 7 inspection. The control is strong, but only for traffic that crosses a subnet boundary. Two devices in the same VLAN talk directly through the switch, and the firewall never sees it.</li>
+  <li><strong>Switch ACLs.</strong> Port and VLAN ACLs filter in switch hardware at line rate. They can stop traffic inside a VLAN, but they are stateless, written in IP terms, and they consume TCAM, which is small on access switches.</li>
+  <li><strong>Downloadable ACLs from NAC.</strong> The RADIUS server returns an ACL, or the name of one, in the Access-Accept, and the switch applies it to that session. The rule is now tied to an authenticated identity, which is a real improvement. Its content is still IP addresses: this user may reach 10.30.0.0/24 on TCP 9100.</li>
+</ul>
+
+<p>All three share a weakness: an address is a poor stand-in for identity. DHCP moves addresses around, subnets get reused for unrelated devices, and the rule count grows with every new range and exception. A rule base that began as “students cannot reach the library printers” ends up as hundreds of entries nobody dares delete.</p>
+
+<h2 id="the-group-based-approach">The group-based approach</h2>
+
+<p>Group-based policy separates two questions: what is this device, and what address does it have? It works in three stages.</p>
+
+<p><strong>Classify.</strong> When a device authenticates with 802.1X or MAC authentication, the RADIUS server returns a group tag in the Access-Accept, alongside or instead of a VLAN. Devices that cannot authenticate are tagged statically by port, MAC address, VLAN or subnet. The tag is a 16-bit number, called an SGT by Cisco and a GBP tag by Juniper.<sup id="fnref:sgt" role="doc-noteref"><a href="#fn:sgt" class="footnote" rel="footnote">1</a></sup></p>
+
+<p><strong>Propagate.</strong> The tag has to reach the device that enforces policy, which is often a different switch. It can travel two ways:</p>
+
+<ul>
+  <li><em>In the data plane</em>, inside every packet. Cisco TrustSec inline tagging inserts a Cisco Meta Data field into the Ethernet frame on each hop, which needs hardware support on every link. In an EVPN-VXLAN fabric the tag rides in the VXLAN header itself, so only the edge switches need to understand it.</li>
+  <li><em>In the control plane.</em> Cisco’s SGT Exchange Protocol (SXP) shares IP-to-tag bindings over TCP with devices that cannot tag inline. Firewalls often learn tags this way.</li>
+</ul>
+
+<p><strong>Enforce.</strong> Policy is a matrix with source groups down the side and destination groups across the top, and an action in each cell. The enforcing switch needs both tags. The source tag arrives with the packet. The destination tag is known locally for devices attached to that switch, which is why enforcement has traditionally happened at egress, on the switch nearest the destination. Some fabrics also learn remote devices’ tags through the EVPN control plane, so traffic can be dropped at ingress before it crosses the fabric.<sup id="fnref:ingress" role="doc-noteref"><a href="#fn:ingress" class="footnote" rel="footnote">2</a></sup></p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 372" role="img" aria-labelledby="gw-title gw-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="gw-title">Group-based policy packet walk</title>
+<desc id="gw-desc">A laptop authenticates and the RADIUS server returns group tag 100. Its traffic is classified as 100 at access switch 1, carried across the fabric in VXLAN-GBP with Group Policy ID 100, and access switch 2 looks up the matrix cell from group 100 to group 300, the printer, before delivering or dropping it.</desc>
+<defs>
+<marker id="gw-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="gw-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="gw-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="30" y="18" width="160" height="52" rx="6"/>
+<text class="d-t" x="110" y="40" text-anchor="middle">NAC / RADIUS</text>
+<text class="d-s" x="110" y="58" text-anchor="middle">assigns group tags</text>
+<rect class="d-node" x="290" y="18" width="140" height="52" rx="6"/>
+<text class="d-t" x="360" y="40" text-anchor="middle">Spine or core</text>
+<text class="d-s" x="360" y="58" text-anchor="middle">forwards, ignores tag</text>
+<rect class="d-node-hi" x="50" y="150" width="170" height="52" rx="6"/>
+<text class="d-t" x="135" y="172" text-anchor="middle">Access switch 1</text>
+<text class="d-s" x="135" y="190" text-anchor="middle">VTEP, classifies</text>
+<rect class="d-node-hi" x="500" y="150" width="170" height="52" rx="6"/>
+<text class="d-t" x="585" y="172" text-anchor="middle">Access switch 2</text>
+<text class="d-s" x="585" y="190" text-anchor="middle">VTEP, enforces</text>
+<rect class="d-node" x="75" y="292" width="120" height="50" rx="8"/>
+<text class="d-t" x="135" y="313" text-anchor="middle">Laptop</text>
+<text class="d-s" x="135" y="331" text-anchor="middle">Staff, tag 100</text>
+<rect class="d-node" x="525" y="292" width="120" height="50" rx="8"/>
+<text class="d-t" x="585" y="313" text-anchor="middle">Printer</text>
+<text class="d-s" x="585" y="331" text-anchor="middle">Printers, tag 300</text>
+<line class="d-link" x1="200" y1="150" x2="320" y2="70"/>
+<line class="d-link" x1="520" y1="150" x2="400" y2="70"/>
+<line class="d-link" x1="110" y1="70" x2="120" y2="150" marker-end="url(#gw-a)"/>
+<circle class="d-badge" cx="115" cy="110" r="9"/><text class="d-num" x="115" y="114" text-anchor="middle">1</text>
+<text class="d-s" x="100" y="108" text-anchor="end">Access-Accept</text>
+<text class="d-xs" x="100" y="124" text-anchor="end">with tag 100</text>
+<line class="d-link-hi" x1="135" y1="292" x2="135" y2="204" marker-end="url(#gw-ah)"/>
+<circle class="d-badge" cx="135" cy="248" r="9"/><text class="d-num" x="135" y="252" text-anchor="middle">2</text>
+<text class="d-s" x="152" y="244">frame arrives,</text>
+<text class="d-s" x="152" y="260">classified as 100</text>
+<path class="d-overlay" d="M220,176 H498" marker-end="url(#gw-ao)"/>
+<circle class="d-badge" cx="360" cy="176" r="9"/><text class="d-num" x="360" y="180" text-anchor="middle">3</text>
+<text class="d-s d-ok" x="360" y="140" text-anchor="middle">VXLAN-GBP overlay</text>
+<text class="d-xs d-mono" x="360" y="206" text-anchor="middle">Group Policy ID = 100</text>
+<line class="d-link-hi" x1="585" y1="202" x2="585" y2="290" marker-end="url(#gw-ah)"/>
+<circle class="d-badge" cx="585" cy="248" r="9"/><text class="d-num" x="585" y="252" text-anchor="middle">4</text>
+<text class="d-s" x="568" y="236" text-anchor="end">matrix lookup 100 → 300:</text>
+<text class="d-s" x="568" y="252" text-anchor="end">permit TCP 9100 and 631,</text>
+<text class="d-s" x="568" y="268" text-anchor="end">anything else dropped</text>
+<line class="d-overlay" x1="30" y1="362" x2="64" y2="362"/>
+<text class="d-xs" x="72" y="366">VXLAN tunnel (logical, physically via the spine)</text>
+<line class="d-link-hi" x1="370" y1="362" x2="404" y2="362" marker-end="url(#gw-ah)"/>
+<text class="d-xs" x="412" y="366">client traffic</text>
+</svg>
+
+<figcaption><b>Classify, propagate, enforce.</b> The RADIUS server tags the laptop as group 100 at authentication (1). Its traffic is classified on arrival (2) and carried across the fabric with the tag in the VXLAN header (3). The egress switch knows the printer is group 300, looks up the cell from 100 to 300 and forwards or drops the packet (4). The spine never looks at the tag.</figcaption>
+</figure>
+
+<h2 id="inside-the-vxlan-gbp-header">Inside the VXLAN-GBP header</h2>
+
+<p>VXLAN, defined in RFC 7348, wraps an Ethernet frame in UDP on port 4789 and adds an 8-byte header whose main job is to carry the 24-bit VXLAN Network Identifier (VNI). Most of the first 32 bits of that header are reserved. The Group Policy extension puts some of them to use.<sup id="fnref:draft" role="doc-noteref"><a href="#fn:draft" class="footnote" rel="footnote">3</a></sup></p>
+
+<figure class="figure figure-scroll">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="vg-title vg-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="vg-title">VXLAN-GBP header layout</title>
+<desc id="vg-desc">The VXLAN-GBP header sits after outer Ethernet, outer IP and UDP port 4789. Its first 32-bit word holds flag bits G at bit 0, I at bit 4, D at bit 9 and A at bit 12, followed by a 16-bit Group Policy ID in bits 16 to 31. The second word holds the 24-bit VNI and 8 reserved bits.</desc>
+<rect class="d-node" x="20" y="16" width="118" height="42" rx="4"/>
+<text class="d-s" x="79" y="34" text-anchor="middle">Outer Ethernet</text><text class="d-xs" x="79" y="49" text-anchor="middle">14 bytes</text>
+<rect class="d-node" x="142" y="16" width="104" height="42" rx="4"/>
+<text class="d-s" x="194" y="34" text-anchor="middle">Outer IPv4</text><text class="d-xs" x="194" y="49" text-anchor="middle">20 bytes</text>
+<rect class="d-node" x="250" y="16" width="130" height="42" rx="4"/>
+<text class="d-s" x="315" y="34" text-anchor="middle">UDP</text><text class="d-xs" x="315" y="49" text-anchor="middle">8 bytes, dst port 4789</text>
+<rect class="d-bits-hi" x="384" y="16" width="118" height="42" rx="4"/>
+<text class="d-s d-hi" x="443" y="34" text-anchor="middle">VXLAN-GBP</text><text class="d-xs" x="443" y="49" text-anchor="middle">8 bytes</text>
+<rect class="d-node" x="506" y="16" width="194" height="42" rx="4"/>
+<text class="d-s" x="603" y="34" text-anchor="middle">Original Ethernet frame</text><text class="d-xs" x="603" y="49" text-anchor="middle">client traffic, unchanged</text>
+<path class="d-zone-line" d="M384,58 L40,118 M502,58 L680,118"/>
+<text class="d-xs d-mono" x="50" y="114" text-anchor="middle">0</text>
+<text class="d-xs d-mono" x="210" y="114" text-anchor="middle">8</text>
+<text class="d-xs d-mono" x="370" y="114" text-anchor="middle">16</text>
+<text class="d-xs d-mono" x="530" y="114" text-anchor="middle">24</text>
+<text class="d-xs d-mono" x="670" y="114" text-anchor="middle">31</text>
+<rect class="d-bits-hi" x="40" y="120" width="20" height="34"/><text class="d-s d-hi" x="50" y="142" text-anchor="middle">G</text>
+<rect class="d-bits" x="60" y="120" width="20" height="34"/><text class="d-xs" x="70" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="80" y="120" width="20" height="34"/><text class="d-xs" x="90" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="100" y="120" width="20" height="34"/><text class="d-xs" x="110" y="142" text-anchor="middle">R</text>
+<rect class="d-bits-hi" x="120" y="120" width="20" height="34"/><text class="d-s d-hi" x="130" y="142" text-anchor="middle">I</text>
+<rect class="d-bits" x="140" y="120" width="20" height="34"/><text class="d-xs" x="150" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="160" y="120" width="20" height="34"/><text class="d-xs" x="170" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="180" y="120" width="20" height="34"/><text class="d-xs" x="190" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="200" y="120" width="20" height="34"/><text class="d-xs" x="210" y="142" text-anchor="middle">R</text>
+<rect class="d-bits-hi" x="220" y="120" width="20" height="34"/><text class="d-s d-hi" x="230" y="142" text-anchor="middle">D</text>
+<rect class="d-bits" x="240" y="120" width="20" height="34"/><text class="d-xs" x="250" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="260" y="120" width="20" height="34"/><text class="d-xs" x="270" y="142" text-anchor="middle">R</text>
+<rect class="d-bits-hi" x="280" y="120" width="20" height="34"/><text class="d-s d-hi" x="290" y="142" text-anchor="middle">A</text>
+<rect class="d-bits" x="300" y="120" width="20" height="34"/><text class="d-xs" x="310" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="320" y="120" width="20" height="34"/><text class="d-xs" x="330" y="142" text-anchor="middle">R</text>
+<rect class="d-bits" x="340" y="120" width="20" height="34"/><text class="d-xs" x="350" y="142" text-anchor="middle">R</text>
+<rect class="d-bits-hi" x="360" y="120" width="320" height="34"/>
+<text class="d-s d-hi" x="520" y="142" text-anchor="middle">Group Policy ID: source group, 16 bits</text>
+<rect class="d-bits" x="40" y="154" width="480" height="34"/>
+<text class="d-s" x="280" y="176" text-anchor="middle">VXLAN Network Identifier (VNI), 24 bits</text>
+<rect class="d-bits" x="520" y="154" width="160" height="34"/>
+<text class="d-s" x="600" y="176" text-anchor="middle">Reserved, 8 bits</text>
+<text class="d-xs" x="40" y="214"><tspan class="d-hi">G</tspan> Group Policy ID present</text>
+<text class="d-xs" x="200" y="214"><tspan class="d-hi">I</tspan> VNI valid</text>
+<text class="d-xs" x="290" y="214"><tspan class="d-hi">D</tspan> don't learn the inner source MAC</text>
+<text class="d-xs" x="500" y="214"><tspan class="d-hi">A</tspan> policy already applied</text>
+<text class="d-xs" x="40" y="232">R: reserved, zero. Highlighted fields are the ones group-based policy adds or relies on.</text>
+<text class="d-xs" x="40" y="250">Total encapsulation overhead over an IPv4 underlay: 50 bytes.</text>
+</svg>
+
+<figcaption><b>Where the tag lives.</b> The source group travels in bits 16 to 31 of the VXLAN header's first word. Everything outside the 8-byte header is unchanged from plain VXLAN.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>G bit (bit 0)</strong> is set when the Group Policy ID field is in use.</li>
+  <li><strong>I bit (bit 4)</strong> is the standard VXLAN flag that marks the VNI as valid.</li>
+  <li><strong>D bit (bit 9), Don’t Learn,</strong> tells the receiving tunnel endpoint not to learn the inner source MAC address from this packet.</li>
+  <li><strong>A bit (bit 12), Policy Applied,</strong> is set once a device has enforced policy, so later devices don’t apply it twice.</li>
+  <li><strong>Group Policy ID (bits 16 to 31)</strong> carries the source group’s tag.</li>
+</ul>
+
+<p>Because the tag is part of the encapsulation, spine and distribution switches forward it without inspecting it, and adding a group or changing policy only touches the edge. The other side of that is that the tag disappears at the edge of the fabric. A firewall upstream sees the original IP packet with no group information unless it learns bindings some other way.</p>
+
+<h2 id="the-policy-matrix">The policy matrix</h2>
+
+<figure class="figure figure-scroll">
+<svg viewBox="0 0 720 306" role="img" aria-labelledby="pm-title pm-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pm-title">Example group-based policy matrix</title>
+<desc id="pm-desc">Rows are source groups and columns are destination groups: Staff 100, Students 200, Printers 300, Building systems 400. Staff may reach staff and print to printers. Students may only print. Printers may only reply. Building systems may only talk to building systems.</desc>
+<text class="d-s" x="450" y="20" text-anchor="middle">destination group</text>
+<rect class="d-cell-h" x="20" y="30" width="170" height="46"/>
+<text class="d-s" x="32" y="50">source ↓</text><text class="d-s" x="32" y="66">destination →</text>
+<rect class="d-cell-h" x="190" y="30" width="130" height="46"/>
+<text class="d-t" x="255.0" y="50" text-anchor="middle">Staff</text>
+<text class="d-xs d-mono" x="255.0" y="66" text-anchor="middle">100</text>
+<rect class="d-cell-h" x="320" y="30" width="130" height="46"/>
+<text class="d-t" x="385.0" y="50" text-anchor="middle">Students</text>
+<text class="d-xs d-mono" x="385.0" y="66" text-anchor="middle">200</text>
+<rect class="d-cell-h" x="450" y="30" width="130" height="46"/>
+<text class="d-t" x="515.0" y="50" text-anchor="middle">Printers</text>
+<text class="d-xs d-mono" x="515.0" y="66" text-anchor="middle">300</text>
+<rect class="d-cell-h" x="580" y="30" width="130" height="46"/>
+<text class="d-t" x="645.0" y="50" text-anchor="middle">Building systems</text>
+<text class="d-xs d-mono" x="645.0" y="66" text-anchor="middle">400</text>
+<rect class="d-cell-h" x="20" y="76" width="170" height="44"/>
+<text class="d-t" x="32" y="96">Staff</text>
+<text class="d-xs d-mono" x="32" y="111">100</text>
+<rect class="d-cell-ok" x="190" y="76" width="130" height="44"/>
+<text class="d-s" x="255.0" y="103" text-anchor="middle">Permit</text>
+<rect class="d-cell-no" x="320" y="76" width="130" height="44"/>
+<text class="d-s d-no" x="385.0" y="103" text-anchor="middle">Deny</text>
+<rect class="d-cell-ok" x="450" y="76" width="130" height="44"/>
+<text class="d-s" x="515.0" y="103" text-anchor="middle">Print ports</text>
+<rect class="d-cell-no" x="580" y="76" width="130" height="44"/>
+<text class="d-s d-no" x="645.0" y="103" text-anchor="middle">Deny</text>
+<rect class="d-cell-h" x="20" y="120" width="170" height="44"/>
+<text class="d-t" x="32" y="140">Students</text>
+<text class="d-xs d-mono" x="32" y="155">200</text>
+<rect class="d-cell-no" x="190" y="120" width="130" height="44"/>
+<text class="d-s d-no" x="255.0" y="147" text-anchor="middle">Deny</text>
+<rect class="d-cell-no" x="320" y="120" width="130" height="44"/>
+<text class="d-s d-no" x="385.0" y="147" text-anchor="middle">Deny</text>
+<rect class="d-cell-ok" x="450" y="120" width="130" height="44"/>
+<text class="d-s" x="515.0" y="147" text-anchor="middle">Print ports</text>
+<rect class="d-cell-no" x="580" y="120" width="130" height="44"/>
+<text class="d-s d-no" x="645.0" y="147" text-anchor="middle">Deny</text>
+<rect class="d-cell-h" x="20" y="164" width="170" height="44"/>
+<text class="d-t" x="32" y="184">Printers</text>
+<text class="d-xs d-mono" x="32" y="199">300</text>
+<rect class="d-cell-ok" x="190" y="164" width="130" height="44"/>
+<text class="d-s" x="255.0" y="191" text-anchor="middle">Return only</text>
+<rect class="d-cell-ok" x="320" y="164" width="130" height="44"/>
+<text class="d-s" x="385.0" y="191" text-anchor="middle">Return only</text>
+<rect class="d-cell-no" x="450" y="164" width="130" height="44"/>
+<text class="d-s d-no" x="515.0" y="191" text-anchor="middle">Deny</text>
+<rect class="d-cell-no" x="580" y="164" width="130" height="44"/>
+<text class="d-s d-no" x="645.0" y="191" text-anchor="middle">Deny</text>
+<rect class="d-cell-h" x="20" y="208" width="170" height="44"/>
+<text class="d-t" x="32" y="228">Building systems</text>
+<text class="d-xs d-mono" x="32" y="243">400</text>
+<rect class="d-cell-no" x="190" y="208" width="130" height="44"/>
+<text class="d-s d-no" x="255.0" y="235" text-anchor="middle">Deny</text>
+<rect class="d-cell-no" x="320" y="208" width="130" height="44"/>
+<text class="d-s d-no" x="385.0" y="235" text-anchor="middle">Deny</text>
+<rect class="d-cell-no" x="450" y="208" width="130" height="44"/>
+<text class="d-s d-no" x="515.0" y="235" text-anchor="middle">Deny</text>
+<rect class="d-cell-ok" x="580" y="208" width="130" height="44"/>
+<text class="d-s" x="645.0" y="235" text-anchor="middle">Permit</text>
+<text class="d-xs" x="20" y="280">Print ports: TCP 9100 and 631 only. Return only: replies to sessions the other side started.</text>
+<text class="d-xs" x="20" y="298">Switch enforcement is usually stateless, so return traffic needs its own cell. Values are illustrative.</text>
+</svg>
+
+<figcaption><b>An example matrix with four groups.</b> Each cell is one decision, so N groups need at most N² entries, however many devices or subnets sit in each group. Students cannot reach each other at all, which a VLAN design can only express with private VLANs or per-port ACLs.</figcaption>
+</figure>
+
+<p>The Printers row shows a detail that catches people out. Switch enforcement is usually stateless, so a permit from Staff to Printers does not automatically allow the printer’s replies. The reverse cell needs its own rule, restricted to replies where the platform can match on that.</p>
+
+<h2 id="side-by-side">Side by side</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>IP rules on a firewall or ACL</th>
+      <th>Group-based policy</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Source of identity</td>
+      <td>Inferred from the address</td>
+      <td>Tag assigned at authentication</td>
+    </tr>
+    <tr>
+      <td>Traffic inside a subnet</td>
+      <td>Switch ACLs only; a gateway firewall can’t see it</td>
+      <td>Enforced on the access switch</td>
+    </tr>
+    <tr>
+      <td>Rule growth</td>
+      <td>Grows with ranges and exceptions</td>
+      <td>Bounded by groups squared</td>
+    </tr>
+    <tr>
+      <td>State</td>
+      <td>Firewall stateful; switch ACLs stateless</td>
+      <td>Usually stateless on switches</td>
+    </tr>
+    <tr>
+      <td>Application awareness</td>
+      <td>Full layer 7 on a firewall</td>
+      <td>Layer 4 ports at most</td>
+    </tr>
+    <tr>
+      <td>Hardware</td>
+      <td>Any switch, within TCAM limits</td>
+      <td>Edge switches must support tags and the matrix</td>
+    </tr>
+    <tr>
+      <td>Multivendor</td>
+      <td>Universal</td>
+      <td>VXLAN-GBP is an open draft; interoperability varies</td>
+    </tr>
+    <tr>
+      <td>Troubleshooting</td>
+      <td>Familiar: address, port, rule hit</td>
+      <td>Needs tag visibility: which tag did the session get, and where was it dropped?</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="using-both">Using both</h2>
+
+<p>The approaches are not exclusive, and strong designs use both. VRFs and a firewall provide macro-segmentation between large trust zones, with stateful layer 7 inspection where it is worth the cost: user networks to the data centre, guests to anything, building systems to the internet. Group tags handle microsegmentation inside each zone, at line rate, where a firewall would be blind (same subnet) or a bottleneck.</p>
+
+<p>Classification is what makes the group-based half work. If the NAC policy assigns tags badly, the matrix enforces the wrong thing perfectly. Authentication and device profiling come before the matrix, not after it.</p>
+
+<div class="breaks">
+  <p><strong>What breaks first.</strong> Unknown tags. A device that authenticates but gets no tag, or a tag with no matrix entry, falls through to the default cell. Decide deliberately whether the default is permit or deny, and start with logging in monitor mode, because the first day of enforcement finds every device nobody classified.</p>
+</div>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:sgt" role="doc-endnote">
+      <p>Cisco first expanded SGT as Security Group Tag and later as Scalable Group Tag. The acronym, and the 16-bit field, stayed the same. <a href="#fnref:sgt" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:ingress" role="doc-endnote">
+      <p>Juniper’s Mist-managed campus fabrics enforce group policy at ingress by default. <a href="#fnref:ingress" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:draft" role="doc-endnote">
+      <p>Specified in the IETF Internet-Draft <code class="language-plaintext highlighter-rouge">draft-smith-vxlan-group-policy</code>. It is a draft, not an RFC, so check that both ends of a link implement it before relying on it between vendors. <a href="#fnref:draft" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>
+
+    </div>
+  </div>
+
+  <footer class="post-foot">
+    <p class="byline">Written by <a href="/about/">Rogerio Palmares</a>, a network and security engineer in Dublin. Corrections and questions are welcome on <a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a>.</p>
+    <nav class="pager" aria-label="More notes">
+      <a class="pager-prev" href="/notes/how-ztna-works/"><span>Older</span>How ZTNA works: brokers, connectors and microtunnels</a>
+      <a class="pager-next" href="/notes/campus-network-architectures/"><span>Newer</span>Campus network architectures: where the layer 3 boundary goes</a>
+    </nav>
+  </footer>
+</article>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+</body>
+</html>

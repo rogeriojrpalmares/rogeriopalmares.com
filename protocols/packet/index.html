@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>The life of a packet | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="The life of a packet" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Follow a packet through a QFX5120 or EX4650 at chip level: parser, MAC, host and prefix tables, CAM and TCAM lookups, ECMP hashing, VXLAN, shared buffers and queues." />
+<meta property="og:description" content="Follow a packet through a QFX5120 or EX4650 at chip level: parser, MAC, host and prefix tables, CAM and TCAM lookups, ECMP hashing, VXLAN, shared buffers and queues." />
+<link rel="canonical" href="https://rogeriopalmares.com/protocols/packet/" />
+<meta property="og:url" content="https://rogeriopalmares.com/protocols/packet/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="The life of a packet" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"description":"Follow a packet through a QFX5120 or EX4650 at chip level: parser, MAC, host and prefix tables, CAM and TCAM lookups, ECMP hashing, VXLAN, shared buffers and queues.","headline":"The life of a packet","image":"https://rogeriopalmares.com/assets/img/social-card.png","url":"https://rogeriopalmares.com/protocols/packet/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+<link rel="stylesheet" href="/assets/css/player.css?v=1798120210">
+
+</head>
+<body class="page-plain">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/">Notes</a></li>
+      <li><a href="/protocols/" aria-current="page">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <header class="page-head">
+  <h1>The life of a packet</h1>
+  <p class="page-lede">Follow a packet through the forwarding chip of a QFX5120 or EX4650. At each stage, see which table is read, with what key, what comes back, and what changes in the frame.</p>
+  <p class="path-start">Choose any kind of traffic. Switching visits every stage of the chip, and the others show only what changes.</p>
+  <p class="tcp-jump"><a href="#memories">CAM or TCAM?</a> <a href="#tables">Every table</a> <a href="#hashing">Hashing tool</a> <a href="#buffers">Buffer calculator</a></p>
+</header>
+
+<section class="player" aria-label="The life of a packet, step by step">
+  <div class="player-tabs is-many" role="group" aria-label="Kind of traffic"></div>
+  <div class="player-meta"><span class="player-time"></span><span class="player-count"></span></div>
+  <div class="player-stage"></div>
+  <ul class="mem-key">
+    <li><b class="mem is-cam">CAM</b> exact</li>
+    <li><b class="mem is-tcam">TCAM</b> wildcards</li>
+    <li><b class="mem is-sram">SRAM</b> by number</li>
+  </ul>
+  <div class="pkt-table"></div>
+    <div class="player-timers"></div>
+  <div class="player-say">
+    <div aria-live="polite">
+      <h2 class="player-title"></h2>
+      <p class="player-text"></p>
+      <p class="player-note"><b>On the chip</b> <span></span></p>
+    </div>
+    <p class="player-wait"><b>Waiting for</b> <span></span></p>
+    <p class="player-stuck"></p>
+  </div>
+  <div class="player-controls" role="group" aria-label="Playback. The left and right arrow keys move between steps.">
+    <div class="player-segs"></div>
+    <div class="player-buttons">
+      <button type="button" data-do="back">Back</button>
+      <button type="button" data-do="play">Play</button>
+      <button type="button" data-do="next" class="is-main">Next</button>
+    </div>
+  </div>
+
+  <div class="player-part pkt-knows">
+    <div class="player-part-head"><h3>What the chip has decided so far</h3></div>
+    <dl class="pkt-frame pkt-meta"></dl>
+    <p class="player-key">This record travels through the pipeline with the packet and never leaves the switch.</p>
+  </div>
+  <div class="player-part">
+    <div class="player-part-head"><h3>The frame right now</h3></div>
+    <dl class="pkt-frame pkt-now"></dl>
+    <p class="player-key">Highlighted fields changed in this step. Changes appear only on the way out.</p>
+  </div>
+    <div class="player-part">
+    <div class="player-part-head"><h3>Packets in this step</h3><button type="button" class="player-replay" data-do="replay">Replay</button></div>
+    <p class="player-none">The packet is inside the chip in this step, so nothing is on the wire.</p>
+    <ul class="player-packets"></ul>
+    <div class="player-inspect" hidden>
+      <p class="player-ip"></p>
+      <div class="player-secs" role="group" aria-label="Part of the packet"></div>
+      <div class="pk-diagram"><div class="pk-grid" role="group" aria-label="Fields, 32 bits to a row. Use the arrow keys to move between fields."></div></div>
+      <p class="player-shade"></p>
+      <div class="pk-readout" aria-live="polite"><p class="pk-name"></p><p class="pk-desc"></p></div>
+      <pre class="pk-hex" aria-hidden="true"></pre>
+    </div>
+  </div>
+
+</section>
+
+<section class="player-notes prose">
+  <h2 id="memories">CAM, TCAM or SRAM?</h2>
+  <p>CAM and TCAM are memories you search by content: give them a value, and they say which row holds it. The difference is what a row can say.</p>
+  <table>
+    <thead><tr><th>Memory</th><th>A row holds</th><th>Used here for</th></tr></thead>
+    <tbody>
+      <tr><td><b class="mem is-cam">CAM</b></td><td>0 or 1 in every bit: “is it exactly this?”</td><td>MAC, host and multicast tables</td></tr>
+      <tr><td><b class="mem is-tcam">TCAM</b></td><td>0, 1 or “don’t care”: “does it fit this pattern?”</td><td>filters, my-station, the start of prefix lookup</td></tr>
+      <tr><td><b class="mem is-sram">SRAM</b></td><td>anything: “what is in row 1030?”</td><td>VLANs, groups, next hops, packets</td></tr>
+    </tbody>
+  </table>
+  <p>Choose a destination and watch it go through all three.</p>
+  <div class="tcp-tune tool-mem">
+    <div class="tool-picks">
+      <div role="group" aria-label="Destination"><span>Packet to</span>
+        <button type="button" class="pk-tab" data-set="to" data-value="10.0.20.30" aria-pressed="false">10.0.20.30</button>
+        <button type="button" class="pk-tab" data-set="to" data-value="10.0.20.99" aria-pressed="false">10.0.20.99</button>
+        <button type="button" class="pk-tab" data-set="to" data-value="198.51.100.7" aria-pressed="true">198.51.100.7</button>
+        <button type="button" class="pk-tab" data-set="to" data-value="203.0.113.9" aria-pressed="false">203.0.113.9</button>
+      </div>
+    </div>
+    <div class="mem-parts" aria-live="polite"></div>
+  </div>
+  <p>“CAM” is the name of a job as much as of a part. A true CAM has a comparator in every cell. This chip does the same job with a hash: it turns the key into a position in ordinary SRAM and compares the few entries it finds there. That is why a MAC table can refuse a new address before it is full, when too many addresses hash to the same place. A TCAM really does compare every row at once. That costs chip area and power, so it stays small.</p>
+  <p>Prefixes are the mixed case. A TCAM big enough for hundreds of thousands of routes would be too expensive. The TCAM holds only a pointer to each group of related prefixes, and the prefixes themselves are in SRAM.</p>
+
+  <h2 id="tables">Every table, in the order it is used</h2>
+  <table>
+    <thead><tr><th>Table</th><th>Key</th><th>Memory</th><th>Gives</th></tr></thead>
+    <tbody>
+      <tr><td>VFP filter</td><td>port and headers</td><td><b class="mem is-tcam">TCAM</b></td><td>VLAN, VRF or class, before any other lookup</td></tr>
+      <tr><td>VLAN table</td><td>VLAN</td><td><b class="mem is-sram">SRAM</b></td><td>members, spanning tree state, flood group, VRF</td></tr>
+      <tr><td>My-station</td><td>VLAN, destination MAC</td><td><b class="mem is-tcam">TCAM</b></td><td>route or bridge</td></tr>
+      <tr><td>MAC table</td><td>VLAN, MAC</td><td><b class="mem is-cam">CAM</b></td><td>port, LAG or tunnel</td></tr>
+      <tr><td>Host table</td><td>VRF, full address</td><td><b class="mem is-cam">CAM</b></td><td>next hop or ECMP group</td></tr>
+      <tr><td>Prefix table</td><td>VRF, address</td><td><b class="mem is-tcam">TCAM</b> <b class="mem is-sram">SRAM</b></td><td>next hop or ECMP group</td></tr>
+      <tr><td>Multicast table</td><td>VRF, source, group</td><td><b class="mem is-cam">CAM</b></td><td>list of outputs, expected way in</td></tr>
+      <tr><td>ECMP and LAG groups</td><td>hash of the flow</td><td><b class="mem is-sram">SRAM</b></td><td>one member</td></tr>
+      <tr><td>IFP filter</td><td>headers and results</td><td><b class="mem is-tcam">TCAM</b></td><td>accept, discard, count, police</td></tr>
+      <tr><td>Egress next hop</td><td>next hop number</td><td><b class="mem is-sram">SRAM</b></td><td>new MAC addresses, VLAN, tunnel</td></tr>
+      <tr><td>EFP filter</td><td>final headers</td><td><b class="mem is-tcam">TCAM</b></td><td>accept or discard</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="memory">One memory, three tables</h2>
+  <p>MAC, host and prefix entries compete for the same SRAM, the unified forwarding table. A profile divides it. The figures below are the most a QFX5120 can hold of each kind, each with the profile that favours it. No profile gives you all three.</p>
+  <ul class="uft">
+    <li><span>MAC addresses</span><i><u style="width:82.9%"></u></i><b>291 000</b></li>
+    <li><span>IPv4 hosts</span><i><u style="width:60.1%"></u></i><b>211 000</b></li>
+    <li><span>IPv4 prefixes</span><i><u style="width:100%"></u></i><b>351 000</b></li>
+  </ul>
+  <p>The default profile splits the memory about evenly between MAC addresses and hosts. A layer 2 access switch, a gateway for thousands of hosts and a border router each want a different one. IPv6 entries are larger, so fewer of them fit. The EX4650 is close, but not identical.</p>
+
+  <h2 id="hashing">Which link does a flow take?</h2>
+  <p>Choose the traffic and the number of links, and see how a hash spreads it. Then see what happens at the next switch.</p>
+  <div class="tcp-tune tool-hash">
+    <div class="tool-picks">
+      <div role="group" aria-label="Traffic"><span>Traffic</span>
+        <button type="button" class="pk-tab" data-set="traffic" data-value="many" aria-pressed="true">400 sessions</button>
+        <button type="button" class="pk-tab" data-set="traffic" data-value="one" aria-pressed="false">One big session</button>
+        <button type="button" class="pk-tab" data-set="traffic" data-value="blind" aria-pressed="false">Tunnel, fixed port</button>
+      </div>
+      <div role="group" aria-label="Links"><span>Links</span>
+        <button type="button" class="pk-tab" data-set="links" data-value="2" aria-pressed="false">2</button>
+        <button type="button" class="pk-tab" data-set="links" data-value="4" aria-pressed="true">4</button>
+        <button type="button" class="pk-tab" data-set="links" data-value="8" aria-pressed="false">8</button>
+      </div>
+      <div role="group" aria-label="Hash on the next switch"><span>Next switch</span>
+        <button type="button" class="pk-tab" data-set="second" data-value="same" aria-pressed="false">Same hash</button>
+        <button type="button" class="pk-tab" data-set="second" data-value="other" aria-pressed="true">Different hash</button>
+      </div>
+    </div>
+    <div class="tune-result">
+      <p class="tool-say" aria-live="polite"></p>
+      <p class="tool-label">This switch</p>
+      <ul class="uft hash-one"></ul>
+      <p class="tool-label hash-from"></p>
+      <ul class="uft hash-two"></ul>
+    </div>
+  </div>
+  <p>For IP traffic a QFX5120 uses the source and destination addresses, the protocol and both ports. It doesn’t use MAC addresses or the port the packet came in on.</p>
+
+  <h2 id="buffers">How long can a queue hold out?</h2>
+  <p>32 MB sounds like a lot until you divide it by the speed of the ports. This calculator uses the QFX5120’s shared pool of 27 396 KB on the way out.</p>
+  <div class="tcp-tune tool-buffer">
+    <div class="tune-result is-first" aria-live="polite">
+      <p class="tune-rate"></p>
+      <div class="tune-pipe"><i><b></b></i><span></span></div>
+      <p class="tool-say"></p>
+    </div>
+    <div class="tune-knobs">
+      <label for="buf-speed"><span>Output port</span><output data-out="speed"></output><input id="buf-speed" type="range" min="0" max="3" value="1"></label>
+      <label for="buf-over"><span>Arriving</span><output data-out="over"></output><input id="buf-over" type="range" min="0" max="5" value="3"></label>
+      <label for="buf-queues"><span>Congested queues</span><output data-out="queues"></output><input id="buf-queues" type="range" min="0" max="9" value="0"></label>
+      <label for="buf-alpha"><span>Alpha</span><output data-out="alpha"></output><input id="buf-alpha" type="range" min="0" max="10" value="7"></label>
+    </div>
+  </div>
+  <p>The limit for each queue is pool × alpha ÷ (1 + alpha × congested queues). The small reserve that each queue has for itself is left out.</p>
+
+  <h2 id="simplified">What this page simplifies</h2>
+  <ul>
+    <li>Broadcom doesn’t publish the full documentation for Trident 3. The outline follows its public guide for a related switch chip and Juniper’s own documents. The my-station, host and prefix lookups follow what Arista documents for its switches with Trident chips. Which memory ends a VXLAN tunnel isn’t confirmed. Where the chip does things in parallel, the page shows them one after another.</li>
+    <li>Next hop and group numbers are made up, and the hash is CRC-16, not the chip’s own function. The inputs and the behaviour are the same.</li>
+    <li>The buffer figures are Juniper’s for the QFX5120 with default settings. Lossless classes are left out.</li>
+    <li>In a Virtual Chassis, the packet can enter on one member and leave on another. The lookups are made on the way in, and the result travels with the packet.</li>
+    <li>Other EX and QFX models use different chips, with other sizes and sometimes another order.</li>
+    <li>Frame bytes leave out padding and the frame check sequence. MAC addresses come from the range reserved for documentation.</li>
+  </ul>
+  <p>Sources: Juniper on <a href="https://community.networking.hpe.com/blogs/parthipan-ts/2025/04/25/qfx5k-series-switches-packet-buffer-architecture">QFX5000 buffers</a>, the <a href="https://www.juniper.net/gb/en/products/switches/qfx-series/qfx5120-ethernet-switch-datasheet.html">QFX5120 data sheet</a>, <a href="https://www.juniper.net/documentation/us/en/software/junos/interfaces-ethernet-switches/topics/topic-map/hashing-algoriths-lag-bundle-ecmp.html">hashing for LAG and ECMP</a>, Broadcom’s <a href="https://docs.broadcom.com/doc/56070-PG2-PUB">switch programming guide</a>, Arista on <a href="https://www.arista.com/en/um-eos/eos-ipv4">Trident tables</a> and <a href="https://eos.arista.com/forum/ipv4-and-ipv6-routes-scale/">how host and prefix lookups work together</a>, and <a href="https://www.rfc-editor.org/rfc/rfc7348">RFC 7348</a> for VXLAN.</p>
+</section>
+
+      <nav class="topic-more" aria-label="Other topics">
+  <h2>Choose another topic</h2>
+  <ul class="topics">
+    <li><a href="/protocols/tcp/"><b>TCP</b><span>Connections, lost segments, flow control and congestion.</span></a></li>
+    <li><a href="/protocols/ospf/"><b>OSPF</b><span>Neighbours, LSAs and link failures, in OSPFv2 and OSPFv3.</span></a></li>
+    <li><a href="/protocols/bgp/"><b>BGP</b><span>Sessions, route reflectors, best path and withdrawals.</span></a></li>
+  </ul>
+</nav>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+  <script src="/assets/js/player.js?v=1798120210" defer></script>
+  <script src="/assets/js/packet.js?v=1798120210" defer></script>
+</body>
+</html>

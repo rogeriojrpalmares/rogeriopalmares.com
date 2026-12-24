@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Zero trust: where it came from and how vendors enforce it | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Zero trust: where it came from and how vendors enforce it" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Why the castle-and-moat VPN model stopped fitting, how zero trust grew from a 1994 thesis into a US federal mandate, and the two ways vendors enforce ZTNA policy: a proxy at the firewall or a broker in the cloud." />
+<meta property="og:description" content="Why the castle-and-moat VPN model stopped fitting, how zero trust grew from a 1994 thesis into a US federal mandate, and the two ways vendors enforce ZTNA policy: a proxy at the firewall or a broker in the cloud." />
+<link rel="canonical" href="https://rogeriopalmares.com/notes/zero-trust-history-and-enforcement/" />
+<meta property="og:url" content="https://rogeriopalmares.com/notes/zero-trust-history-and-enforcement/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2025-12-26T09:00:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="Zero trust: where it came from and how vendors enforce it" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"dateModified":"2025-12-26T09:00:00+00:00","datePublished":"2025-12-26T09:00:00+00:00","description":"Why the castle-and-moat VPN model stopped fitting, how zero trust grew from a 1994 thesis into a US federal mandate, and the two ways vendors enforce ZTNA policy: a proxy at the firewall or a broker in the cloud.","headline":"Zero trust: where it came from and how vendors enforce it","image":"https://rogeriopalmares.com/assets/img/social-card.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://rogeriopalmares.com/notes/zero-trust-history-and-enforcement/"},"url":"https://rogeriopalmares.com/notes/zero-trust-history-and-enforcement/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+
+</head>
+<body class="page-post">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/" aria-current="page">Notes</a></li>
+      <li><a href="/protocols/">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <article class="post">
+  <header class="post-head">
+    <p class="post-meta">
+      <time datetime="2025-12-26T09:00:00+00:00">2025-12-26</time><span>Zero trust access</span>
+      <span>9 min read</span>
+    </p>
+    <h1>Zero trust: where it came from and how vendors enforce it</h1>
+    <p class="page-lede">Why the castle-and-moat VPN model stopped fitting, how zero trust grew from a 1994 thesis into a US federal mandate, and the two ways vendors enforce ZTNA policy: a proxy at the firewall or a broker in the cloud.</p>
+  </header>
+
+  <div class="post-body">
+    <aside class="toc" aria-label="Contents" hidden></aside>
+    <div class="prose">
+      <p>For years, remote access meant a VPN. Users outside the office connected to a concentrator and were given an address on the internal network. After the pandemic, remote and hybrid work became normal and the number of people relying on that model grew sharply.</p>
+
+<p>The VPN follows what is often called the castle-and-moat model. Outside the network, a user can reach nothing. Once connected, they can reach far more than their job needs, because the network itself is the boundary of trust. If an attacker gets in, through stolen credentials or a compromised laptop, that same reach becomes the path for lateral movement, interception and ransomware.</p>
+
+<p>Two other changes weakened the model further. Workloads moved to the cloud, so there is no longer one castle to defend. And personal devices became normal in hybrid work, so network and security teams now have to give access to large numbers of devices they don’t manage.</p>
+
+<h2 id="a-brief-history-of-zero-trust">A brief history of zero trust</h2>
+
+<p>“Never trust, always verify” took decades to become standard practice.</p>
+
+<ul>
+  <li><strong>1994: the academic seed.</strong> Stephen Paul Marsh used the term in his doctoral thesis at the University of Stirling, <em>Formalising Trust as a Computational Concept</em>. Instead of treating trust as a yes or no, he modelled it on a scale on which zero trust is a state where trust is neither assumed nor ignored, but calculated.</li>
+  <li><strong>2010: the Forrester model.</strong> John Kindervag, then an analyst at Forrester Research, published the Zero Trust model of information security. He argued that the split between a trusted inside and an untrusted outside was itself the weakness: all traffic, wherever it comes from, should be inspected, controlled and logged. The product category called zero trust network access (ZTNA) came later, when analysts began using the term around 2019.</li>
+  <li><strong>2014: Google’s BeyondCorp.</strong> Google described how it had moved its own staff to a model with no privileged internal network, granting access per user and per device. It was the first large-scale proof that an enterprise could work that way.</li>
+  <li><strong>2020: NIST SP 800-207.</strong> The US National Institute of Standards and Technology published <em>Zero Trust Architecture</em>, turning the idea into a reference architecture with named components: a policy engine and policy administrator that decide, and a policy enforcement point that acts.</li>
+  <li><strong>2021: the US federal mandate.</strong> Executive Order 14028 directed US federal agencies to adopt zero trust architectures.</li>
+</ul>
+
+<h2 id="three-principles">Three principles</h2>
+
+<p>Zero trust rests on three principles:</p>
+
+<ul>
+  <li><strong>Least privilege.</strong> Users get the minimum access their job needs, and only to the specific resources involved.</li>
+  <li><strong>Continuous authentication and authorisation.</strong> Trust is never settled at login. Identity, device state and permissions are checked again throughout the session.</li>
+  <li><strong>Microsegmentation.</strong> The network is divided into small zones, so a compromise in one place can’t spread freely to the next. The <a href="/notes/microsegmentation-group-tags-vs-acls/">note on group tags and ACLs</a> covers how that is enforced on a campus network.</li>
+</ul>
+
+<h2 id="the-components">The components</h2>
+
+<p>A ZTNA deployment needs three parts, which map onto NIST’s vocabulary:</p>
+
+<ul>
+  <li><strong>Identity provider (IdP)</strong>, such as Microsoft Entra ID or Okta. It is the source of truth for who the user is. Multi-factor authentication here is not optional: stolen passwords are the most common way in.</li>
+  <li><strong>Policy engine</strong>, hosted on-premises or in the cloud. It takes telemetry about the device, such as patch level, endpoint protection and suspicious behaviour, combines it with identity from the IdP, and decides whether this user on this device meets the trust level a given application requires.</li>
+  <li><strong>Enforcement point</strong>, physical or virtual, between the user and the application. It applies the policy engine’s decision and lets no traffic through until identity and device context have been checked.</li>
+</ul>
+
+<h2 id="how-a-user-gets-access">How a user gets access</h2>
+
+<p>The question changes from “who has a key to the front door?” to “is this person, on this device, allowed to use this application right now?”</p>
+
+<ol>
+  <li><strong>The request.</strong> A user on a managed device opens an internal application. The ZTNA agent, or a browser-based gateway in agentless setups, intercepts the request. Unlike a VPN client, which works transparently at the network layer once connected, the agent takes part in every access decision. It opens a control channel to the policy service before any application traffic flows.</li>
+  <li><strong>Gathering identity and device data.</strong> The policy service receives two streams of information:
+    <ul>
+      <li><strong>User identity</strong> from the IdP: authentication status, MFA result, group memberships and roles.</li>
+      <li><strong>Device posture</strong> from the agent: operating system version and patch level, the state of antivirus or EDR such as CrowdStrike or Microsoft Defender, disk encryption and the local firewall, and risk indicators such as known vulnerabilities or signs of jailbreaking.</li>
+    </ul>
+  </li>
+  <li><strong>A dynamic trust profile.</strong> The two streams combine into a trust profile that is temporary and tied to context. A patched corporate laptop in a known office might get a high-trust profile. The same user on a personal device on public Wi-Fi would get a lower one, which can rule out the most sensitive applications.</li>
+</ol>
+
+<p>The <a href="/notes/how-ztna-works/">note on how ZTNA works</a> follows this flow at packet level, from the DNS answer on the device to the microtunnel.</p>
+
+<h2 id="two-ways-to-enforce-policy">Two ways to enforce policy</h2>
+
+<p>The principles are the same across vendors. Where enforcement happens is not, and that difference drives deployment planning.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 404" role="img" aria-labelledby="ze-title ze-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="ze-title">Two ZTNA enforcement models</title>
+<desc id="ze-desc">Top: in the firewall-proxy model, the endpoint agent reports posture to an endpoint management server, which turns it into tags and syncs them to the firewall; the agent then connects to the firewall's access proxy, which checks the tags and forwards traffic to the application. Bottom: in the cloud-broker model, the agent and a connector inside the private network both dial out to a cloud broker, which decides and joins the two connections; the connector then opens the session to the application.</desc>
+<defs>
+<marker id="ze-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="ze-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t" x="8" y="18">Proxy at the firewall</text>
+<text class="d-xs" x="8" y="36">for example Fortinet: FortiClient, EMS and a FortiGate access proxy</text>
+<rect class="d-node-hi" x="8" y="104" width="120" height="44" rx="4"/>
+<text class="d-t" x="68" y="124" text-anchor="middle">Agent</text><text class="d-xs" x="68" y="140" text-anchor="middle">posture, identity</text>
+<rect class="d-node" x="200" y="50" width="150" height="44" rx="4"/>
+<text class="d-t" x="275" y="70" text-anchor="middle">Endpoint manager</text><text class="d-xs" x="275" y="86" text-anchor="middle">posture into tags</text>
+<rect class="d-fw" x="270" y="146" width="140" height="44" rx="4"/>
+<text class="d-t" x="340" y="166" text-anchor="middle">Firewall proxy</text><text class="d-xs" x="340" y="182" text-anchor="middle">decides and forwards</text>
+<rect class="d-node" x="512" y="146" width="120" height="44" rx="4"/>
+<text class="d-t" x="572" y="172" text-anchor="middle">App</text>
+<line class="d-msg" x1="128" y1="112" x2="198" y2="82" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="150" y="84" text-anchor="end">posture</text>
+<line class="d-msg" x1="300" y1="94" x2="324" y2="144" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="322" y="118">tags sync</text>
+<line class="d-msg-hi" x1="128" y1="136" x2="268" y2="166" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="190" y="170" text-anchor="middle">TLS to proxy</text>
+<line class="d-msg-hi" x1="410" y1="168" x2="510" y2="168" marker-end="url(#ze-ah)"/>
+<text class="d-xs" x="460" y="160" text-anchor="middle">if allowed</text>
+<line class="d-zone-line" x1="8" y1="220" x2="632" y2="220"/>
+<text class="d-t" x="8" y="250">Cloud broker</text>
+<text class="d-xs" x="8" y="268">for example Zscaler, HPE Aruba SSE, Palo Alto Prisma Access</text>
+<rect class="d-cloud" x="236" y="282" width="168" height="56" rx="18"/>
+<text class="d-t" x="320" y="306" text-anchor="middle">Broker</text><text class="d-xs" x="320" y="322" text-anchor="middle">decides and joins</text>
+<rect class="d-zone-c" x="452" y="276" width="180" height="124" rx="4"/>
+<text class="d-xs" x="626" y="292" text-anchor="end">private network</text>
+<rect class="d-node-hi" x="8" y="338" width="120" height="44" rx="4"/>
+<text class="d-t" x="68" y="358" text-anchor="middle">Agent</text><text class="d-xs" x="68" y="374" text-anchor="middle">posture, identity</text>
+<rect class="d-node" x="462" y="298" width="110" height="38" rx="4"/>
+<text class="d-t" x="517" y="322" text-anchor="middle">Connector</text>
+<rect class="d-node" x="462" y="356" width="110" height="34" rx="4"/>
+<text class="d-t" x="517" y="378" text-anchor="middle">App</text>
+<line class="d-msg-hi" x1="128" y1="352" x2="236" y2="322" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="190" y="362">dials out</text>
+<line class="d-msg-hi" x1="462" y1="316" x2="406" y2="312" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="436" y="298" text-anchor="middle">dials out</text>
+<line class="d-msg" x1="517" y1="336" x2="517" y2="354" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="525" y="350">TCP</text>
+</svg>
+
+<figcaption><b>Where the decision is enforced.</b> In the firewall model, the endpoint manager turns posture into tags, and the firewall's access proxy decides and sits in the traffic path. In the broker model, both the agent and an internal connector dial out to a cloud broker, which decides and joins the two connections.</figcaption>
+</figure>
+
+<h3 id="a-proxy-at-the-firewall-fortinet">A proxy at the firewall: Fortinet</h3>
+
+<p>Fortinet builds ZTNA from two components. FortiClient EMS, the endpoint management server, collects telemetry from the FortiClient agent on each device and turns it into ZTNA tags that describe the device’s current state, for example that Windows Defender is running, a critical patch is missing or suspicious activity has been seen.</p>
+
+<p>EMS synchronises those tags to the FortiGate, which sits at the perimeter or close to the applications. The FortiGate acts as an access proxy: it checks each connection against ZTNA policies written in terms of the tags, and if the user and device qualify, it proxies the traffic to the application. If endpoint protection is switched off or a critical vulnerability appears, the tags change and the FortiGate blocks access.</p>
+
+<p>Here the FortiGate is both the policy decision point and the path the traffic takes. EMS supplies the facts, and the firewall acts on them.</p>
+
+<h3 id="a-broker-in-the-cloud-zscaler-hpe-aruba-palo-alto-networks">A broker in the cloud: Zscaler, HPE Aruba, Palo Alto Networks</h3>
+
+<p>These vendors use an inside-out model. Policy decisions are made in the vendor’s cloud, and lightweight connectors inside the customer’s network make outbound-only connections to it. Nothing listens for inbound connections, and users reach individual applications, never the network.</p>
+
+<ul>
+  <li><strong>Zscaler Private Access.</strong> The Zscaler Client Connector contacts the Zscaler cloud, where the policy engine evaluates identity, device posture and context such as location and time. If access is allowed, the cloud brokers a microtunnel between the user and an App Connector, a small virtual appliance near the application. There is no direct network path between client and application; the cloud joins the two halves. If access is denied, the application stays invisible.</li>
+  <li><strong>HPE Aruba Networking SSE</strong>, formerly Axis Security, works on the same principle. Its SSE Connector, a virtual machine in the customer’s data centre, only ever dials out to the HPE cloud. The connector makes no decisions itself: the cloud authenticates the user, applies policy and then joins the encrypted traffic between user and application.</li>
+  <li><strong>Palo Alto Networks Prisma Access</strong> uses connector VMs near private applications that build outbound IPsec tunnels to the service, keeping internal address space hidden. Traffic through Prisma Access can then be inspected by its other security services, including threat prevention, WildFire sandboxing, URL filtering and data loss prevention, for the whole session, not just at connection time.</li>
+</ul>
+
+<h2 id="checking-continuously">Checking continuously</h2>
+
+<p>In every model, the decision is not made once. Throughout the session, the policy service keeps watching device posture and user behaviour. If a vulnerability appears, malware is detected or activity looks wrong, it can revoke access immediately or respond in proportion: drop the user to read-only access, ask for another authentication factor, or disconnect the device until it has been fixed.</p>
+
+<p>That is the real difference from a VPN. A user who connected with valid credentials at 9 a.m. and is still connected at 4 p.m. keeps exactly the same access, whatever has happened in between.</p>
+
+<h2 id="logging-every-decision">Logging every decision</h2>
+
+<p>ZTNA also records every access attempt, allowed or denied, with its context: user, device, time, location, application and the policy rule that decided it. That lets a security team answer who accessed what and why, and spot patterns that don’t fit, such as a user suddenly opening applications they have never used, from a country they have never worked in.</p>
+
+<h2 id="beyond-the-perimeter">Beyond the perimeter</h2>
+
+<p>Moving from VPNs to ZTNA is more than a product swap. It moves the boundary of trust from network location to identity and device context, which removes the implicit trust that attackers have exploited for decades. Whichever vendor you choose, the rule is the same: never trust, always verify.</p>
+
+    </div>
+  </div>
+
+  <footer class="post-foot">
+    <p class="byline">Written by <a href="/about/">Rogerio Palmares</a>, a network and security engineer in Dublin. Corrections and questions are welcome on <a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a>.</p>
+    <nav class="pager" aria-label="More notes">
+      <a class="pager-prev" href="/notes/ikev1-main-mode-quick-mode/"><span>Older</span>IKEv1 in a packet capture: Main Mode and Quick Mode, message by message</a>
+      <a class="pager-next" href="/notes/how-ztna-works/"><span>Newer</span>How ZTNA works: brokers, connectors and microtunnels</a>
+    </nav>
+  </footer>
+</article>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+</body>
+</html>

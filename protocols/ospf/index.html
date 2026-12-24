@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>OSPF, packet by packet | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="OSPF, packet by packet" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Step through how two routers become OSPF neighbours, and what happens when the link between them fails, in OSPFv2 and OSPFv3." />
+<meta property="og:description" content="Step through how two routers become OSPF neighbours, and what happens when the link between them fails, in OSPFv2 and OSPFv3." />
+<link rel="canonical" href="https://rogeriopalmares.com/protocols/ospf/" />
+<meta property="og:url" content="https://rogeriopalmares.com/protocols/ospf/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="OSPF, packet by packet" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"description":"Step through how two routers become OSPF neighbours, and what happens when the link between them fails, in OSPFv2 and OSPFv3.","headline":"OSPF, packet by packet","image":"https://rogeriopalmares.com/assets/img/social-card.png","url":"https://rogeriopalmares.com/protocols/ospf/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+<link rel="stylesheet" href="/assets/css/player.css?v=1798120210">
+
+</head>
+<body class="page-plain">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/">Notes</a></li>
+      <li><a href="/protocols/" aria-current="page">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <header class="page-head">
+  <h1>OSPF, packet by packet</h1>
+  <p class="page-lede">Step through how two routers become neighbours, and what happens when the link between them fails. Switch between OSPFv2 and OSPFv3 at any step, and open any packet to read its bytes.</p>
+</header>
+
+<section class="player" aria-label="OSPF, step by step">
+  <div class="player-version" role="group" aria-label="OSPF version">
+    <button type="button" data-v="2"><b>OSPFv2</b> for IPv4</button>
+    <button type="button" data-v="3"><b>OSPFv3</b> for IPv6</button>
+  </div>
+  <div class="player-tabs" role="group" aria-label="Scenario"></div>
+  <div class="player-meta"><span class="player-time"></span><span class="player-count"></span></div>
+  <div class="player-stage"></div>
+  <div class="player-ladder">
+    <p class="player-label">How R1 and R2 see each other</p>
+    <div class="player-rail" role="group" aria-label="Neighbour states. Select one to jump to it."></div>
+  </div>
+    <div class="player-timers"></div>
+  <div class="player-say">
+    <div aria-live="polite">
+      <h2 class="player-title"></h2>
+      <p class="player-text"></p>
+      <p class="player-note"><b>OSPFv3</b> <span></span></p>
+    </div>
+    <p class="player-wait"><b>Waiting for</b> <span></span></p>
+    <p class="player-stuck"></p>
+  </div>
+  <div class="player-controls" role="group" aria-label="Playback. The left and right arrow keys move between steps.">
+    <div class="player-segs"></div>
+    <div class="player-buttons">
+      <button type="button" data-do="back">Back</button>
+      <button type="button" data-do="play">Play</button>
+      <button type="button" data-do="next" class="is-main">Next</button>
+    </div>
+  </div>
+
+    <div class="player-part">
+    <div class="player-part-head"><h3>Packets in this step</h3><button type="button" class="player-replay" data-do="replay">Replay</button></div>
+    <p class="player-none">No packets in this step.</p>
+    <ul class="player-packets"></ul>
+    <div class="player-inspect" hidden>
+      <p class="player-ip"></p>
+      <div class="player-secs" role="group" aria-label="Part of the packet"></div>
+      <div class="pk-diagram"><div class="pk-grid" role="group" aria-label="Fields, 32 bits to a row. Use the arrow keys to move between fields."></div></div>
+      <p class="player-shade">Shaded: the 20-byte LSA header. White: what this LSA says.</p>
+      <div class="pk-readout" aria-live="polite"><p class="pk-name"></p><p class="pk-desc"></p></div>
+      <pre class="pk-hex" aria-hidden="true"></pre>
+    </div>
+  </div>
+
+  <div class="player-part">
+    <div class="player-part-head"><h3>What each router knows</h3></div>
+    <table class="player-db"></table>
+    <p class="player-key">Numbers are LSA versions, the last digits of the sequence number. Filled means new in this step, and a dashed outline means out of date. Each LSA holds <span class="player-tag is-link">links</span> and <span class="player-tag is-addr">addresses</span>.</p>
+    <p class="player-route"></p>
+  </div>
+</section>
+
+<section class="player-notes prose">
+  <h2 id="ospfv3">What changes in OSPFv3</h2>
+  <p>The machinery is the same: neighbour states, DR election, flooding and SPF. The big change is where addresses live. OSPFv2 mixes them into the LSAs that draw the map. OSPFv3 draws the map with router IDs and Interface IDs, and carries addresses in LSAs of their own.</p>
+  <div class="lsa-map" role="group" aria-label="How each version packs the same facts into LSAs">
+    <div>
+      <p>OSPFv2</p>
+      <ul><li>Router LSA</li><li><span class="player-tag is-link">my links</span></li><li><span class="player-tag is-addr">my subnets</span></li></ul>
+      <ul><li>Network LSA</li><li><span class="player-tag is-link">who is attached</span></li><li><span class="player-tag is-addr">the subnet mask</span></li></ul>
+    </div>
+    <div>
+      <p>OSPFv3</p>
+      <ul><li>Router LSA</li><li><span class="player-tag is-link">my links</span></li></ul>
+      <ul><li>Network LSA</li><li><span class="player-tag is-link">who is attached</span></li></ul>
+      <ul><li>Intra-Area-Prefix LSA</li><li><span class="player-tag is-addr">prefixes</span></li></ul>
+      <ul><li>Link LSA, this link only</li><li><span class="player-tag is-addr">link-local address</span></li></ul>
+    </div>
+  </div>
+  <p>That is why adding a subnet to a router changes its Router LSA in OSPFv2. In OSPFv3 the Router LSA stays as it was, and only the LSAs that carry addresses change.</p>
+
+  <table>
+    <thead><tr><th></th><th>OSPFv2</th><th>OSPFv3</th></tr></thead>
+    <tbody>
+      <tr><td>Runs per</td><td>subnet</td><td>link</td></tr>
+      <tr><td>Source address</td><td>interface IPv4 address</td><td>link-local, fe80::/10</td></tr>
+      <tr><td>All routers</td><td>224.0.0.5</td><td>ff02::5</td></tr>
+      <tr><td>DR and BDR only</td><td>224.0.0.6</td><td>ff02::6</td></tr>
+      <tr><td>Packet header</td><td>24 bytes</td><td>16 bytes</td></tr>
+      <tr><td>Hello carries</td><td>subnet mask</td><td>Interface ID</td></tr>
+      <tr><td>DR named by</td><td>interface address</td><td>router ID</td></tr>
+      <tr><td>Instances per link</td><td>one</td><td>several, by instance ID</td></tr>
+      <tr><td>Authentication</td><td>in the header</td><td>IPsec, or a trailer added later</td></tr>
+      <tr><td>Unknown LSA type</td><td>discarded</td><td>kept on the link, or flooded on</td></tr>
+      <tr><td>Router ID</td><td>32 bits</td><td>still 32 bits</td></tr>
+    </tbody>
+  </table>
+  <p>OSPFv3 isn’t limited to IPv6 either. An extension, <a href="https://www.rfc-editor.org/rfc/rfc5838">RFC 5838</a>, uses the instance ID to carry IPv4 routes as well.</p>
+
+  <h2 id="simplified">What this page simplifies</h2>
+  <ul>
+    <li>Time is sped up, and the time shown for each step is protocol time: a Hello every 10 seconds and a dead interval of 40. Priority and SPF delay vary by vendor; 128 and 200 ms are used here.</li>
+    <li>The packets are complete and their checksums are real, but only the basic option bits are set.</li>
+    <li>A router may send requests while it is still in Exchange, and it may group acknowledgements. Here they go one after another.</li>
+    <li>The Attempt state is left out, because it exists only on non-broadcast networks.</li>
+    <li>Loopbacks are in area 0 and every link costs 1.</li>
+  </ul>
+  <p>Formats and state changes follow <a href="https://www.rfc-editor.org/rfc/rfc2328">RFC 2328</a> for OSPFv2 and <a href="https://www.rfc-editor.org/rfc/rfc5340">RFC 5340</a> for OSPFv3.</p>
+</section>
+
+      <nav class="topic-more" aria-label="Other topics">
+  <h2>Choose another topic</h2>
+  <ul class="topics">
+    <li><a href="/protocols/tcp/"><b>TCP</b><span>Connections, lost segments, flow control and congestion.</span></a></li>
+    <li><a href="/protocols/bgp/"><b>BGP</b><span>Sessions, route reflectors, best path and withdrawals.</span></a></li>
+    <li><a href="/protocols/packet/"><b>Life of a packet</b><span>Inside the chip of a QFX5120 or EX4650, lookup by lookup.</span></a></li>
+  </ul>
+</nav>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+  <script src="/assets/js/player.js?v=1798120210" defer></script>
+  <script src="/assets/js/ospf.js?v=1798120210" defer></script>
+</body>
+</html>

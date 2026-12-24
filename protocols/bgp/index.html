@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>BGP, message by message | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="BGP, message by message" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Step through a BGP session from Idle to Established, see how route reflectors work, watch best path selection, and follow what happens when a link fails." />
+<meta property="og:description" content="Step through a BGP session from Idle to Established, see how route reflectors work, watch best path selection, and follow what happens when a link fails." />
+<link rel="canonical" href="https://rogeriopalmares.com/protocols/bgp/" />
+<meta property="og:url" content="https://rogeriopalmares.com/protocols/bgp/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="BGP, message by message" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"description":"Step through a BGP session from Idle to Established, see how route reflectors work, watch best path selection, and follow what happens when a link fails.","headline":"BGP, message by message","image":"https://rogeriopalmares.com/assets/img/social-card.png","url":"https://rogeriopalmares.com/protocols/bgp/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+<link rel="stylesheet" href="/assets/css/player.css?v=1798120210">
+
+</head>
+<body class="page-plain">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/">Notes</a></li>
+      <li><a href="/protocols/" aria-current="page">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <header class="page-head">
+  <h1>BGP, message by message</h1>
+  <p class="page-lede">Step through how two networks start a session, how route reflectors spread routes inside one, how the best path is chosen, and what a failure sets off.</p>
+</header>
+
+<section class="player" aria-label="BGP, step by step">
+  <div class="player-tabs" role="group" aria-label="Scenario"></div>
+  <div class="player-meta"><span class="player-time"></span><span class="player-count"></span></div>
+  <div class="player-stage"></div>
+    <div class="player-timers"></div>
+  <div class="player-say">
+    <div aria-live="polite">
+      <h2 class="player-title"></h2>
+      <p class="player-text"></p>
+      <p class="player-note"><b>In the message</b> <span></span></p>
+    </div>
+    <p class="player-wait"><b>Waiting for</b> <span></span></p>
+    <p class="player-stuck"></p>
+  </div>
+  <div class="player-controls" role="group" aria-label="Playback. The left and right arrow keys move between steps.">
+    <div class="player-segs"></div>
+    <div class="player-buttons">
+      <button type="button" data-do="back">Back</button>
+      <button type="button" data-do="play">Play</button>
+      <button type="button" data-do="next" class="is-main">Next</button>
+    </div>
+  </div>
+
+  <div class="player-part bgp-rib">
+    <div class="player-part-head"><h3>What each router knows</h3></div>
+    <div class="bgp-routes"></div>
+    <p class="player-key">The bar marks the path in use. Highlighted paths changed in this step.</p>
+  </div>
+    <div class="player-part">
+    <div class="player-part-head"><h3>Packets in this step</h3><button type="button" class="player-replay" data-do="replay">Replay</button></div>
+    <p class="player-none">No messages in this step.</p>
+    <ul class="player-packets"></ul>
+    <div class="player-inspect" hidden>
+      <p class="player-ip"></p>
+      <div class="player-secs" role="group" aria-label="Part of the packet"></div>
+      <div class="pk-diagram"><div class="pk-grid" role="group" aria-label="Fields, 32 bits to a row. Use the arrow keys to move between fields."></div></div>
+      <p class="player-shade"></p>
+      <div class="pk-readout" aria-live="polite"><p class="pk-name"></p><p class="pk-desc"></p></div>
+      <pre class="pk-hex" aria-hidden="true"></pre>
+    </div>
+  </div>
+
+</section>
+
+<section class="player-notes prose">
+  <h2 id="reflection">The reflection rules on one page</h2>
+  <p>A route reflector decides where to send a route by asking who it came from. Only the reflector needs configuring: its clients are ordinary iBGP routers.</p>
+  <table>
+    <thead><tr><th>Learned from</th><th>Ordinary router tells</th><th>Reflector tells</th></tr></thead>
+    <tbody>
+      <tr><td>an eBGP peer</td><td>everyone</td><td>everyone</td></tr>
+      <tr><td>a client</td><td>eBGP peers only</td><td>everyone</td></tr>
+      <tr><td>a non-client iBGP peer</td><td>eBGP peers only</td><td>its clients and eBGP peers</td></tr>
+    </tbody>
+  </table>
+  <p>Non-clients must still be fully meshed with each other. In practice they are usually the other reflectors, so the mesh shrinks from every router to a handful.</p>
+
+  <h2 id="attributes">What travels with a route</h2>
+  <table>
+    <thead><tr><th>Attribute</th><th>What it is for</th><th>Seen by</th></tr></thead>
+    <tbody>
+      <tr><td>AS_PATH</td><td>Loop check between networks, and distance</td><td>everyone</td></tr>
+      <tr><td>NEXT_HOP</td><td>Where to send the traffic</td><td>everyone, changed at each eBGP hop</td></tr>
+      <tr><td>ORIGIN</td><td>How the route entered BGP</td><td>everyone</td></tr>
+      <tr><td>LOCAL_PREF</td><td>Choosing how traffic leaves</td><td>your own AS</td></tr>
+      <tr><td>MED</td><td>Suggesting how traffic should come in</td><td>the neighbouring AS, no further</td></tr>
+      <tr><td>Communities</td><td>Labels that policies act on</td><td>as far as each network allows</td></tr>
+      <tr><td>ORIGINATOR_ID</td><td>Loop check for reflection</td><td>your own AS</td></tr>
+      <tr><td>CLUSTER_LIST</td><td>Loop check between reflectors</td><td>your own AS</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="simplified">What this page simplifies</h2>
+  <ul>
+    <li>In the standard, a failed first attempt can also send a router back to Idle before it tries again. Many routers show Active, as here.</li>
+    <li>Both routers could open TCP at the same moment. The standard keeps one of the two connections. Here only R1 tries.</li>
+    <li>The best path rules follow the Junos order, without the less common steps such as AIGP and confederations.</li>
+    <li>Timers use the 90-second hold time that the standard suggests. Some vendors default to 180.</li>
+    <li>The messages are complete. The TCP segments that carry them are shown without options.</li>
+  </ul>
+  <p>Based on <a href="https://www.rfc-editor.org/rfc/rfc4271">RFC 4271</a> for BGP itself, <a href="https://www.rfc-editor.org/rfc/rfc4456">RFC 4456</a> for route reflection and <a href="https://www.rfc-editor.org/rfc/rfc6793">RFC 6793</a> for four-byte AS numbers.</p>
+</section>
+
+      <nav class="topic-more" aria-label="Other topics">
+  <h2>Choose another topic</h2>
+  <ul class="topics">
+    <li><a href="/protocols/tcp/"><b>TCP</b><span>Connections, lost segments, flow control and congestion.</span></a></li>
+    <li><a href="/protocols/ospf/"><b>OSPF</b><span>Neighbours, LSAs and link failures, in OSPFv2 and OSPFv3.</span></a></li>
+    <li><a href="/protocols/packet/"><b>Life of a packet</b><span>Inside the chip of a QFX5120 or EX4650, lookup by lookup.</span></a></li>
+  </ul>
+</nav>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+  <script src="/assets/js/player.js?v=1798120210" defer></script>
+  <script src="/assets/js/bgp.js?v=1798120210" defer></script>
+</body>
+</html>

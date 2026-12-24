@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Protocols | Rogerio Palmares</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Protocols" />
+<meta name="author" content="Rogerio Palmares" />
+<meta property="og:locale" content="en_GB" />
+<meta name="description" content="Interactive pages that step through TCP, OSPF, BGP and the forwarding chip of a switch: states, packets, tables and headers." />
+<meta property="og:description" content="Interactive pages that step through TCP, OSPF, BGP and the forwarding chip of a switch: states, packets, tables and headers." />
+<link rel="canonical" href="https://rogeriopalmares.com/protocols/" />
+<meta property="og:url" content="https://rogeriopalmares.com/protocols/" />
+<meta property="og:site_name" content="Rogerio Palmares" />
+<meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://rogeriopalmares.com/assets/img/social-card.png" />
+<meta property="twitter:title" content="Protocols" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"description":"Interactive pages that step through TCP, OSPF, BGP and the forwarding chip of a switch: states, packets, tables and headers.","headline":"Protocols","image":"https://rogeriopalmares.com/assets/img/social-card.png","url":"https://rogeriopalmares.com/protocols/"}</script>
+<!-- End Jekyll SEO tag -->
+
+<link type="application/atom+xml" rel="alternate" href="https://rogeriopalmares.com/feed.xml" title="Rogerio Palmares" />
+<meta name="theme-color" content="#f3f4f5">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=1798120210">
+
+</head>
+<body class="page-plain">
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="mark-link" d="M6 17 12 7l6 10z"/><circle cx="12" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/></svg>
+<span>Rogerio Palmares</span></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/notes/">Notes</a></li>
+      <li><a href="/protocols/" aria-current="page">Protocols</a></li>
+      <li><a href="/talks/">Talks</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+    <main id="content">
+      <header class="page-head">
+  <h1>Protocols</h1>
+  <p class="page-lede">What do you want to learn? Each topic stands on its own. Watch it work one step at a time, and open every packet down to its bytes.</p>
+</header>
+
+<nav aria-label="Topics">
+  <ul class="topics topics-main">
+    <li><a href="/protocols/tcp/"><i>Transport</i><b>TCP</b><span>Connections, lost segments, flow control and congestion.</span></a></li>
+    <li><a href="/protocols/ospf/"><i>Inside one network</i><b>OSPF</b><span>Neighbours, LSAs and link failures, in OSPFv2 and OSPFv3.</span></a></li>
+    <li><a href="/protocols/bgp/"><i>Between networks</i><b>BGP</b><span>Sessions, route reflectors, best path and withdrawals.</span></a></li>
+    <li><a href="/protocols/packet/"><i>Inside the switch</i><b>Life of a packet</b><span>Inside the chip of a QFX5120 or EX4650, lookup by lookup.</span></a></li>
+  </ul>
+</nav>
+
+<section class="block" id="walkthroughs">
+  <div class="block-head"><h2>Go straight to a walkthrough</h2></div>
+  <ul class="topic-walks">
+    <li>
+      <h3>TCP</h3>
+      <div>
+        <ul class="topic-steps">
+          <li><a href="/protocols/tcp/#open-close">Open and close</a></li>
+          <li><a href="/protocols/tcp/#lost-segment">Lost segment</a></li>
+          <li><a href="/protocols/tcp/#flow-control">Flow control</a></li>
+          <li><a href="/protocols/tcp/#congestion">Congestion</a></li>
+        </ul>
+        <p>Also: <a href="/protocols/tcp/#header">The header, by job</a>, <a href="/protocols/tcp/#tuning">Tuning calculator</a></p>
+      </div>
+    </li>
+    <li>
+      <h3>OSPF</h3>
+      <div>
+        <ul class="topic-steps">
+          <li><a href="/protocols/ospf/#adjacency">Becoming neighbours</a></li>
+          <li><a href="/protocols/ospf/#cable-cut">Cable cut</a></li>
+          <li><a href="/protocols/ospf/#silent-failure">Silent failure</a></li>
+        </ul>
+        <p>Also: <a href="/protocols/ospf/#ospfv3">What changes in OSPFv3</a></p>
+      </div>
+    </li>
+    <li>
+      <h3>BGP</h3>
+      <div>
+        <ul class="topic-steps">
+          <li><a href="/protocols/bgp/#session">The session</a></li>
+          <li><a href="/protocols/bgp/#route-reflector">Route reflector</a></li>
+          <li><a href="/protocols/bgp/#best-path">Best path</a></li>
+          <li><a href="/protocols/bgp/#link-failure">Losing a link</a></li>
+        </ul>
+        <p>Also: <a href="/protocols/bgp/#attributes">What travels with a route</a></p>
+      </div>
+    </li>
+    <li>
+      <h3>Life of a packet</h3>
+      <div>
+        <ul class="topic-steps">
+          <li><a href="/protocols/packet/#switching">Switching</a></li>
+          <li><a href="/protocols/packet/#flooding">Flooding</a></li>
+          <li><a href="/protocols/packet/#between-vlans">Between VLANs</a></li>
+          <li><a href="/protocols/packet/#routing">Routing, ECMP</a></li>
+          <li><a href="/protocols/packet/#multicast">Multicast</a></li>
+          <li><a href="/protocols/packet/#vxlan">VXLAN</a></li>
+          <li><a href="/protocols/packet/#congestion">Congestion</a></li>
+          <li><a href="/protocols/packet/#to-the-cpu">To the CPU</a></li>
+        </ul>
+        <p>Also: <a href="/protocols/packet/#memories">CAM or TCAM?</a>, <a href="/protocols/packet/#tables">Every table</a>, <a href="/protocols/packet/#hashing">Hashing tool</a>, <a href="/protocols/packet/#buffers">Buffer calculator</a></p>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<section class="block" id="questions">
+  <div class="block-head"><h2>Start from a question</h2></div>
+  <ul class="list">
+    <li><a class="row" href="/protocols/tcp/#tuning"><span class="row-date">TCP</span><span class="row-title">Why is one transfer slow on a fast link?</span></a></li>
+    <li><a class="row" href="/protocols/tcp/#lost-segment"><span class="row-date">TCP</span><span class="row-title">What happens when a segment is lost?</span></a></li>
+    <li><a class="row" href="/protocols/ospf/#adjacency"><span class="row-date">OSPF</span><span class="row-title">What has to happen before two neighbours reach Full?</span></a></li>
+    <li><a class="row" href="/protocols/ospf/#silent-failure"><span class="row-date">OSPF</span><span class="row-title">Why did it take 40 seconds to notice a failure?</span></a></li>
+    <li><a class="row" href="/protocols/bgp/#route-reflector"><span class="row-date">BGP</span><span class="row-title">Why do I need a route reflector?</span></a></li>
+    <li><a class="row" href="/protocols/bgp/#best-path"><span class="row-date">BGP</span><span class="row-title">Why did this path win?</span></a></li>
+    <li><a class="row" href="/protocols/packet/#memories"><span class="row-date">Switch</span><span class="row-title">When does a switch use CAM, and when TCAM?</span></a></li>
+    <li><a class="row" href="/protocols/packet/#flooding"><span class="row-date">Switch</span><span class="row-title">Why is unicast traffic flooding my VLAN?</span></a></li>
+    <li><a class="row" href="/protocols/packet/#hashing"><span class="row-date">Switch</span><span class="row-title">Why is one uplink full and the other idle?</span></a></li>
+    <li><a class="row" href="/protocols/packet/#congestion"><span class="row-date">Switch</span><span class="row-title">Why are there drops on a port that looks quiet?</span></a></li>
+    <li><a class="row" href="/protocols/packet/#to-the-cpu"><span class="row-date">Switch</span><span class="row-title">Why does a middle hop in a traceroute show loss?</span></a></li>
+  </ul>
+</section>
+
+    </main>
+
+    <footer class="colophon">
+  <p>&copy; <span id="year">2026</span> Rogerio Palmares. Views are my own, not my employer's.</p>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a></li>
+    <li><a href="/feed.xml">RSS</a></li>
+  </ul>
+</footer>
+
+  </div>
+
+  <script src="/assets/js/site.js?v=1798120210" defer></script>
+</body>
+</html>
