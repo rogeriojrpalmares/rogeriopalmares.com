@@ -1,0 +1,194 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reading and writing files (Python deep dive) | Rogerio Palmares</title><meta name="description" content="open and with, modes, reading a file line by line, writing and appending, text encodings, binary files and Path."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/files/"><meta property="og:title" content="Reading and writing files (Python deep dive)"><meta property="og:description" content="open and with, modes, reading a file line by line, writing and appending, text encodings, binary files and Path."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/files/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Reading and writing files (Python deep dive)","headline":"Reading and writing files (Python deep dive)","description":"open and with, modes, reading a file line by line, writing and appending, text encodings, binary files and Path.","url":"https://rogeriopalmares.com/protocols/python/files/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 10 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files" aria-current="page"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Reading and writing files</h1><p class="lede">After this chapter you can read logs and saved configurations of any size, and write files without losing what was in them.</p><p class="needs">Builds on <a href="/protocols/python/errors/">9. Errors and exceptions</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#open-a-file-with-with">Open a file with with</a></li><li><a href="#read-line-by-line">Read line by line</a></li><li><a href="#write-a-file">Write a file</a></li><li><a href="#read-one-file-and-write-another">Read one file and write another</a></li><li><a href="#files-that-arent-text">Files that aren’t text</a></li><li><a href="#the-short-way-path">The short way: Path</a></li><li><a href="#when-the-file-isnt-found">When the file isn’t found</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>Most data for a network script passes through a file at some point: saved output, a backup of a configuration, a log, a report. This chapter uses a short log from a router:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text" data-title="r1.log" data-file="r1.log" data-example="file"><code><span class="line"><span>09:14:02 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down</span></span>
+<span class="line"><span>09:14:03 %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/1, changed state to down</span></span>
+<span class="line"><span>09:14:41 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up</span></span>
+<span class="line"><span>09:20:15 %SYS-5-CONFIG_I: Configured from console by ana on vty0 (10.0.0.50)</span></span></code></pre>
+<h2 id="open-a-file-with-with">Open a file with with</h2>
+<p><code>open</code> gives you a <strong>file object</strong>, which reads from the file or writes to it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;r1.log&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    text </span><span style="color:#A0111F">=</span><span style="color:#702C00"> file</span><span style="color:#010409">.read()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(text.splitlines()))    </span><span style="color:#59636E"># 4</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#702C00">file</span><span style="color:#010409">.closed)               </span><span style="color:#59636E"># True</span></span></code></pre>
+<p><code>with</code> closes the file at the end of the indented lines, also if an exception ends them early. You could call <code>file.close()</code> yourself, but then an error between the two leaves the file open, and what you wrote may not have reached the disk. After the block, <code>text</code> is still there, but the file can’t be read any more.</p>
+<p><code>encoding=&quot;utf-8&quot;</code> says how the bytes in the file stand for characters. Write it every time. Up to Python 3.14, the default depends on the system and is often not UTF-8 on Windows, so the same script can fail there with a <code>UnicodeDecodeError</code> or show wrong characters. From Python 3.15 on, UTF-8 is the default everywhere.</p>
+<h2 id="read-line-by-line">Read line by line</h2>
+<p><code>read</code> loads the whole file into memory. For a log of several gigabytes, that is a problem. A loop over the file object reads one line at a time, whatever the size of the file:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;r1.log&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#032563"> &quot;%LINK-3-UPDOWN&quot;</span><span style="color:#A0111F"> in</span><span style="color:#010409"> line:</span></span>
+<span class="line"><span style="color:#512598">            print</span><span style="color:#010409">(line.strip())</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>09:14:02 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down</span></span>
+<span class="line"><span>09:14:41 %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up</span></span></code></pre>
+<p>Every line still has its line break at the end. <code>strip()</code> removes it. Without that, <code>print</code> would add a second one and leave an empty line after each.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>You get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>for line in file</code></td>
+<td>one line per round, best for most work</td>
+</tr>
+<tr>
+<td><code>file.read()</code></td>
+<td>the whole file as one string</td>
+</tr>
+<tr>
+<td><code>file.readline()</code></td>
+<td>the next line, and an empty string at the end of the file</td>
+</tr>
+<tr>
+<td><code>file.readlines()</code></td>
+<td>a list of all lines</td>
+</tr>
+<tr>
+<td><code>file.read(100)</code></td>
+<td>the next 100 characters</td>
+</tr>
+</tbody>
+</table></div>
+<p>A file object remembers its position. After it has reached the end, a second <code>read</code> gives an empty string, which surprises people who loop over a file twice. <code>file.seek(0)</code> goes back to the start:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;r1.log&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    first </span><span style="color:#A0111F">=</span><span style="color:#702C00"> file</span><span style="color:#010409">.readline()</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(first[:</span><span style="color:#023B95">8</span><span style="color:#010409">])          </span><span style="color:#59636E"># 09:14:02</span></span>
+<span class="line"><span style="color:#702C00">    file</span><span style="color:#010409">.read()</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#512598">repr</span><span style="color:#010409">(</span><span style="color:#702C00">file</span><span style="color:#010409">.read()))  </span><span style="color:#59636E"># &#39;&#39;</span></span>
+<span class="line"><span style="color:#702C00">    file</span><span style="color:#010409">.seek(</span><span style="color:#023B95">0</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#702C00">file</span><span style="color:#010409">.read(</span><span style="color:#023B95">8</span><span style="color:#010409">))       </span><span style="color:#59636E"># 09:14:02</span></span></code></pre>
+<h2 id="write-a-file">Write a file</h2>
+<p>The second value for <code>open</code> is the <strong>mode</strong>. It says what you want to do:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Does</th>
+<th>If the file exists</th>
+<th>If it doesn’t</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;r&quot;</code></td>
+<td>read, the default</td>
+<td>reads it</td>
+<td><code>FileNotFoundError</code></td>
+</tr>
+<tr>
+<td><code>&quot;w&quot;</code></td>
+<td>write</td>
+<td><strong>empties it first</strong></td>
+<td>creates it</td>
+</tr>
+<tr>
+<td><code>&quot;a&quot;</code></td>
+<td>append</td>
+<td>adds at the end</td>
+<td>creates it</td>
+</tr>
+<tr>
+<td><code>&quot;x&quot;</code></td>
+<td>create</td>
+<td><code>FileExistsError</code></td>
+<td>creates it</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>&quot;w&quot;</code> empties the file as soon as it is opened, before you have written anything. If the script stops right after that, the old content is gone as well.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;report.txt&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;w&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#702C00">    file</span><span style="color:#010409">.write(</span><span style="color:#032563">&quot;r1 GigabitEthernet0/1 down</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#702C00">    file</span><span style="color:#010409">.write(</span><span style="color:#032563">&quot;r2 ok</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;report.txt&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;a&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#702C00">    file</span><span style="color:#010409">.write(</span><span style="color:#032563">&quot;r3 ok</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;report.txt&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#702C00">file</span><span style="color:#010409">.read())</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>r1 GigabitEthernet0/1 down</span></span>
+<span class="line"><span>r2 ok</span></span>
+<span class="line"><span>r3 ok</span></span></code></pre>
+<p>Unlike <code>print</code>, <code>write</code> adds no line break, so you put <code>\n</code> where a line ends. It also accepts only strings. Convert a number with <code>str</code> or an f-string.</p>
+<p>For a backup that must never replace an older one, <code>&quot;x&quot;</code> is the safe choice:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> save_backup</span><span style="color:#010409">(name, config):</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        with</span><span style="color:#512598"> open</span><span style="color:#010409">(name, </span><span style="color:#032563">&quot;x&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#702C00">            file</span><span style="color:#010409">.write(config)</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#023B95"> FileExistsError</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563"> exists already, not saved&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563"> saved&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">save_backup(</span><span style="color:#032563">&quot;r1-2027-01-14.cfg&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;hostname r1</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">save_backup(</span><span style="color:#032563">&quot;r1-2027-01-14.cfg&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;hostname r1</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>r1-2027-01-14.cfg saved</span></span>
+<span class="line"><span>r1-2027-01-14.cfg exists already, not saved</span></span></code></pre>
+<h2 id="read-one-file-and-write-another">Read one file and write another</h2>
+<p>Two files can be open at the same time. This copies the log, but leaves out the messages about the line protocol:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#010409"> (</span></span>
+<span class="line"><span style="color:#512598">    open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;r1.log&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#010409"> source,</span></span>
+<span class="line"><span style="color:#512598">    open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;r1-short.log&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;w&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#010409"> target,</span></span>
+<span class="line"><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> source:</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#032563"> &quot;%LINEPROTO&quot;</span><span style="color:#A0111F"> not</span><span style="color:#A0111F"> in</span><span style="color:#010409"> line:</span></span>
+<span class="line"><span style="color:#010409">            target.write(line)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;r1-short.log&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(</span><span style="color:#702C00">file</span><span style="color:#010409">.readlines()))    </span><span style="color:#59636E"># 3</span></span></code></pre>
+<p>Always write to a second file and not to the one you are reading, because <code>&quot;w&quot;</code> would empty it before you have read a line.</p>
+<h2 id="files-that-arent-text">Files that aren’t text</h2>
+<p>An image, a packet capture or a software image for a switch isn’t text, and reading it as text fails or damages it. Add a <code>b</code> to the mode for <strong>binary</strong>. You then get <a href="/protocols/python/data-structures/#bytes-what-is-on-the-wire">bytes</a>, and there is no encoding.</p>
+<p>The first four bytes of a capture file say which format it has:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;capture.pcap&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;wb&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#702C00">    file</span><span style="color:#010409">.write(</span><span style="color:#023B95">bytes</span><span style="color:#010409">.fromhex(</span><span style="color:#032563">&quot;d4c3b2a1 02000400&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;capture.pcap&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;rb&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    start </span><span style="color:#A0111F">=</span><span style="color:#702C00"> file</span><span style="color:#010409">.read(</span><span style="color:#023B95">4</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(start.hex())                        </span><span style="color:#59636E"># d4c3b2a1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(start.hex() </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;d4c3b2a1&quot;</span><span style="color:#010409">)          </span><span style="color:#59636E"># True</span></span></code></pre>
+<p><code>d4c3b2a1</code> is how a classic pcap file with timestamps in microseconds begins, when it was written on a computer that stores the lowest byte first, as most do. The newer pcapng format begins with <code>0a0d0d0a</code>.</p>
+<p>A large file is copied in pieces, so that it never has to fit into memory. <code>read</code> returns empty bytes at the end, and those count as false:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;capture.pcap&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;rb&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#010409"> source, </span><span style="color:#512598">open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;copy.pcap&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;wb&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#010409"> target:</span></span>
+<span class="line"><span style="color:#A0111F">    while</span><span style="color:#010409"> piece </span><span style="color:#A0111F">:=</span><span style="color:#010409"> source.read(</span><span style="color:#023B95">65536</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">        target.write(piece)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;copy.pcap&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;rb&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(</span><span style="color:#702C00">file</span><span style="color:#010409">.read()))    </span><span style="color:#59636E"># 8</span></span></code></pre>
+<p><code>:=</code> assigns and gives the value back in one step, so the loop reads a piece and tests it at the same time. To copy a file without looking inside, <code>shutil.copy</code> from the standard library does it in one line.</p>
+<h2 id="the-short-way-path">The short way: Path</h2>
+<p>If a file is small and you want all of it, <code>Path</code> from the module <code>pathlib</code> opens, reads and closes it in one call:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> pathlib </span><span style="color:#A0111F">import</span><span style="color:#010409"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">text </span><span style="color:#A0111F">=</span><span style="color:#010409"> Path(</span><span style="color:#032563">&quot;r1.log&quot;</span><span style="color:#010409">).read_text(</span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(text.count(</span><span style="color:#032563">&quot;%LINK-3-UPDOWN&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># 2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">Path(</span><span style="color:#032563">&quot;ntp.cfg&quot;</span><span style="color:#010409">).write_text(</span><span style="color:#032563">&quot;ntp server 10.0.0.10</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Path(</span><span style="color:#032563">&quot;ntp.cfg&quot;</span><span style="color:#010409">).exists())        </span><span style="color:#59636E"># True</span></span></code></pre>
+<p><code>write_text</code> replaces the content of an existing file, as mode <code>&quot;w&quot;</code> does.</p>
+<h2 id="when-the-file-isnt-found">When the file isn’t found</h2>
+<p>A name without a folder, such as <code>&quot;r1.log&quot;</code>, is looked up in the folder where you started Python. That isn’t always the folder of the script:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#512598">open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;r9.log&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#59636E"># FileNotFoundError: [Errno 2] No such file or directory: &#39;r9.log&#39;</span></span></code></pre>
+<p>If you are sure that the file exists, print <code>os.getcwd()</code> to see which folder Python looks in. The <a href="/protocols/python/os-module/">next chapter</a> explains paths and folders.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Count the messages in <code>r1.log</code> for each kind, such as <code>%LINK-3-UPDOWN</code>, with a dictionary.</li>
+<li>Write the lines about GigabitEthernet0/1 to a new file, each with its line number in front. <code>enumerate</code> works on a file object too.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files">reading and writing files</a>.</li>
+<li>The Python documentation on <a href="https://docs.python.org/3/builtins/functions.html#open">open</a>, <a href="https://docs.python.org/3/library/pathlib.html">pathlib</a>, <a href="https://docs.python.org/3/library/shutil.html">shutil</a> and the <a href="https://docs.python.org/3/whatsnew/3.15.html">new default encoding in Python 3.15</a>.</li>
+<li>The IETF drafts for the file formats <a href="https://datatracker.ietf.org/doc/draft-ietf-opsawg-pcap/">pcap</a> and <a href="https://datatracker.ietf.org/doc/draft-ietf-opsawg-pcapng/">pcapng</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/os-module/">Next chapter<strong>The os module, paths and renaming files</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/errors/">9. Errors and exceptions</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Multicast deep dive | Rogerio Palmares</title><meta name="description" content="Multicast explained with captures: group addresses, IGMPv2 and IGMPv3, IGMP snooping and the querier, RPF, PIM sparse mode, SSM, the rendezvous point, SPT switchover, BSR, anycast RP with MSDP, and troubleshooting."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/multicast/"><meta property="og:title" content="Multicast deep dive"><meta property="og:description" content="Multicast explained with captures: group addresses, IGMPv2 and IGMPv3, IGMP snooping and the querier, RPF, PIM sparse mode, SSM, the rendezvous point, SPT switchover, BSR, anycast RP with MSDP, and troubleshooting."><meta property="og:url" content="https://rogeriopalmares.com/protocols/multicast/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Multicast deep dive","headline":"Multicast deep dive","description":"Multicast explained with captures: group addresses, IGMPv2 and IGMPv3, IGMP snooping and the querier, RPF, PIM sparse mode, SSM, the rendezvous point, SPT switchover, BSR, anycast RP with MSDP, and troubleshooting.","url":"https://rogeriopalmares.com/protocols/multicast/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking" aria-current="true">Networking</a><a href="/#security">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="wrap page-head"><p class="meta kind">Deep dive, 9 chapters</p><h1 class="giant">Multicast</h1><p class="lede">Multicast sends one stream to many receivers and lets the network make the copies. These nine chapters start with the whole idea, then follow one stream through a network: from the computer that asks for it, through the switch and the routers, back to the source.</p></div><section class="wrap subject" aria-labelledby="chapters"><h2 id="chapters">Chapters</h2><ol class="chapters" role="list"><li><span aria-hidden="true">1</span><div><a href="/protocols/multicast/overview/">How multicast works</a><p>Group addresses, sources and receivers, IGMP, IGMP snooping, PIM, distribution trees, reverse path forwarding, and any-source against source-specific multicast.</p></div></li><li><span aria-hidden="true">2</span><div><a href="/protocols/multicast/addresses/">Multicast addresses, on IP and on Ethernet</a><p>224.0.0.0/4, link-local groups, 232.0.0.0/8 for SSM, 239.0.0.0/8, TTL, the mapping of 23 bits to a MAC address, and groups that share one MAC address.</p></div></li><li><span aria-hidden="true">3</span><div><a href="/protocols/multicast/igmp/">IGMP: how a computer asks for a group</a><p>IGMPv2 and IGMPv3 membership reports, general and group-specific queries, querier election, timers, report suppression, leave latency and source filtering.</p></div></li><li><span aria-hidden="true">4</span><div><a href="/protocols/multicast/snooping/">IGMP snooping: how a switch knows which ports want a group</a><p>Flooding without snooping, the snooping table, router ports, link-local groups, the IGMP snooping querier, and streams that stop after a few minutes.</p></div></li><li><span aria-hidden="true">5</span><div><a href="/protocols/multicast/trees/">Reverse path forwarding, and the multicast routing table</a><p>The RPF check, incoming and outgoing interfaces, (S,G) and (*,G) entries, reading show ip mroute, and RPF failures.</p></div></li><li><span aria-hidden="true">6</span><div><a href="/protocols/multicast/pim/">PIM and the source tree</a><p>PIM Hello and neighbours, Join/Prune messages, (S,G) state, source-specific multicast, the designated router, and Assert on a shared LAN.</p></div></li><li><span aria-hidden="true">7</span><div><a href="/protocols/multicast/rp/">The rendezvous point</a><p>Any-source multicast with PIM sparse mode: (*,G) Joins, the shared tree, Register and Register-Stop, and the switchover to the shortest path tree.</p></div></li><li><span aria-hidden="true">8</span><div><a href="/protocols/multicast/rp-redundancy/">Finding the RP, and surviving its failure</a><p>Static RP, BSR and Auto-RP, group-to-RP mapping, anycast RP with MSDP or PIM, RP placement, and what stops when the RP fails.</p></div></li><li><span aria-hidden="true">9</span><div><a href="/protocols/multicast/troubleshooting/">Failures, and a stream that doesn’t arrive</a><p>Convergence after link, silent and DR failures, a hop-by-hop troubleshooting method, and show commands on FRRouting, Cisco IOS and Junos.</p></div></li></ol></section><div class="wrap"><div class="prose chapter-prose"><h2 id="before-you-start">Before you start</h2>
+<p>You should know IP addresses, VLANs and what a routing table is. You don’t need to know multicast, because each chapter explains its own terms. OSPF appears as the protocol that supplies the routes, but you only need to know that a router has a best path to every subnet.</p>
+<p>If multicast is new to you, read the chapters in order. If a stream doesn’t arrive, chapter 9 has a method and a list of symptoms. If it stops after a few minutes, go straight to chapter 4.</p>
+<h2 id="the-network">The network</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Device</th>
+<th>What it does here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S, 10.0.1.10</td>
+<td>the source of the stream</td>
+</tr>
+<tr>
+<td>R1</td>
+<td>the router beside the source</td>
+</tr>
+<tr>
+<td>R2, 192.0.2.2</td>
+<td>the rendezvous point, from chapter 7 on</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>on the best path between R4 and the source</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>the router of the receivers</td>
+</tr>
+<tr>
+<td>Switch</td>
+<td>connects R4 with h1, h2 and h3, and runs IGMP snooping</td>
+</tr>
+<tr>
+<td>h1, h2, h3</td>
+<td>the receivers, in 10.0.4.0/24</td>
+</tr>
+</tbody>
+</table></div>
+<p>There are two groups: 239.1.1.1 for receivers that don’t know the source, and 232.1.1.1 for source-specific multicast.</p>
+<h2 id="what-isnt-covered">What isn’t covered</h2>
+<p>These chapters are about IPv4 multicast inside one organisation, with PIM sparse mode. IPv6 is mentioned where it differs. Dense mode, bidirectional PIM, multicast between providers, multicast in MPLS VPNs and in EVPN fabrics are left out.</p>
+<h2 id="where-the-packets-come-from">Where the packets come from</h2>
+<p>The routers are FRRouting 8.4 on Linux, in a virtual machine, joined by virtual cables. The switch is the Linux bridge, except in the test without a querier, which uses Open vSwitch. The numbers in the text are taken from captures on those cables.</p>
+<p>Timers of 30, 60 or 125 seconds are the same as on other routers. Milliseconds aren’t, because these routers forward in software. BSR and Anycast-RP using PIM weren’t tested, and the text says so where they appear.</p>
+<p><a href="/assets/captures/multicast.zip">Download the captures</a> (ZIP) and open them in Wireshark beside the text.</p></div></div><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/multicast/overview/">Start with chapter 1<strong>How multicast works</strong></a><p class="next-before">You can read this page without reading another one first.</p></div></nav></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

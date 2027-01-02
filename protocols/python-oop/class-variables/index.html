@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Class variables (Python OOP deep dive) | Rogerio Palmares</title><meta name="description" content="Class variables and instance variables, the order in which Python looks up a name, self or the class name, counting objects, lists in the class body."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python-oop/class-variables/"><meta property="og:title" content="Class variables (Python OOP deep dive)"><meta property="og:description" content="Class variables and instance variables, the order in which Python looks up a name, self or the class name, counting objects, lists in the class body."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python-oop/class-variables/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Class variables (Python OOP deep dive)","headline":"Class variables (Python OOP deep dive)","description":"Class variables and instance variables, the order in which Python looks up a name, self or the class name, counting objects, lists in the class body.","url":"https://rogeriopalmares.com/protocols/python-oop/class-variables/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python OOP"><p><a href="/protocols/python-oop/">Python OOP</a> deep dive, chapter 2 of 8</p><ol role="list"><li><a href="/protocols/python-oop/classes-and-objects/" aria-label="Chapter 1: Classes and objects" title="Classes and objects"><span></span></a></li><li><a href="/protocols/python-oop/class-variables/" aria-label="Chapter 2: Class variables" title="Class variables" aria-current="page"><span></span></a></li><li><a href="/protocols/python-oop/class-and-static-methods/" aria-label="Chapter 3: Class methods and static methods" title="Class methods and static methods"><span></span></a></li><li><a href="/protocols/python-oop/inheritance/" aria-label="Chapter 4: Inheritance" title="Inheritance"><span></span></a></li><li><a href="/protocols/python-oop/composition/" aria-label="Chapter 5: Composition and duck typing" title="Composition and duck typing"><span></span></a></li><li><a href="/protocols/python-oop/special-methods/" aria-label="Chapter 6: Special methods" title="Special methods"><span></span></a></li><li><a href="/protocols/python-oop/properties/" aria-label="Chapter 7: Properties" title="Properties"><span></span></a></li><li><a href="/protocols/python-oop/when-to-use-classes/" aria-label="Chapter 8: When to use a class" title="When to use a class"><span></span></a></li></ol></nav><h1 class="big">Class variables</h1><p class="lede">After this chapter you can decide whether a value belongs to one object or to the whole class, and predict what changes when you assign to it.</p><p class="needs">Builds on <a href="/protocols/python-oop/classes-and-objects/">1. Classes and objects</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#define-a-class-variable">Define a class variable</a></li><li><a href="#how-python-finds-a-name">How Python finds a name</a></li><li><a href="#change-it-for-all-switches-or-for-one">Change it for all switches, or for one</a></li><li><a href="#self-or-the-class-name">self or the class name</a></li><li><a href="#never-put-a-list-in-the-class-body">Never put a list in the class body</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A <strong>class variable</strong> is a value that belongs to the class and is shared by all of its objects. An instance variable belongs to one object. The hostname is different on every switch, so it is an instance variable. The management VLAN is usually the same on all of them, so it can be a class variable.</p>
+<h2 id="define-a-class-variable">Define a class variable</h2>
+<p>Write the name in the class block, outside any method. By convention it comes first:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    management_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 99</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> management_config</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> (</span></span>
+<span class="line"><span style="color:#A0111F">            f</span><span style="color:#032563">&quot;interface Vlan</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.management_vlan</span><span style="color:#A0111F">}\n</span><span style="color:#032563">&quot;</span></span>
+<span class="line"><span style="color:#A0111F">            f</span><span style="color:#032563">&quot; ip address </span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.address</span><span style="color:#A0111F">}</span><span style="color:#032563"> 255.255.255.0&quot;</span></span>
+<span class="line"><span style="color:#010409">        )</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.12&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.management_config())</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>interface Vlan99</span></span>
+<span class="line"><span> ip address 10.255.0.11 255.255.255.0</span></span></code></pre>
+<p>You could write 99 inside <code>management_config</code> instead. Then the number is hidden in the middle of a method, and it’s there once more in every other method that needs it. As a class variable it has a name and stands in one place.</p>
+<p>You can read it from the class or from any object:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Switch.management_vlan)    </span><span style="color:#59636E"># 99</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.management_vlan)       </span><span style="color:#59636E"># 99</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.management_vlan)       </span><span style="color:#59636E"># 99</span></span></code></pre>
+<h2 id="how-python-finds-a-name">How Python finds a name</h2>
+<p>We never gave sw1 a management VLAN, so where does <code>sw1.management_vlan</code> come from? Every object keeps its own attributes in a dictionary, and <code>vars</code> shows it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">vars</span><span style="color:#010409">(sw1))</span></span>
+<span class="line"><span style="color:#59636E"># {&#39;hostname&#39;: &#39;sw1&#39;, &#39;address&#39;: &#39;10.255.0.11&#39;}</span></span></code></pre>
+<p>The management VLAN isn’t in there. When you read an attribute of an object, Python looks in two places, in this order:</p>
+<ol>
+<li>in the object itself;</li>
+<li>in its class.</li>
+</ol>
+<p>It finds <code>hostname</code> in the first place. It doesn’t find <code>management_vlan</code> there, so it takes the value from the class.<sup><a href="#user-content-fn-property" id="user-content-fnref-property" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup> Each of these places, with the names that it holds, is called a <strong>namespace</strong>.</p>
+<h2 id="change-it-for-all-switches-or-for-one">Change it for all switches, or for one</h2>
+<p>What happens when you assign a new value depends on what stands before the dot. If it is the class, the value changes for every object that reads it from there:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">Switch.management_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 100</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.management_vlan, sw2.management_vlan)    </span><span style="color:#59636E"># 100 100</span></span></code></pre>
+<p>If it is an object, Python creates an attribute in that object and leaves the class alone. That is useful for a switch that is different from the rest:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">sw2.management_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 199</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.management_vlan, sw2.management_vlan)    </span><span style="color:#59636E"># 100 199</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Switch.management_vlan)                      </span><span style="color:#59636E"># 100</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">vars</span><span style="color:#010409">(sw2))</span></span>
+<span class="line"><span style="color:#59636E"># {&#39;hostname&#39;: &#39;sw2&#39;, &#39;address&#39;: &#39;10.255.0.12&#39;, &#39;management_vlan&#39;: 199}</span></span></code></pre>
+<p>sw2 now has its own <code>management_vlan</code>. Python finds it in the first place that it looks, so it never gets as far as the class. We say that the object <strong>overrides</strong> the value of the class.</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 300" role="img" aria-labelledby="ol-title ol-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="ol-title">Where sw1 and sw2 get the management VLAN</title>
+<desc id="ol-desc">The object sw1 has a hostname and an address and no management VLAN, so Python goes on to the class Switch and uses its value, 100. The object sw2 has its own management VLAN, 199, and Python uses that without looking in the class.</desc>
+<defs>
+<marker id="ol-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<circle class="d-badge" cx="27" cy="20" r="11"/>
+<text class="d-num" x="27" y="24" text-anchor="middle">1</text>
+<text class="d-t" x="46" y="24">the object</text>
+<circle class="d-badge" cx="441" cy="20" r="11"/>
+<text class="d-num" x="441" y="24" text-anchor="middle">2</text>
+<text class="d-t" x="460" y="24">its class</text>
+<rect class="d-node" x="16" y="42" width="274" height="84" rx="8"/>
+<text class="d-t d-mono" x="32" y="68">sw1</text>
+<text class="d-s d-mono" x="32" y="94">hostname, address</text>
+<text class="d-s d-mono" x="32" y="114">no management_vlan</text>
+<rect class="d-node" x="16" y="150" width="274" height="104" rx="8"/>
+<text class="d-t d-mono" x="32" y="176">sw2</text>
+<text class="d-s d-mono" x="32" y="200">hostname, address</text>
+<rect class="d-node-hi" x="32" y="210" width="242" height="34" rx="4"/>
+<text class="d-s d-mono" x="153.0" y="232" text-anchor="middle">management_vlan = 199</text>
+<rect class="d-node" x="430" y="42" width="274" height="104" rx="8"/>
+<text class="d-t d-mono" x="446" y="68">Switch</text>
+<rect class="d-node-hi" x="446" y="86" width="242" height="34" rx="4"/>
+<text class="d-s d-mono" x="567.0" y="108" text-anchor="middle">management_vlan = 100</text>
+<line class="d-msg" x1="292" y1="104" x2="426" y2="104" marker-end="url(#ol-a)"/>
+<text class="d-s" x="300" y="94">not found here</text>
+<text class="d-s" x="304" y="232">found, so the search stops</text>
+<rect class="d-node-hi" x="16" y="274" width="22" height="18" rx="3"/>
+<text class="d-s" x="48" y="288">the value that Python uses</text>
+</svg>
+</div><figcaption><p><strong>Where each switch gets its management VLAN.</strong> sw1 has none of its own, so Python takes the 100 from the class. sw2 has its own 199, and the search ends there.</p></figcaption></figure>
+<p>From now on, a change in the class reaches sw1 and no longer reaches sw2:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">Switch.management_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 110</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.management_vlan, sw2.management_vlan)    </span><span style="color:#59636E"># 110 199</span></span></code></pre>
+<p>If you delete the attribute of the object, sw2 follows the class again:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">del</span><span style="color:#010409"> sw2.management_vlan</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.management_vlan)    </span><span style="color:#59636E"># 110</span></span></code></pre>
+<p>This is also the first thing to check when a change to a class variable seems to have no effect on one object. Print <code>vars(sw2)</code>, and if the name is in it, the object has its own value.</p>
+<h2 id="self-or-the-class-name">self or the class name</h2>
+<p>Inside a method you can write <code>self.management_vlan</code> or <code>Switch.management_vlan</code>. The two differ as soon as one object overrides the value:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    management_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 99</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> with_self</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;interface Vlan</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.management_vlan</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> with_class</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;interface Vlan</span><span style="color:#A0111F">{</span><span style="color:#010409">Switch.management_vlan</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch()</span></span>
+<span class="line"><span style="color:#010409">sw2.management_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 199</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.with_self())     </span><span style="color:#59636E"># interface Vlan199</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.with_class())    </span><span style="color:#59636E"># interface Vlan99</span></span></code></pre>
+<p><code>with_class</code> would send sw2 a configuration for the wrong VLAN, because it goes directly to the class and never looks at the object. So use <code>self</code> for a value that one object or a <a href="/protocols/python-oop/inheritance/">subclass</a> may set differently. For most class variables, that is what you want.</p>
+<h3 id="count-the-objects">Count the objects</h3>
+<p>Some values must never differ between objects. The number of switches that a script has created is one. There is only one such number, so the method names the class:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    count </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#010409">        Switch.count </span><span style="color:#A0111F">+=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Switch.count)    </span><span style="color:#59636E"># 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Switch.count)    </span><span style="color:#59636E"># 2</span></span></code></pre>
+<p><code>__init__</code> runs once for each new object, so the number goes up by one each time.</p>
+<p>With <code>self.count += 1</code> the result would be wrong:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> WrongCount</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    count </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.count </span><span style="color:#A0111F">+=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">first </span><span style="color:#A0111F">=</span><span style="color:#010409"> WrongCount()</span></span>
+<span class="line"><span style="color:#010409">second </span><span style="color:#A0111F">=</span><span style="color:#010409"> WrongCount()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(first.count, second.count)    </span><span style="color:#59636E"># 1 1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(WrongCount.count)             </span><span style="color:#59636E"># 0</span></span></code></pre>
+<p><code>self.count += 1</code> reads the 0 from the class, adds 1, and then assigns the result to the object. Each object gets its own <code>count</code> of 1, and the one in the class stays at 0.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>The value</th>
+<th>Write in the method</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is a default that one object or subclass may change</td>
+<td><code>self.management_vlan</code></td>
+<td>management VLAN, SSH port, timeout</td>
+</tr>
+<tr>
+<td>Must be one number for the whole class</td>
+<td><code>Switch.count</code></td>
+<td>how many objects there are</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="never-put-a-list-in-the-class-body">Never put a list in the class body</h2>
+<p>A list in the class block exists once, and all objects share it. In this class for trunk ports, that is a mistake:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Trunk</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    allowed </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> allow</span><span style="color:#010409">(self, vlan):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.allowed.append(vlan)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">to_core </span><span style="color:#A0111F">=</span><span style="color:#010409"> Trunk()</span></span>
+<span class="line"><span style="color:#010409">to_lab </span><span style="color:#A0111F">=</span><span style="color:#010409"> Trunk()</span></span>
+<span class="line"><span style="color:#010409">to_lab.allow(</span><span style="color:#023B95">666</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(to_core.allowed)    </span><span style="color:#59636E"># [666]</span></span></code></pre>
+<p>The script now believes that the lab VLAN is allowed on the trunk to the core. Compare this with <code>self.count += 1</code>, which gave each object a value of its own. <code>append</code> assigns nothing. It changes the list that it finds, and it finds the one in the class.</p>
+<p>Create the list in <code>__init__</code>, so that every object gets a new one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Trunk</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.allowed </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> allow</span><span style="color:#010409">(self, vlan):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.allowed.append(vlan)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">to_core </span><span style="color:#A0111F">=</span><span style="color:#010409"> Trunk()</span></span>
+<span class="line"><span style="color:#010409">to_lab </span><span style="color:#A0111F">=</span><span style="color:#010409"> Trunk()</span></span>
+<span class="line"><span style="color:#010409">to_lab.allow(</span><span style="color:#023B95">666</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(to_core.allowed)    </span><span style="color:#59636E"># []</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(to_lab.allowed)     </span><span style="color:#59636E"># [666]</span></span></code></pre>
+<p>The same goes for a dictionary, a set, and any other value that can be changed in place.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>In the first example, give sw2 the management VLAN 199 and print the configuration of both switches. Only the one of sw2 should change.</li>
+<li>Add a class variable <code>mask = &quot;255.255.255.0&quot;</code> to the first example and use it in <code>management_config</code>. Then give one switch a different mask.</li>
+<li>Add a method <code>remove</code> to the class with <code>count</code>, so that <code>Switch.count</code> goes down by one when you call <code>sw1.remove()</code>.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/classes.html#class-and-instance-variables">class and instance variables</a>, including the shared list.</li>
+<li>The language reference on <a href="https://docs.python.org/3/reference/datamodel.html#class-instances">class instances</a>, for the order of the lookup and for what an assignment changes.</li>
+</ul>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-property">
+<p>If the name isn’t in the class either, Python goes on to the classes that it inherits from, see the chapter on <a href="/protocols/python-oop/inheritance/">inheritance</a>. A <a href="/protocols/python-oop/properties/">property</a> is the exception to the order: Python uses the one in the class even if the object has an attribute with the same name. <a href="#user-content-fnref-property" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python-oop/class-and-static-methods/">Next chapter<strong>Class methods and static methods</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python-oop/classes-and-objects/">1. Classes and objects</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

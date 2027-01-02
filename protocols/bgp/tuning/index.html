@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tuning BGP (BGP deep dive) | Rogerio Palmares</title><meta name="description" content="Next-hop tracking, ADD-PATH and best external, BFD and timers, update groups, table size and memory, TCP segment size, MRAI, and a starting configuration with measurements."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/bgp/tuning/"><meta property="og:title" content="Tuning BGP (BGP deep dive)"><meta property="og:description" content="Next-hop tracking, ADD-PATH and best external, BFD and timers, update groups, table size and memory, TCP segment size, MRAI, and a starting configuration with measurements."><meta property="og:url" content="https://rogeriopalmares.com/protocols/bgp/tuning/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Tuning BGP (BGP deep dive)","headline":"Tuning BGP (BGP deep dive)","description":"Next-hop tracking, ADD-PATH and best external, BFD and timers, update groups, table size and memory, TCP segment size, MRAI, and a starting configuration with measurements.","url":"https://rogeriopalmares.com/protocols/bgp/tuning/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking" aria-current="true">Networking</a><a href="/#security">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in BGP"><p><a href="/protocols/bgp/">BGP</a> deep dive, chapter 14 of 15</p><ol role="list"><li><a href="/protocols/bgp/overview/" aria-label="Chapter 1: How BGP works" title="How BGP works"><span></span></a></li><li><a href="/protocols/bgp/session/" aria-label="Chapter 2: Peers and sessions" title="Peers and sessions"><span></span></a></li><li><a href="/protocols/bgp/updates/" aria-label="Chapter 3: Announcing and withdrawing routes" title="Announcing and withdrawing routes"><span></span></a></li><li><a href="/protocols/bgp/attributes/" aria-label="Chapter 4: Path attributes" title="Path attributes"><span></span></a></li><li><a href="/protocols/bgp/ibgp/" aria-label="Chapter 5: BGP inside your AS" title="BGP inside your AS"><span></span></a></li><li><a href="/protocols/bgp/best-path/" aria-label="Chapter 6: Best path selection" title="Best path selection"><span></span></a></li><li><a href="/protocols/bgp/policy/" aria-label="Chapter 7: Routing policy" title="Routing policy"><span></span></a></li><li><a href="/protocols/bgp/traffic/" aria-label="Chapter 8: Traffic engineering with two providers" title="Traffic engineering with two providers"><span></span></a></li><li><a href="/protocols/bgp/reflectors/" aria-label="Chapter 9: Route reflectors" title="Route reflectors"><span></span></a></li><li><a href="/protocols/bgp/convergence/" aria-label="Chapter 10: How fast BGP recovers" title="How fast BGP recovers"><span></span></a></li><li><a href="/protocols/bgp/families/" aria-label="Chapter 11: Address families and IPv6" title="Address families and IPv6"><span></span></a></li><li><a href="/protocols/bgp/leaks/" aria-label="Chapter 12: Route leaks, hijacks and session protection" title="Route leaks, hijacks and session protection"><span></span></a></li><li><a href="/protocols/bgp/rpki/" aria-label="Chapter 13: RPKI and secure routing" title="RPKI and secure routing"><span></span></a></li><li><a href="/protocols/bgp/tuning/" aria-label="Chapter 14: Tuning BGP" title="Tuning BGP" aria-current="page"><span></span></a></li><li><a href="/protocols/bgp/troubleshooting/" aria-label="Chapter 15: Troubleshooting BGP" title="Troubleshooting BGP"><span></span></a></li></ol></nav><h1 class="big">Tuning BGP</h1><p class="lede">BGP works with its default settings, but often slower than it could, and with more work for the router. This chapter shows which settings change that, how much each one gains, and what it costs.</p><p class="needs">Builds on <a href="/protocols/bgp/session/">2. Peers and sessions</a>, <a href="/protocols/bgp/ibgp/">5. BGP inside your AS</a>, <a href="/protocols/bgp/best-path/">6. Best path selection</a>, <a href="/protocols/bgp/policy/">7. Routing policy</a>, <a href="/protocols/bgp/traffic/">8. Traffic engineering with two providers</a>, <a href="/protocols/bgp/reflectors/">9. Route reflectors</a>, <a href="/protocols/bgp/convergence/">10. How fast BGP recovers</a> and <a href="/protocols/bgp/leaks/">12. Route leaks, hijacks and session protection</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#decide-what-should-get-better">Decide what should get better</a></li><li><a href="#notice-the-failure-sooner">Notice the failure sooner</a></li><li><a href="#notice-that-an-exit-router-is-gone">Notice that an exit router is gone</a></li><li><a href="#have-the-second-path-ready">Have the second path ready</a></li><li><a href="#let-peers-share-the-work">Let peers share the work</a></li><li><a href="#keep-the-table-small">Keep the table small</a></li><li><a href="#use-full-size-packets">Use full-size packets</a></li><li><a href="#timers-that-wait-on-purpose">Timers that wait on purpose</a></li><li><a href="#keep-it-stable">Keep it stable</a></li><li><a href="#what-each-change-costs">What each change costs</a></li><li><a href="#a-starting-point">A starting point</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><h2 id="decide-what-should-get-better">Decide what should get better</h2>
+<p>Tuning can mean four different things, and a change that helps with one can harm another. Shorter timers, for example, find a failure sooner and also end healthy sessions more easily.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>You want</th><th>What decides it</th><th>Where to start</th></tr></thead>
+<tbody>
+<tr><td>shorter outages</td><td>how soon a router notices a failure, and whether it already knows another path</td><td>the next three sections</td></tr>
+<tr><td>less work for the router</td><td>how many peers can share the same updates</td><td>update groups</td></tr>
+<tr><td>less memory</td><td>how many paths the router keeps</td><td>the size of the table</td></tr>
+<tr><td>fewer disturbances</td><td>how the router reacts to restarts, planned work and faulty peers</td><td>stability</td></tr>
+</tbody>
+</table></div>
+<p>Measure first. Break a link in a maintenance window, count the lost packets, and note how much memory and processor time BGP uses. Then change one thing at a time and measure again. Without the first number, you can’t tell whether a change helped.</p>
+<h2 id="notice-the-failure-sooner">Notice the failure sooner</h2>
+<p><a href="../convergence/">Chapter 10</a> showed that detection takes most of the time in an outage. That makes it the first thing to tune:</p>
+<ul>
+<li>On a direct link, let the interface end the session. FRR and Cisco do this by default for eBGP.</li>
+<li>If there is a switch or a provider’s network in between, use BFD. In the example network it cuts the outage from 164.9 seconds to 1.0.</li>
+<li>If the peer can’t do BFD, lower the timers, for example to 10 and 30 seconds. Very short timers are risky on a busy router.</li>
+</ul>
+<p>On FRR, BFD needs its own process, <code>bfdd</code>, and one line for the peer: <code>neighbor 10.1.1.2 bfd</code>.</p>
+<h2 id="notice-that-an-exit-router-is-gone">Notice that an exit router is gone</h2>
+<p>A router can also fail completely. R1 and R3 have iBGP sessions with R2’s loopback, and we don’t want BFD on those. So how do they find out that R2 is dead?</p>
+<p>Through <strong>next-hop tracking</strong>. BGP asks the routing table to report every change to the addresses that it uses as next hops. When OSPF removes R2’s loopback, all routes with that next hop become unusable at once. BGP doesn’t have to wait for the session to R2 to time out. FRR and Cisco both do this by default.</p>
+<p>It has a weak point: any route that covers the address counts, even one that leads nowhere. Suppose that R2 loses all its links at the same moment. The outage depends on whether R1 and R3 also have a static route for 10.0.0.0/8 to the null interface, a summary that many networks use.</p><figure class="figure"><div class="view"><p class="dd-cap"><b>Our network and its neighbours</b></p><svg class="dd-fig" viewBox="0 0 446 372" role="img" aria-label="Our network and its neighbours"><g data-k="us"><rect x="70" y="128" width="286" height="158" rx="8" class="f-area" /><text x="82" y="276" class="t-m" text-anchor="start">AS 64500, us</text></g><g data-k="r1-r2"><path class="f-under" d="M126 168L300 168" /><path class="f-line" d="M126 168L300 168" /></g><g class="is-on" data-k="r1-r3"><path class="f-under" d="M126 168L213 244" /><path class="f-line" d="M126 168L213 244" /></g><g data-k="r2-r3"><path class="f-under" d="M300 168L213 244" /><path class="f-line" d="M300 168L213 244" /></g><g class="is-on" data-k="r1-a"><path class="f-under" d="M126 168L126 58" /><path class="f-line" d="M126 168L126 58" /></g><g data-k="r2-b"><path class="f-under" d="M300 168L300 58" /><path class="f-line" d="M300 168L300 58" /></g><g class="is-on" data-k="r3-c"><path class="f-under" d="M213 244L213 344" /><path class="f-line" d="M213 244L213 344" /></g><g class="is-on" data-k="a-b"><path class="f-under" d="M126 58L300 58" /><path class="f-line" d="M126 58L300 58" /></g><g class="is-on" data-k="b-d"><path class="f-under" d="M300 58L406 58" /><path class="f-line" d="M300 58L406 58" /></g><g data-k="a"><circle class="f-box" cx="126" cy="58" r="17" /><path class="f-sym" d="M126 53.9V45.4m-4.6 4.6l4.6 -4.6l4.6 4.6M126 62.1V70.6m-4.6 -4.6l4.6 4.6l4.6 -4.6M113.4 58H121.9m-4.6 -4.6l4.6 4.6l-4.6 4.6M138.6 58H130.1m4.6 -4.6l-4.6 4.6l4.6 4.6" /></g><g data-k="b"><circle class="f-box" cx="300" cy="58" r="17" /><path class="f-sym" d="M300 53.9V45.4m-4.6 4.6l4.6 -4.6l4.6 4.6M300 62.1V70.6m-4.6 -4.6l4.6 4.6l4.6 -4.6M287.4 58H295.9m-4.6 -4.6l4.6 4.6l-4.6 4.6M312.6 58H304.1m4.6 -4.6l-4.6 4.6l4.6 4.6" /></g><g data-k="d"><circle class="f-box" cx="406" cy="58" r="17" /><path class="f-sym" d="M406 53.9V45.4m-4.6 4.6l4.6 -4.6l4.6 4.6M406 62.1V70.6m-4.6 -4.6l4.6 4.6l4.6 -4.6M393.4 58H401.9m-4.6 -4.6l4.6 4.6l-4.6 4.6M418.6 58H410.1m4.6 -4.6l-4.6 4.6l4.6 4.6" /></g><g data-k="r1"><circle class="f-box" cx="126" cy="168" r="17" /><path class="f-sym" d="M126 163.9V155.4m-4.6 4.6l4.6 -4.6l4.6 4.6M126 172.1V180.6m-4.6 -4.6l4.6 4.6l4.6 -4.6M113.4 168H121.9m-4.6 -4.6l4.6 4.6l-4.6 4.6M138.6 168H130.1m4.6 -4.6l-4.6 4.6l4.6 4.6" /></g><text x="102" y="173" class="t-b" text-anchor="end">R1</text><g data-k="r2"><circle class="f-box" cx="300" cy="168" r="17" /><path class="f-sym" d="M300 163.9V155.4m-4.6 4.6l4.6 -4.6l4.6 4.6M300 172.1V180.6m-4.6 -4.6l4.6 4.6l4.6 -4.6M287.4 168H295.9m-4.6 -4.6l4.6 4.6l-4.6 4.6M312.6 168H304.1m4.6 -4.6l-4.6 4.6l4.6 4.6" /></g><text x="324" y="173" class="t-b" text-anchor="start">R2</text><g data-k="r3"><circle class="f-box" cx="213" cy="244" r="17" /><path class="f-sym" d="M213 239.9V231.4m-4.6 4.6l4.6 -4.6l4.6 4.6M213 248.1V256.6m-4.6 -4.6l4.6 4.6l4.6 -4.6M200.4 244H208.9m-4.6 -4.6l4.6 4.6l-4.6 4.6M225.6 244H217.1m4.6 -4.6l-4.6 4.6l4.6 4.6" /></g><text x="237" y="249" class="t-b" text-anchor="start">R3</text><g data-k="c"><circle class="f-box" cx="213" cy="344" r="17" /><path class="f-sym" d="M213 339.9V331.4m-4.6 4.6l4.6 -4.6l4.6 4.6M213 348.1V356.6m-4.6 -4.6l4.6 4.6l4.6 -4.6M200.4 344H208.9m-4.6 -4.6l4.6 4.6l-4.6 4.6M225.6 344H217.1m4.6 -4.6l-4.6 4.6l4.6 4.6" /></g><g data-only="dead" /><text x="126" y="17" class="t-b is-loose" text-anchor="middle">A</text><text x="126" y="33" class="t-s is-loose" text-anchor="middle">AS 64501</text><text x="300" y="17" class="t-b is-loose" text-anchor="middle">B</text><text x="300" y="33" class="t-s is-loose" text-anchor="middle">AS 64502</text><text x="406" y="17" class="t-b is-loose" text-anchor="middle">D</text><text x="406" y="33" class="t-s is-loose" text-anchor="middle">AS 64510</text><text x="239" y="342" class="t-b is-loose" text-anchor="start">C</text><text x="239" y="358" class="t-s is-loose" text-anchor="start">AS 64520</text></svg><p class="dd-note">R3’s next hop has to change from 10.0.0.2, R2, to 10.0.0.1, R1.</p></div><figcaption><p><strong>The way that is left when R2 is dead.</strong> R1 and R3 can only use it once they stop believing in R2.</p></figcaption></figure><div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Routes that cover R2’s loopback</th><th>Hold time</th><th>Outage</th></tr></thead>
+<tbody>
+<tr><td>only its own, from OSPF</td><td>9 s</td><td>1.2 s</td></tr>
+<tr><td>also a summary to null</td><td>9 s</td><td>6.5 s</td></tr>
+<tr><td>also a summary to null</td><td>180 s</td><td>170 s</td></tr>
+<tr><td>the summary, but BGP may not use it</td><td>9 s</td><td>1.2 s</td></tr>
+</tbody>
+</table></div>
+<p>In the second and third row, R3 still has a route to 10.0.0.2, the one to null. For BGP the next hop is reachable, so R3 goes on sending packets into nothing until the hold timer ends the session.</p>
+<p>The last row has the cure. You tell BGP which routes may be used to reach a next hop, here only those for a single host or a link:</p>
+<pre><code>ip prefix-list EXACT permit 0.0.0.0/0 ge 30
+route-map NHT permit 10
+ match ip address prefix-list EXACT
+ip nht bgp route-map NHT</code></pre>
+<p>On Cisco IOS, the same idea is <code>bgp nexthop route-map</code>. Cisco also waits 5 seconds by default after a change before it looks at the next hops again, so that the IGP can settle first. <code>bgp nexthop trigger delay</code> shortens that. Keep it a little longer than your IGP needs, or BGP will calculate everything twice.</p>
+<div class="breaks"><p>Look at <code>show ip nht</code> on FRR or <code>show ip bgp nexthops</code> on Cisco. If a summary or a default route resolves the next hop of an exit router, a failure of that router lasts as long as the hold time. FRR ignores a default route here unless you allow it.</p></div>
+<h2 id="have-the-second-path-ready">Have the second path ready</h2>
+<p>When R2 loses only its link to B, it withdraws the route. As <a href="../convergence/">chapter 10</a> shows, R3 then has to wait until R1 has announced its path over A. The delay grows with the distance between the routers, because the news has to travel twice.</p>
+<p>With <strong>ADD-PATH</strong>, R1 sends all its paths, so R3 knows both ways from the start. The table compares the outage with and without it when every link inside our AS has a delay of 20 ms in each direction.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>What R3 knows before the failure</th><th>Outage, middle value of seven</th></tr></thead>
+<tbody>
+<tr><td>the path over R2</td><td>297 ms</td></tr>
+<tr><td>the paths over R2 and over R1</td><td>153 ms</td></tr>
+</tbody>
+</table></div>
+<p>On FRR this is <code>neighbor 10.0.0.3 addpath-tx-all-paths</code> on the router that sends. The receiving side needs no setting. The price is memory on every router that receives the extra paths, so on a full table send two or three paths and not all of them, if your software lets you choose.</p>
+<p>Two related settings go further. They weren’t tested here:</p>
+<ul>
+<li><strong>Best external</strong> makes a router announce its best eBGP path even while it uses an iBGP one. It has nearly the same effect in a full mesh.</li>
+<li><strong>Prefix-independent convergence</strong>, or PIC, writes the second path into the forwarding hardware in advance. Without it, a router changes its entries one prefix after another, which takes seconds or longer for a full table. If you carry a million routes, this is the setting to look for.</li>
+</ul>
+<h2 id="let-peers-share-the-work">Let peers share the work</h2>
+<p>A route reflector or a router at an exchange point sends almost the same updates to many peers. If the outgoing policy of several peers is identical, the router builds each message once and sends copies. Such peers form an <strong>update group</strong>. FRR and Cisco find these groups by themselves.</p>
+<p>The table shows R1 sending 100,000 prefixes to 50 peers. In the first row all of them use the same route map. In the second, each has its own, with another name and exactly the same content.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Export policy</th><th>Update groups for the 50 peers</th><th>Processor time</th><th>Extra memory</th><th>Finished after</th></tr></thead>
+<tbody>
+<tr><td>one route map for all</td><td>1</td><td>1.5 s</td><td>61 MB</td><td>6 s</td></tr>
+<tr><td>a route map for each peer</td><td>50</td><td>15.9 s</td><td>1,025 MB</td><td>20 s</td></tr>
+</tbody>
+</table></div>
+<p>FRR compares the names and not the content, so a separate policy for each peer costs you the whole benefit. Write one policy for each kind of peer, such as customer, provider or client, and attach it with a peer group. <code>show bgp ipv4 unicast update-groups</code> lists the result.</p>
+<p>A group is as fast as its slowest member. On Cisco, a peer that can’t keep up holds back all others in its group. The router can move such a <strong>slow peer</strong> into a group of its own, but both detection and moving are off by default.</p>
+<h2 id="keep-the-table-small">Keep the table small</h2>
+<p>Memory depends on the number of paths, not only on the number of prefixes. A second provider with a full table almost doubles it. This is what R1 needs for 200,000 prefixes from each of two providers:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>What R1 keeps</th><th>Paths</th><th>Memory of the BGP process</th></tr></thead>
+<tbody>
+<tr><td>everything</td><td>400,000</td><td>318 MB</td></tr>
+<tr><td>everything, with <code>soft-reconfiguration inbound</code></td><td>400,000</td><td>343 MB</td></tr>
+<tr><td>only the prefixes that a filter permits</td><td>65,536</td><td>87 MB</td></tr>
+</tbody>
+</table></div>
+<p>A filter saves most. If you don’t need the full table, take a default route and the provider’s own customers, as in <a href="../traffic/">chapter 8</a>. Turn <code>soft-reconfiguration inbound</code> on only for peers where you want to see refused routes. Route refresh does the rest without extra memory.</p>
+<p>On hardware routers, the limit is usually the forwarding table and not BGP’s memory. A route can be in BGP and not fit into the hardware any more, so compare the size of your table with the limit of your platform before you add a provider.</p>
+<h2 id="use-full-size-packets">Use full-size packets</h2>
+<p>BGP sends a table over TCP, and TCP cuts it into segments. With path MTU discovery they are as large as the path allows. Without it, Cisco uses segments of only 536 bytes. For 100,000 prefixes over a link with a round trip of 50 ms, the difference looks like this:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Largest segment allowed</th><th>Packets</th><th>Time for the table</th></tr></thead>
+<tbody>
+<tr><td>what the path allows</td><td>1,208</td><td>0.4 s</td></tr>
+<tr><td>536 bytes</td><td>3,322</td><td>0.5 s</td></tr>
+</tbody>
+</table></div>
+<p>The transfer hardly gets slower here, because the routers have processor time to spare. But it needs almost three times as many packets, and a router has to handle each of them in its main processor. Path MTU discovery is on by default for BGP on newer Cisco IOS versions. Check it in <code>show ip bgp neighbors</code>, and make sure that no filter drops the ICMP messages it depends on, or you get the hanging session of <a href="../troubleshooting/">chapter 15</a>.</p>
+<p>Routers whose links all allow larger packets, for example 9,000 bytes, can use larger segments for iBGP too. The MTU has to be the same all the way.</p>
+<h2 id="timers-that-wait-on-purpose">Timers that wait on purpose</h2>
+<p><strong>The advertisement interval</strong> holds back repeated changes for the same prefix. In <a href="../convergence/">chapter 10</a>, 30 seconds turn a withdrawal of 0.4 seconds into one of 60. Cisco uses 30 seconds for eBGP by default, and FRR 0. Inside your AS and in a data centre, 0 is right. Towards the Internet, a few seconds save your neighbours many messages. Don’t set it to 0 only because it’s possible.</p>
+<p><strong>The update delay</strong> helps after a restart. With <code>update-delay 120</code>, FRR waits until its peers have sent their End-of-RIB, or for 120 seconds at most, and only then chooses and announces its paths. That prevents a router from announcing routes several times while its table is still filling. It’s off by default.</p>
+<h2 id="keep-it-stable">Keep it stable</h2>
+<p>These settings don’t make BGP faster. They stop one problem from becoming several.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Setting</th><th>What it prevents</th><th>More about it</th></tr></thead>
+<tbody>
+<tr><td>Maximum number of prefixes</td><td>a peer’s mistake fills your memory</td><td><a href="../session/">chapter 2</a></td></tr>
+<tr><td>Graceful shutdown</td><td>loss during planned work</td><td><a href="../convergence/">chapter 10</a></td></tr>
+<tr><td>Graceful restart</td><td>loss while only the software restarts. Check first how it works together with BFD</td><td><a href="../convergence/">chapter 10</a></td></tr>
+<tr><td>Two route reflectors</td><td>losing all routes with one router</td><td><a href="../reflectors/">chapter 9</a></td></tr>
+<tr><td>Route flap damping</td><td>restless prefixes keep the router busy. Harmful with old default values, so most networks leave it off</td><td><a href="../convergence/">chapter 10</a></td></tr>
+</tbody>
+</table></div>
+<h2 id="what-each-change-costs">What each change costs</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Change</th><th>Improves</th><th>Price</th></tr></thead>
+<tbody>
+<tr><td>BFD on eBGP links</td><td>detection</td><td>a false alarm ends the session, so don’t set the interval too short</td></tr>
+<tr><td>Filter for next-hop tracking</td><td>a dead exit router</td><td>next hops that are reached by a summary on purpose stop working</td></tr>
+<tr><td>ADD-PATH</td><td>the switch to another path</td><td>memory on every receiver</td></tr>
+<tr><td>One policy for each kind of peer</td><td>processor time and memory</td><td>less freedom for single peers</td></tr>
+<tr><td>Fewer routes</td><td>memory, and every kind of recalculation</td><td>a less exact choice of the exit</td></tr>
+<tr><td>Shorter advertisement interval</td><td>spreading of news</td><td>more messages for everybody else</td></tr>
+<tr><td>Shorter hold time</td><td>detection without BFD</td><td>healthy sessions may end under load</td></tr>
+</tbody>
+</table></div>
+<h2 id="a-starting-point">A starting point</h2>
+<p>This is an FRR configuration for R1 with the changes that are nearly always worth it. It is valid for FRR 8.4. The addresses, the policies and the limit are yours to adapt.</p>
+<pre><code>router bgp 64500
+ neighbor PROVIDERS peer-group
+ neighbor PROVIDERS bfd
+ neighbor 10.1.1.2 remote-as 64501
+ neighbor 10.1.1.2 peer-group PROVIDERS
+ neighbor INSIDE peer-group
+ neighbor INSIDE remote-as 64500
+ neighbor INSIDE update-source lo
+ neighbor 10.0.0.2 peer-group INSIDE
+ neighbor 10.0.0.3 peer-group INSIDE
+ address-family ipv4 unicast
+  neighbor PROVIDERS route-map FROM-PROVIDER in
+  neighbor PROVIDERS route-map TO-PROVIDER out
+  neighbor PROVIDERS maximum-prefix 1200000 80
+  neighbor INSIDE next-hop-self
+  neighbor INSIDE addpath-tx-all-paths</code></pre>
+<p>Add the filter for next-hop tracking from above if a summary covers your loopbacks. The limit of 1,200,000 suits a full table at the size it had in early 2026, and 80 is the percentage at which the router starts to warn you.</p>
+<div class="ask"><p><strong>R2 has failed completely. R3 has a default route from OSPF, and its BGP is set so that a default route may resolve a next hop. How long does R3 send traffic towards R2?</strong></p><p class="ask-options"><button type="button" class="button-2">until OSPF has removed R2’s loopback</button><button type="button" class="button-2" data-ok>until the hold timer of the session with R2 has run out</button><button type="button" class="button-2">until R1 withdraws its route</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">until the hold timer of the session with R2 has run out.</strong> The default route still covers 10.0.0.2, so next-hop tracking sees no change. Only the end of the session removes R2’s routes.</p></div>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc7911">RFC 7911</a> for ADD-PATH, <a href="https://www.rfc-editor.org/rfc/rfc5882">RFC 5882</a> for BFD and <a href="https://www.rfc-editor.org/rfc/rfc4271">RFC 4271</a>, section 9.2.1.1, for the advertisement interval.</li>
+<li>Cisco on <a href="https://community.cisco.com/t5/networking-documents/about-next-hop-tracking-operations-of-bgp-in-ios/ta-p/3145343">next-hop tracking</a>, <a href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/119000-technote-bgp-00.html">slow peers and update groups</a>, and the <a href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/116377-troubleshoot-bgp-mtu.html">segment size</a> with and without path MTU discovery.</li>
+<li>The <a href="https://docs.frrouting.org/en/latest/bgp.html">FRR manual</a> for its commands.</li>
+<li>All measurements are from FRR 8.4. Those with many prefixes use BIRD as the peer and write no routes to the kernel, so they show the work of BGP alone.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/bgp/troubleshooting/">Next chapter<strong>Troubleshooting BGP</strong></a><p class="next-before">Previous chapter: <a href="/protocols/bgp/rpki/">13. RPKI and secure routing</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

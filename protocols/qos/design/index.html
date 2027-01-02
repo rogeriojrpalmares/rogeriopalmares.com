@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A QoS design, and how to check it (QoS deep dive) | Rogerio Palmares</title><meta name="description" content="Choosing classes, an example policy with DSCP, PCP, queue and limits, where to apply each tool, queue counters, and symptoms with their causes."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/qos/design/"><meta property="og:title" content="A QoS design, and how to check it (QoS deep dive)"><meta property="og:description" content="Choosing classes, an example policy with DSCP, PCP, queue and limits, where to apply each tool, queue counters, and symptoms with their causes."><meta property="og:url" content="https://rogeriopalmares.com/protocols/qos/design/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"A QoS design, and how to check it (QoS deep dive)","headline":"A QoS design, and how to check it (QoS deep dive)","description":"Choosing classes, an example policy with DSCP, PCP, queue and limits, where to apply each tool, queue counters, and symptoms with their causes.","url":"https://rogeriopalmares.com/protocols/qos/design/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking" aria-current="true">Networking</a><a href="/#security">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in QoS"><p><a href="/protocols/qos/">QoS</a> deep dive, chapter 10 of 10</p><ol role="list"><li><a href="/protocols/qos/overview/" aria-label="Chapter 1: How QoS works" title="How QoS works"><span></span></a></li><li><a href="/protocols/qos/delay/" aria-label="Chapter 2: Delay, jitter and loss" title="Delay, jitter and loss"><span></span></a></li><li><a href="/protocols/qos/dscp/" aria-label="Chapter 3: DSCP: the marking in the IP header" title="DSCP: the marking in the IP header"><span></span></a></li><li><a href="/protocols/qos/layer2/" aria-label="Chapter 4: Marking at layer 2 and in tunnels" title="Marking at layer 2 and in tunnels"><span></span></a></li><li><a href="/protocols/qos/trust/" aria-label="Chapter 5: Classification and trust" title="Classification and trust"><span></span></a></li><li><a href="/protocols/qos/policing/" aria-label="Chapter 6: Policing and the token bucket" title="Policing and the token bucket"><span></span></a></li><li><a href="/protocols/qos/queues/" aria-label="Chapter 7: Queues and schedulers" title="Queues and schedulers"><span></span></a></li><li><a href="/protocols/qos/shaping/" aria-label="Chapter 8: Shaping" title="Shaping"><span></span></a></li><li><a href="/protocols/qos/early-drop/" aria-label="Chapter 9: Dropping early: RED, WRED and ECN" title="Dropping early: RED, WRED and ECN"><span></span></a></li><li><a href="/protocols/qos/design/" aria-label="Chapter 10: A QoS design, and how to check it" title="A QoS design, and how to check it" aria-current="page"><span></span></a></li></ol></nav><h1 class="big">A QoS design, and how to check it</h1><p class="lede">This chapter puts the tools together into one design for a campus with branch offices. Then it shows how to prove that the design works, and where to look when it doesn’t.</p><p class="needs">Builds on <a href="/protocols/qos/overview/">1. How QoS works</a>, <a href="/protocols/qos/delay/">2. Delay, jitter and loss</a>, <a href="/protocols/qos/dscp/">3. DSCP: the marking in the IP header</a>, <a href="/protocols/qos/layer2/">4. Marking at layer 2 and in tunnels</a>, <a href="/protocols/qos/trust/">5. Classification and trust</a>, <a href="/protocols/qos/policing/">6. Policing and the token bucket</a>, <a href="/protocols/qos/queues/">7. Queues and schedulers</a>, <a href="/protocols/qos/shaping/">8. Shaping</a> and <a href="/protocols/qos/early-drop/">9. Dropping early: RED, WRED and ECN</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#start-with-the-question-not-with-the-commands">Start with the question, not with the commands</a></li><li><a href="#choose-few-classes">Choose few classes</a></li><li><a href="#put-each-tool-in-its-place">Put each tool in its place</a></li><li><a href="#prove-that-it-works">Prove that it works</a></li><li><a href="#from-the-symptom-to-the-cause">From the symptom to the cause</a></li><li><a href="#try-it-find-the-fault">Try it: find the fault</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><h2 id="start-with-the-question-not-with-the-commands">Start with the question, not with the commands</h2>
+<p>The configuration is the last step. Before it, answer four questions:</p>
+<ol>
+<li><strong>Where can packets wait?</strong> Usually at the WAN link, at the uplinks of the access switches, and on Wi-Fi.</li>
+<li><strong>Which applications suffer there?</strong> Ask the people who use them. An application that nobody has named doesn’t need a class.</li>
+<li><strong>How much does each one need?</strong> Measure it at the busiest time. For voice, count the calls.</li>
+<li><strong>Who has to agree?</strong> Deciding that the backup comes after the sales system is a business decision. Get it in writing, or you’ll have this discussion during the next outage.</li>
+</ol>
+<h2 id="choose-few-classes">Choose few classes</h2>
+<p>RFC 4594 describes twelve classes and says that you can start with three or four. Six are enough for most companies. Each additional class has to be configured, monitored and explained on every device.</p>
+<p>Here is an example for a 100 Mb/s contract, with room for 100 calls.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Class</th><th>DSCP</th><th>PCP</th><th>Treatment</th></tr></thead>
+<tbody>
+<tr><td>Voice</td><td>EF</td><td>5</td><td>priority queue, limited to 10 Mb/s</td></tr>
+<tr><td>Network control</td><td>CS6</td><td>6</td><td>5 % guaranteed</td></tr>
+<tr><td>Video conference</td><td>AF41</td><td>4</td><td>30 % guaranteed</td></tr>
+<tr><td>Business data and call signalling</td><td>AF21, CS3</td><td>2, 3</td><td>30 % guaranteed, WRED</td></tr>
+<tr><td>Default</td><td>0</td><td>0</td><td>30 % guaranteed, WRED</td></tr>
+<tr><td>Background</td><td>LE</td><td>1</td><td>5 % guaranteed</td></tr>
+</tbody>
+</table></div>
+<p>The percentages are shares of what the voice class leaves over. Three things are worth copying:</p>
+<ul>
+<li><strong>The default class gets a good share.</strong> Everything you’ve forgotten ends up there, and that includes important things.</li>
+<li><strong>Routing has its own guarantee.</strong> It needs very little, but it must never starve.</li>
+<li><strong>Background gets a small guarantee, not zero.</strong> It can use everything that the others leave. With no guarantee at all, its connections would break off when the link is full.</li>
+</ul>
+<p>Should video share the priority queue with voice? Many designs say no. A video packet is large and comes in bursts, and voice would wait behind it. If your device allows two levels of priority, put video in the second, also with a limit.</p>
+<h2 id="put-each-tool-in-its-place">Put each tool in its place</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Place</th><th>Tools</th></tr></thead>
+<tbody>
+<tr><td>Access port</td><td>classify, trust or reset the marking, limit the voice class</td></tr>
+<tr><td>Uplinks and core</td><td>trust the DSCP, choose the queue, schedule</td></tr>
+<tr><td>Wi-Fi</td><td>map DSCP to the right access category, EF to 6</td></tr>
+<tr><td>WAN port</td><td>shape just below the contract, with all queues inside. Translate the markings to what the provider expects</td></tr>
+<tr><td>Provider’s router towards you</td><td>the classes you’ve bought, in the direction of your downloads</td></tr>
+<tr><td>Tunnels</td><td>copy the DSCP to the outer header</td></tr>
+</tbody>
+</table></div>
+<p>The path is as good as its worst queue. One switch in the middle without configuration, on a busy uplink, is enough to spoil the calls. A fast uplink that is never full doesn’t save you either, if bursts are short and sharp. The graph shows an average, so look at the drop counters.</p>
+<h2 id="prove-that-it-works">Prove that it works</h2>
+<p>QoS that has never been tested under load is only a guess. Test each class before the users do:</p>
+<ol>
+<li><strong>Check the marking.</strong> Send traffic of each class and capture it at the far end. Is the DSCP still what you wrote?</li>
+<li><strong>Check the queue.</strong> On each device, watch the counters of every queue. Does the voice traffic count up in the voice queue?</li>
+<li><strong>Fill the link.</strong> Send more ordinary traffic than the link can carry, at a quiet time. Without congestion, a wrong configuration looks exactly like a right one.</li>
+<li><strong>Measure the class you want to protect</strong> while the link is full: delay, jitter and loss. Compare with the empty link.</li>
+<li><strong>Try to break it.</strong> Send too much traffic marked EF from a user’s port. The access switch should reset or limit it.</li>
+</ol>
+<p>After that, keep recording the drops for each queue. Drops in the background class are normal. In the voice class, even a few mean that the limit is too low, that there are too many calls, or that something in the class doesn’t belong there.</p>
+<h2 id="from-the-symptom-to-the-cause">From the symptom to the cause</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>What you see</th><th>Likely cause</th><th>Look at</th></tr></thead>
+<tbody>
+<tr><td>calls are bad only when the line is busy, and your queue counters are zero</td><td>the queue is at the provider</td><td><a href="../shaping/">chapter 8</a></td></tr>
+<tr><td>all calls get worse at once at a busy hour</td><td>more calls than the limit of the priority queue allows</td><td><a href="../queues/">chapter 7</a></td></tr>
+<tr><td>drops in the voice queue with few calls</td><td>other traffic is marked EF</td><td><a href="../trust/">chapter 5</a></td></tr>
+<tr><td>voice arrives with DSCP 0</td><td>a port that doesn’t trust, a tunnel, or the provider</td><td><a href="../trust/">chapter 5</a>, <a href="../layer2/">chapter 4</a></td></tr>
+<tr><td>voice arrives with an odd DSCP such as 6</td><td>an old device that clears the first three bits</td><td><a href="../dscp/">chapter 3</a></td></tr>
+<tr><td>calls are good on the cable and bad on Wi-Fi</td><td>EF is mapped to the video category, or the air is full</td><td><a href="../layer2/">chapter 4</a></td></tr>
+<tr><td>one transfer is far below the contract, with no peaks in the graph</td><td>the burst size of a policer is too small</td><td><a href="../policing/">chapter 6</a></td></tr>
+<tr><td>a class gets nothing at busy times</td><td>starvation by a priority queue without a limit</td><td><a href="../queues/">chapter 7</a></td></tr>
+<tr><td>only one direction of the call is bad</td><td>the queue in that direction has no classes</td><td><a href="../shaping/">chapter 8</a></td></tr>
+<tr><td>delay is high although nothing is dropped</td><td>the queue is too long</td><td><a href="../delay/">chapter 2</a>, <a href="../early-drop/">chapter 9</a></td></tr>
+</tbody>
+</table></div>
+<p>Calls go in both directions, and the two may take different paths. When somebody reports a bad call, ask who heard the problem. The packets that got lost were on their way <strong>to</strong> that person.</p>
+<h2 id="try-it-find-the-fault">Try it: find the fault</h2>
+<p>A branch office has a contract for 50 Mb/s on a 1 Gb/s port. The router shapes to 49 Mb/s and has a priority queue for EF, limited to 2 Mb/s by a policer that always works. The office usually has up to ten calls at a time. Since Monday, calls have been bad for people in the office and for those they talk to, even in the morning when the line is half empty. The voice queue shows drops. What changed?</p>
+<p>Work through it step by step. The line is half empty, so it isn’t congestion of the whole link. The voice queue has a limit of 2 Mb/s, and ten calls need about 1 Mb/s with their headers. So something else is in that queue. A capture on the WAN port with a filter for DSCP 46 shows video traffic from a new meeting room system that marks everything EF.</p>
+<div class="ask"><p><strong>What is the best repair?</strong></p><p class="ask-options"><button type="button" class="button-2">Raise the limit of the priority queue to 20 Mb/s</button><button type="button" class="button-2">Remove the limit, so that nothing is dropped</button><button type="button" class="button-2" data-ok>Mark the video as AF41 where it enters the network, and leave the limit as it is</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">Mark the video as AF41 where it enters the network, and leave the limit as it is.</strong> A higher limit hides the fault, and voice would then wait behind large video packets. The access switch should classify the video system correctly. That also puts it into the class that has the bandwidth for it.</p></div>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4594">RFC 4594</a> for the classes, and <a href="https://www.rfc-editor.org/rfc/rfc5127">RFC 5127</a> for combining them into fewer.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8325">RFC 8325</a> for Wi-Fi.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8622">RFC 8622</a> for the background class.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/evpn/">That was the last chapter. Next deep dive<strong>Data centre EVPN</strong>Deep dive, 12 chapters</a><p class="next-before">Previous chapter: <a href="/protocols/qos/early-drop/">9. Dropping early: RED, WRED and ECN</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

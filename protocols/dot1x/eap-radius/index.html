@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EAP and RADIUS (802.1X deep dive) | Rogerio Palmares</title><meta name="description" content="EAP codes, identifiers and method negotiation, outer identity, RADIUS attributes, State, shared secret, Message-Authenticator, and Blast-RADIUS."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/dot1x/eap-radius/"><meta property="og:title" content="EAP and RADIUS (802.1X deep dive)"><meta property="og:description" content="EAP codes, identifiers and method negotiation, outer identity, RADIUS attributes, State, shared secret, Message-Authenticator, and Blast-RADIUS."><meta property="og:url" content="https://rogeriopalmares.com/protocols/dot1x/eap-radius/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"EAP and RADIUS (802.1X deep dive)","headline":"EAP and RADIUS (802.1X deep dive)","description":"EAP codes, identifiers and method negotiation, outer identity, RADIUS attributes, State, shared secret, Message-Authenticator, and Blast-RADIUS.","url":"https://rogeriopalmares.com/protocols/dot1x/eap-radius/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in 802.1X"><p><a href="/protocols/dot1x/">802.1X</a> deep dive, chapter 3 of 8</p><ol role="list"><li><a href="/protocols/dot1x/overview/" aria-label="Chapter 1: How 802.1X works" title="How 802.1X works"><span></span></a></li><li><a href="/protocols/dot1x/port/" aria-label="Chapter 2: The port and EAPOL" title="The port and EAPOL"><span></span></a></li><li><a href="/protocols/dot1x/eap-radius/" aria-label="Chapter 3: EAP and RADIUS" title="EAP and RADIUS" aria-current="page"><span></span></a></li><li><a href="/protocols/dot1x/eap-tls/" aria-label="Chapter 4: EAP-TLS: logging in with certificates" title="EAP-TLS: logging in with certificates"><span></span></a></li><li><a href="/protocols/dot1x/authorisation/" aria-label="Chapter 5: What the server decides" title="What the server decides"><span></span></a></li><li><a href="/protocols/dot1x/states/" aria-label="Chapter 6: Port states and timers" title="Port states and timers"><span></span></a></li><li><a href="/protocols/dot1x/wifi-keys/" aria-label="Chapter 7: From the login to Wi-Fi keys" title="From the login to Wi-Fi keys"><span></span></a></li><li><a href="/protocols/dot1x/eduroam/" aria-label="Chapter 8: eduroam: one login through three servers" title="eduroam: one login through three servers"><span></span></a></li></ol></nav><h1 class="big">EAP and RADIUS</h1><p class="lede">The laptop and the server speak EAP, and RADIUS carries it over the network between the switch and the server. This chapter explains what each of them says, and how the server can trust a packet that claims to come from the switch.</p><p class="needs">Builds on <a href="/protocols/dot1x/overview/">1. How 802.1X works</a> and <a href="/protocols/dot1x/port/">2. The port and EAPOL</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#two-conversations-at-the-same-time">Two conversations at the same time</a></li><li><a href="#eap-a-request-and-a-response">EAP: a request and a response</a></li><li><a href="#radius-what-the-switch-adds">RADIUS: what the switch adds</a></li><li><a href="#the-server-answers-with-a-challenge">The server answers with a challenge</a></li><li><a href="#the-two-identifiers">The two identifiers</a></li><li><a href="#how-the-two-sides-check-each-other">How the two sides check each other</a></li><li><a href="#what-others-on-the-path-can-read">What others on the path can read</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><h2 id="two-conversations-at-the-same-time">Two conversations at the same time</h2>
+<p>Follow one message. The laptop sends an EAP message in an Ethernet frame. The switch takes it out, puts it into a RADIUS packet and sends it to the server. The server’s reply comes back the same way.</p>
+<ol>
+<li><strong>EAP</strong> is the conversation between the laptop and the server. It carries the question, the answer and finally the result.</li>
+<li><strong>RADIUS</strong> is the conversation between the switch and the server. It carries the EAP message, and with it the things that only the switch knows, such as the port.</li>
+</ol>
+<p>We start with EAP, because it’s the part that RADIUS exists to carry here.</p>
+<h2 id="eap-a-request-and-a-response">EAP: a request and a response</h2>
+<p>EAP has only four kinds of message.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Code</th><th>Name</th><th>Who sends it</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Request</td><td>the network, which means the switch or the server</td></tr>
+<tr><td>2</td><td>Response</td><td>the laptop</td></tr>
+<tr><td>3</td><td>Success</td><td>the network</td></tr>
+<tr><td>4</td><td>Failure</td><td>the network</td></tr>
+</tbody>
+</table></div>
+<p>The laptop only answers in EAP. If it wants to begin, it sends the EAPOL-Start that we saw in <a href="../port/">chapter 2</a>, which is a message to the switch and not part of EAP.</p>
+<p>Here is the laptop’s answer to the question about its identity.</p><figure class="figure"><div class="view"><p class="dd-cap"><b>Frame 3 of 18, laptop to switch</b></p><div class="hd"><ul role="list"><li style="--w:1"><span>EAP code</span><b>2, Response</b></li><li style="--w:1" class="is-on"><span>EAP identifier</span><b>252</b></li><li style="--w:1"><span>EAP type</span><b>1, Identity</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Identity</span><b>anonymous@example.edu</b></li></ul></div><p class="dd-note">Fields that don’t matter here are left out.</p></div><figcaption><p><strong>Frame 3, the identity.</strong> The marked identifier is the same number that the request had.</p></figcaption></figure><div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Field</th><th>What it says</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td>Code</td><td>this is a response</td><td>only a response may follow a request</td></tr>
+<tr><td>Identifier</td><td>which request this answers</td><td>an answer with a different number is ignored</td></tr>
+<tr><td>Type</td><td>what the message is about, here the identity</td><td>with a number for each method, it’s also how the method is chosen</td></tr>
+<tr><td>Identity</td><td>a name for the user or the device</td><td>the server uses it to find the right rules, or the right server</td></tr>
+</tbody>
+</table></div>
+<h3>The outer identity</h3>
+<p>Look at the name: <code>anonymous@example.edu</code>. Nobody has proved anything at this point, and anybody on the path can read this message. So the laptop gives a name that doesn’t reveal who it is. This is called the <strong>outer identity</strong>. The real name follows later, inside the certificate.</p>
+<p>The part after the @ is called the <strong>realm</strong>, and it’s the part that matters. It says which organisation can check this login. In <a href="../eduroam/">chapter 8</a> the realm takes the message to another university.</p>
+<h3>Choosing a method</h3>
+<p>The type field also carries the choice of method. The server proposes one in a request. If the laptop isn’t set up for it, the laptop answers with a <strong>Nak</strong>, which lists the methods it would accept.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Type</th><th>Name</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Identity</td></tr>
+<tr><td>3</td><td>Nak</td></tr>
+<tr><td>13</td><td>EAP-TLS</td></tr>
+<tr><td>21</td><td>EAP-TTLS</td></tr>
+<tr><td>25</td><td>PEAP</td></tr>
+<tr><td>55</td><td>TEAP</td></tr>
+</tbody>
+</table></div>
+<p>If the server can’t use any of these either, the login ends there. So when the last message from the laptop is a Nak, compare the methods that the two sides allow.</p>
+<h3>One question at a time</h3>
+<p>The network side may only send a new request after the last one has been answered. That makes the laptop’s part very simple. If it sees the same identifier again, it sends its last answer again.</p>
+<p>It also makes EAP slow over a long distance, because each question has to wait for the previous answer to arrive. <a href="../eap-tls/">Chapter 4</a> counts how often that happens.</p>
+<h3>EAP-Success proves nothing</h3>
+<p>At the end, the laptop receives an EAP-Success. It has nothing in it that proves where it comes from, so anybody who can send frames to the laptop could have made it. That is why a laptop accepts a success only if its own method agrees that it has finished.<sup><a href="#user-content-fn-lost" id="user-content-fnref-lost" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></p>
+<h2 id="radius-what-the-switch-adds">RADIUS: what the switch adds</h2>
+<p>The switch sends the EAP message to the server over UDP, to port 1812, in a RADIUS packet called an <strong>Access-Request</strong>. After a short header, everything in RADIUS is an <strong>attribute</strong>: a type and a value. In the drawing, the number after a name is its type.</p><figure class="figure"><div class="view"><p class="dd-cap"><b>Access-Request, switch to server</b></p><div class="hd"><ul role="list"><li style="--w:1"><span>Code</span><b>1, Access-Request</b></li><li style="--w:1"><span>Identifier</span><b>1</b></li></ul><ul role="list"><li style="--w:4"><span>Request Authenticator</span><b>e2 ac b7 d9 df 89 cd 59 …</b></li></ul><ul role="list"><li style="--w:4"><span>NAS-IP-Address (4)</span><b>192.0.2.10</b></li></ul><ul role="list"><li style="--w:4"><span>NAS-Identifier (32)</span><b>sw1</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Calling-Station-Id (31)</span><b>02-00-5E-10-00-01</b></li></ul><ul role="list"><li style="--w:4"><span>NAS-Port-Type (61)</span><b>Ethernet (15)</b></li></ul><ul role="list"><li style="--w:4"><span>NAS-Port-Id (87)</span><b>ge-0/0/12</b></li></ul><ul role="list"><li style="--w:4"><span>Framed-MTU (12)</span><b>1400</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>EAP-Message (79)</span><b>Response, Identity</b></li></ul><ul role="list"><li style="--w:4"><span>Message-Authenticator (80)</span><b>43c21592d8208112…</b></li></ul></div><p class="dd-note">Fields that don’t matter here are left out.</p></div><figcaption><p><strong>The laptop’s identity on its way to the server.</strong> The EAP message is the same one as before. The other attributes describe the port and the laptop.</p></figcaption></figure><div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Field</th><th>What it says</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td>Code</td><td>this is an Access-Request</td><td>the reply will be a challenge, an accept or a reject</td></tr>
+<tr><td>Identifier</td><td>which request this is</td><td>the server repeats it in the reply</td></tr>
+<tr><td>Request Authenticator</td><td>a random value</td><td>ties the reply to this request, and helps to hide keys</td></tr>
+<tr><td>NAS-IP-Address, NAS-Identifier</td><td>which switch is asking</td><td>the server can have different rules for different switches</td></tr>
+<tr><td>NAS-Port-Type, NAS-Port-Id</td><td>which port, and whether it’s a cable or Wi-Fi</td><td>lets one server treat the two differently</td></tr>
+<tr><td>Calling-Station-Id</td><td>the laptop’s MAC address</td><td>identifies the device in rules and logs</td></tr>
+<tr><td>Framed-MTU</td><td>the largest packet that fits on the link to the laptop</td><td>the server has to cut its messages to fit</td></tr>
+<tr><td>EAP-Message</td><td>the EAP message, unchanged</td><td>this is what the server answers</td></tr>
+<tr><td>Message-Authenticator</td><td>a check that the packet is genuine</td><td>explained below</td></tr>
+</tbody>
+</table></div>
+<p><strong>NAS</strong> stands for network access server. It’s an old name for what 802.1X calls the authenticator, so here it’s the switch.</p>
+<p>Watch how the MAC address is written. The recommended form is <code>02-00-5E-10-00-01</code>, in upper case with hyphens. A server that compares plain text treats <code>02:00:5e:10:00:01</code> as a different device, so a rule for that address never matches.</p>
+<h2 id="the-server-answers-with-a-challenge">The server answers with a challenge</h2>
+<p>As long as the login isn’t finished, the server answers with an <strong>Access-Challenge</strong>. It means “here is my next question for the laptop”.</p><figure class="figure"><div class="view"><p class="dd-cap"><b>Access-Challenge, server to switch</b></p><div class="hd"><ul role="list"><li style="--w:1"><span>Code</span><b>11, Access-Challenge</b></li><li style="--w:1"><span>Identifier</span><b>1</b></li></ul><ul role="list"><li style="--w:4"><span>Response Authenticator</span><b>3a 6f 7e c7 c3 cf 26 2c …</b></li></ul><ul role="list"><li style="--w:4"><span>Message-Authenticator (80)</span><b>e7d91d401e827763…</b></li></ul><ul role="list"><li style="--w:4"><span>EAP-Message (79)</span><b>Request, EAP-TLS Start</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>State (24)</span><b>ccd02824cc2d25e1…</b></li></ul></div><p class="dd-note">Fields that don’t matter here are left out.</p></div><figcaption><p><strong>The server’s first challenge.</strong> The EAP message inside proposes EAP-TLS. The State attribute is for the server itself.</p></figcaption></figure><p>RADIUS has no connections, so every request stands alone. But a login takes several rounds, and the server has to remember where it was. It puts a <strong>State</strong> into each challenge, and the switch must return it unchanged with the next request. The server then finds the login that it belongs to.</p>
+<p>A State means something only to the server that made it. If a load balancer sends the next request to a different server that doesn’t share this information, the login fails. A load balancer in front of RADIUS therefore has to keep all packets of one login on the same server.</p>
+<p>An EAP message is often larger than one attribute can hold.<sup><a href="#user-content-fn-split" id="user-content-fnref-split" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup> The sender then splits it over several EAP-Message attributes, in order, and the receiver joins them again. In a capture, five EAP-Message attributes in one packet are still a single EAP message.</p>
+<h2 id="the-two-identifiers">The two identifiers</h2>
+<p>We have now seen two fields called identifier, and they are independent of each other. EAP’s identifier belongs to the laptop and the network. RADIUS’s belongs to the switch and the server.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Message</th><th>EAP identifier</th><th>RADIUS identifier</th></tr></thead>
+<tbody>
+<tr><td>Response, Identity</td><td>252</td><td>1</td></tr>
+<tr><td>Client Hello</td><td>253</td><td>2</td></tr>
+<tr><td>First empty response</td><td>254</td><td>3</td></tr>
+<tr><td>Last empty response</td><td>3</td><td>8</td></tr>
+</tbody>
+</table></div>
+<p>This helps when something is repeated, because it shows you which half has the problem. If the server is silent, the switch sends the same RADIUS packet again, and the laptop doesn’t notice. If the laptop is silent, the switch repeats the EAP request, and the server doesn’t notice.</p>
+<p>Wireshark marks a repeated RADIUS packet as a duplicate request. Look at what follows it. If answers keep arriving, but later than the switch is willing to wait, the server or the path to it is slow. If no answer arrives at all, a packet was lost or the server dropped it.</p>
+<h2 id="how-the-two-sides-check-each-other">How the two sides check each other</h2>
+<p>How does the server know that a request really comes from the switch? Both have the same password, called the <strong>shared secret</strong>. It is never sent. Instead, each side calculates a value from the packet and the secret, and the other side repeats the calculation.</p>
+<p>RADIUS has two such checks.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Check</th><th>Where it is</th><th>What it covers</th></tr></thead>
+<tbody>
+<tr><td>Response Authenticator</td><td>in the header of every reply</td><td>the reply, the request it answers and the secret</td></tr>
+<tr><td>Message-Authenticator</td><td>an attribute, in requests and replies</td><td>the whole packet and the secret</td></tr>
+</tbody>
+</table></div>
+<p>The second one is newer and stronger. Every packet that carries EAP must have it. If the value is wrong, the receiver drops the packet without an answer, and it should do the same if the attribute is missing.</p>
+<p>This is why a wrong shared secret looks like a dead server. The switch sends requests, the server drops them, and nothing comes back. Look in the server’s log, because the switch only sees that no answer comes.</p>
+<h3>Blast-RADIUS</h3>
+<p>The older check has a weakness that was used in 2024. The Response Authenticator is an MD5 hash, and the secret goes in last.</p><figure class="figure"><div class="view"><p class="dd-cap"><b>Response Authenticator</b><span>in the header of a reply</span></p><div class="dd-calc"><div class="dd-cells"><div class=""><b>Start of the header</b><span>code, identifier, length</span></div><div class=""><b>Request Authenticator</b><span>from the request</span></div><div class=""><b>Attributes of the reply</b><span>an attacker can predict most of them</span></div><div class="is-on is-secret"><b>Shared secret</b><span>at the very end</span></div></div><p class="dd-op">MD5</p><div class="dd-cells"><div class=""><b>Response Authenticator</b><span>3a 6f 7e c7 c3 cf 26 2c …</span></div></div></div></div><figcaption><p><strong>How the Response Authenticator is calculated.</strong> The secret is the last thing that goes into the hash.</p></figcaption></figure><p>MD5 reads its input from start to end. If an attacker finds two different beginnings that bring MD5 into the same internal state, then adding the same ending gives the same result, even if the attacker doesn’t know that ending. In the attack called <strong>Blast-RADIUS</strong> (CVE-2024-3596), somebody on the path between switch and server uses this to turn a reject into an accept.</p>
+<p>A login with EAP is protected, because the attacker would also have to forge the Message-Authenticator. The danger is in RADIUS without EAP. Examples are an administrator who logs in to a switch with a password, and the MAC authentication of <a href="../authorisation/">chapter 5</a> when it’s sent as a password login. The repair is to send and require the Message-Authenticator in every request and every reply. Look for that setting on the switch and on the server.</p>
+<h2 id="what-others-on-the-path-can-read">What others on the path can read</h2>
+<p>Neither check hides anything. RADIUS encrypts a few attributes, such as passwords and keys, and sends the others in plain text. Whoever can capture between the switch and the server sees the outer identity, the MAC address, the port and the VLAN.</p>
+<p>Run RADIUS over a separate management network, or inside TLS. RADIUS over TLS is called <strong>RadSec</strong>, and <a href="../eduroam/">chapter 8</a> explains it.</p>
+<div class="ask"><p><strong>A new switch sends Access-Requests, and the capture shows that they reach the server. The server never replies. What should you check first?</strong></p><p class="ask-options"><button type="button" class="button-2" data-ok>The shared secret, and whether the server knows this switch</button><button type="button" class="button-2">The laptop’s certificate</button><button type="button" class="button-2">The VLAN on the switch</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">The shared secret, and whether the server knows this switch.</strong> A bad certificate leads to a reject, which is a reply. A server drops a request without an answer if it doesn’t know the switch, or if the Message-Authenticator is wrong because the secrets differ.</p></div>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc3748">RFC 3748</a>, sections 4.1 to 4.3 and 5.3.1, for EAP.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc2865">RFC 2865</a> for RADIUS, <a href="https://www.rfc-editor.org/rfc/rfc3579">RFC 3579</a>, sections 2 and 3, for EAP inside RADIUS, and <a href="https://www.rfc-editor.org/rfc/rfc3580">RFC 3580</a>, section 3, for its use with 802.1X. <a href="https://www.rfc-editor.org/rfc/rfc5080">RFC 5080</a>, section 2.1, for State.</li>
+<li>FreeRADIUS 3.2.5, the comments in <code>proxy.conf</code>, for load balancing with EAP.</li>
+<li><a href="https://blastradius.fail/">blastradius.fail</a> for the attack and the repairs.</li>
+<li>Both checks were recalculated for every packet in the captures, and all of them match.</li>
+</ul><section data-footnotes class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-lost">
+<p>Nobody confirms a Success either, so it can get lost. A laptop may therefore conclude that the login succeeded if its method has finished and only the Success is missing. <a href="#user-content-fnref-lost" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-split">
+<p>An attribute can carry at most 253 bytes, because its length is stored in a single byte. <a href="#user-content-fnref-split" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/dot1x/eap-tls/">Next chapter<strong>EAP-TLS: logging in with certificates</strong></a><p class="next-before">Previous chapter: <a href="/protocols/dot1x/port/">2. The port and EAPOL</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

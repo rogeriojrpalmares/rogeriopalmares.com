@@ -1,0 +1,322 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HTTP and APIs with Requests (Python deep dive) | Rogerio Palmares</title><meta name="description" content="GET and POST with the Requests library, status codes, JSON, query parameters, downloading files, forms, tokens and sessions, timeouts, errors and certificate checks, against a small practice API."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/requests/"><meta property="og:title" content="HTTP and APIs with Requests (Python deep dive)"><meta property="og:description" content="GET and POST with the Requests library, status codes, JSON, query parameters, downloading files, forms, tokens and sessions, timeouts, errors and certificate checks, against a small practice API."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/requests/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"HTTP and APIs with Requests (Python deep dive)","headline":"HTTP and APIs with Requests (Python deep dive)","description":"GET and POST with the Requests library, status codes, JSON, query parameters, downloading files, forms, tokens and sessions, timeouts, errors and certificate checks, against a small practice API.","url":"https://rogeriopalmares.com/protocols/python/requests/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 17 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests" aria-current="page"><span></span></a></li></ol></nav><h1 class="big">HTTP and APIs with Requests</h1><p class="lede">After this chapter you can read from an API, send data to it, download a file, and deal with the ways in which a request fails.</p><p class="needs">Builds on <a href="/protocols/python/environments/">15. PATH, Python versions and Pipenv</a> and <a href="/protocols/python/errors/">9. Errors and exceptions</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#an-api-to-practise-with">An API to practise with</a></li><li><a href="#ask-for-a-page">Ask for a page</a></li><li><a href="#read-json">Read JSON</a></li><li><a href="#download-an-image">Download an image</a></li><li><a href="#send-data">Send data</a></li><li><a href="#when-the-request-fails">When the request fails</a></li><li><a href="#certificates">Certificates</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>Network controllers, monitoring systems and inventories such as NetBox have an <strong>API</strong>, an address to which a script sends HTTP requests and gets data back. Python can do that with its standard library. The library <strong>Requests</strong> does the same with far less code.</p>
+<p>Requests isn’t part of Python, so these examples don’t run on this page. Install it in the environment of your project, as in <a href="/protocols/python/environments/#start-a-project">chapter 15</a>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ pipenv install requests</span></span></code></pre>
+<h2 id="an-api-to-practise-with">An API to practise with</h2>
+<p>You don’t need a controller for this chapter. The script below is a small web server for your own computer, with an inventory of two switches. It uses only the standard library. You don’t have to understand it. Save it as <code>practice_api.py</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="practice_api.py"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> json</span></span>
+<span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> struct</span></span>
+<span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> time</span></span>
+<span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> zlib</span></span>
+<span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> http.server </span><span style="color:#A0111F">import</span><span style="color:#010409"> BaseHTTPRequestHandler, ThreadingHTTPServer</span></span>
+<span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> urllib.parse </span><span style="color:#A0111F">import</span><span style="color:#010409"> parse_qs, urlsplit</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#023B95">DEVICES</span><span style="color:#A0111F"> =</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw1&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Dublin&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw2&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Cork&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.1.11&quot;</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> picture</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;A blue square of 64 by 64 pixels in PNG format.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> part</span><span style="color:#010409">(name, data):</span></span>
+<span class="line"><span style="color:#010409">        check </span><span style="color:#A0111F">=</span><span style="color:#010409"> struct.pack(</span><span style="color:#032563">&quot;&gt;I&quot;</span><span style="color:#010409">, zlib.crc32(name </span><span style="color:#A0111F">+</span><span style="color:#010409"> data))</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> struct.pack(</span><span style="color:#032563">&quot;&gt;I&quot;</span><span style="color:#010409">, </span><span style="color:#512598">len</span><span style="color:#010409">(data)) </span><span style="color:#A0111F">+</span><span style="color:#010409"> name </span><span style="color:#A0111F">+</span><span style="color:#010409"> data </span><span style="color:#A0111F">+</span><span style="color:#010409"> check</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">    header </span><span style="color:#A0111F">=</span><span style="color:#010409"> struct.pack(</span><span style="color:#032563">&quot;&gt;IIBBBBB&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">64</span><span style="color:#010409">, </span><span style="color:#023B95">64</span><span style="color:#010409">, </span><span style="color:#023B95">8</span><span style="color:#010409">, </span><span style="color:#023B95">2</span><span style="color:#010409">, </span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#023B95">0</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">    rows </span><span style="color:#A0111F">=</span><span style="color:#010409"> (</span><span style="color:#A0111F">b</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">\0</span><span style="color:#032563">&quot;</span><span style="color:#A0111F"> +</span><span style="color:#A0111F"> b</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">\x1f\x5f\xa8</span><span style="color:#032563">&quot;</span><span style="color:#A0111F"> *</span><span style="color:#023B95"> 64</span><span style="color:#010409">) </span><span style="color:#A0111F">*</span><span style="color:#023B95"> 64</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> (</span></span>
+<span class="line"><span style="color:#A0111F">        b</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">\x89</span><span style="color:#032563">PNG</span><span style="color:#A0111F">\r\n\x1a\n</span><span style="color:#032563">&quot;</span><span style="color:#A0111F"> +</span><span style="color:#010409"> part(</span><span style="color:#A0111F">b</span><span style="color:#032563">&quot;IHDR&quot;</span><span style="color:#010409">, header)</span></span>
+<span class="line"><span style="color:#A0111F">        +</span><span style="color:#010409"> part(</span><span style="color:#A0111F">b</span><span style="color:#032563">&quot;IDAT&quot;</span><span style="color:#010409">, zlib.compress(rows)) </span><span style="color:#A0111F">+</span><span style="color:#010409"> part(</span><span style="color:#A0111F">b</span><span style="color:#032563">&quot;IEND&quot;</span><span style="color:#010409">, </span><span style="color:#A0111F">b</span><span style="color:#032563">&quot;&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">    )</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Handler</span><span style="color:#010409">(</span><span style="color:#023B95">BaseHTTPRequestHandler</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> answer</span><span style="color:#010409">(self, status, body, kind</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;application/json&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> kind </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;application/json&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            body </span><span style="color:#A0111F">=</span><span style="color:#010409"> json.dumps(body).encode()</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.send_response(status)</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.send_header(</span><span style="color:#032563">&quot;Content-Type&quot;</span><span style="color:#010409">, kind)</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.send_header(</span><span style="color:#032563">&quot;Content-Length&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">str</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(body)))</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.end_headers()</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.wfile.write(body)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> do_GET</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#010409">        url </span><span style="color:#A0111F">=</span><span style="color:#010409"> urlsplit(</span><span style="color:#023B95">self</span><span style="color:#010409">.path)</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> url.path </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;/&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">200</span><span style="color:#010409">, </span><span style="color:#A0111F">b</span><span style="color:#032563">&quot;&lt;h1&gt;Practice API&lt;/h1&gt;&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;text/html; charset=utf-8&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">        elif</span><span style="color:#010409"> url.path </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;/picture.png&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">200</span><span style="color:#010409">, picture(), </span><span style="color:#032563">&quot;image/png&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">        elif</span><span style="color:#010409"> url.path </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;/slow&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            time.sleep(</span><span style="color:#023B95">5</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">200</span><span style="color:#010409">, {</span><span style="color:#032563">&quot;waited&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">5</span><span style="color:#010409">})</span></span>
+<span class="line"><span style="color:#A0111F">        elif</span><span style="color:#010409"> url.path </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;/api/devices&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            site </span><span style="color:#A0111F">=</span><span style="color:#010409"> parse_qs(url.query).get(</span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">, [</span><span style="color:#023B95">None</span><span style="color:#010409">])[</span><span style="color:#023B95">0</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">            found </span><span style="color:#A0111F">=</span><span style="color:#010409"> [d </span><span style="color:#A0111F">for</span><span style="color:#010409"> d </span><span style="color:#A0111F">in</span><span style="color:#023B95"> DEVICES</span><span style="color:#010409">.values() </span><span style="color:#A0111F">if</span><span style="color:#010409"> site </span><span style="color:#A0111F">in</span><span style="color:#010409"> (</span><span style="color:#023B95">None</span><span style="color:#010409">, d[</span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">])]</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">200</span><span style="color:#010409">, found)</span></span>
+<span class="line"><span style="color:#A0111F">        elif</span><span style="color:#010409"> url.path.removeprefix(</span><span style="color:#032563">&quot;/api/devices/&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">in</span><span style="color:#023B95"> DEVICES</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">200</span><span style="color:#010409">, </span><span style="color:#023B95">DEVICES</span><span style="color:#010409">[url.path.removeprefix(</span><span style="color:#032563">&quot;/api/devices/&quot;</span><span style="color:#010409">)])</span></span>
+<span class="line"><span style="color:#A0111F">        else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">404</span><span style="color:#010409">, {</span><span style="color:#032563">&quot;error&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;not found&quot;</span><span style="color:#010409">})</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> do_POST</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#010409">        body </span><span style="color:#A0111F">=</span><span style="color:#023B95"> self</span><span style="color:#010409">.rfile.read(</span><span style="color:#023B95">int</span><span style="color:#010409">(</span><span style="color:#023B95">self</span><span style="color:#010409">.headers.get(</span><span style="color:#032563">&quot;Content-Length&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">0</span><span style="color:#010409">))).decode()</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#023B95"> self</span><span style="color:#010409">.path </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;/login&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            form </span><span style="color:#A0111F">=</span><span style="color:#010409"> parse_qs(body)</span></span>
+<span class="line"><span style="color:#A0111F">            if</span><span style="color:#010409"> form.get(</span><span style="color:#032563">&quot;username&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">==</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;ana&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">and</span><span style="color:#010409"> form.get(</span><span style="color:#032563">&quot;password&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">==</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;lab&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#023B95">                self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">200</span><span style="color:#010409">, {</span><span style="color:#032563">&quot;token&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;abc123&quot;</span><span style="color:#010409">})</span></span>
+<span class="line"><span style="color:#A0111F">            else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#023B95">                self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">401</span><span style="color:#010409">, {</span><span style="color:#032563">&quot;error&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;wrong username or password&quot;</span><span style="color:#010409">})</span></span>
+<span class="line"><span style="color:#A0111F">        elif</span><span style="color:#023B95"> self</span><span style="color:#010409">.path </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;/api/devices&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">404</span><span style="color:#010409">, {</span><span style="color:#032563">&quot;error&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;not found&quot;</span><span style="color:#010409">})</span></span>
+<span class="line"><span style="color:#A0111F">        elif</span><span style="color:#023B95"> self</span><span style="color:#010409">.headers.get(</span><span style="color:#032563">&quot;Authorization&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;Bearer abc123&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">401</span><span style="color:#010409">, {</span><span style="color:#032563">&quot;error&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;log in first&quot;</span><span style="color:#010409">})</span></span>
+<span class="line"><span style="color:#A0111F">        else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            device </span><span style="color:#A0111F">=</span><span style="color:#010409"> json.loads(body)</span></span>
+<span class="line"><span style="color:#023B95">            DEVICES</span><span style="color:#010409">[device[</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">]] </span><span style="color:#A0111F">=</span><span style="color:#010409"> device</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.answer(</span><span style="color:#023B95">201</span><span style="color:#010409">, device)</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">ThreadingHTTPServer((</span><span style="color:#032563">&quot;127.0.0.1&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">8000</span><span style="color:#010409">), Handler).serve_forever()</span></span></code></pre>
+<p>Start it in one terminal, and leave it running:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ python3 practice_api.py</span></span></code></pre>
+<p>It listens on 127.0.0.1, so only your own computer can reach it. Write the examples below into a script and run it in a second terminal. Ctrl+C stops the server.</p>
+<h2 id="ask-for-a-page">Ask for a page</h2>
+<p><code>requests.get</code> sends a GET request and returns a <strong>response</strong>, an object with everything that the server sent back:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> requests</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#023B95">BASE</span><span style="color:#A0111F"> =</span><span style="color:#032563"> &quot;http://127.0.0.1:8000&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.get(</span><span style="color:#023B95">BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.status_code)                </span><span style="color:#59636E"># 200</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.headers[</span><span style="color:#032563">&quot;Content-Type&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># text/html; charset=utf-8</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.text)                       </span><span style="color:#59636E"># &lt;h1&gt;Practice API&lt;/h1&gt;</span></span></code></pre>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:644px"><svg viewBox="0 0 644 352" role="img" aria-labelledby="pr-title pr-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pr-title">An HTTP request and its response</title>
+<desc id="pr-desc">The script sends a request with the method POST and the path /api/devices, a header Authorization and a JSON body. The server answers with the status 201 Created, a header Content-Type and a JSON body. In Python these are status_code, headers and json.</desc>
+<defs>
+<marker id="pr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t" x="16" y="24">your script</text>
+<text class="d-t" x="560" y="24">the server</text>
+<line class="d-lifeline" x1="50" y1="36" x2="50" y2="348"/>
+<line class="d-lifeline" x1="594" y1="36" x2="594" y2="348"/>
+<rect class="d-node" x="90" y="44" width="464" height="126" rx="8"/>
+<text class="d-t" x="106" y="68">Request</text>
+<text class="d-s" x="106" y="94">method</text>
+<text class="d-s d-mono" x="180" y="94">POST /api/devices</text>
+<text class="d-s d-mono" x="430" y="94">post(url)</text>
+<text class="d-s" x="106" y="122">headers</text>
+<text class="d-s d-mono" x="180" y="122">Authorization: Bearer abc123</text>
+<text class="d-s d-mono" x="430" y="122">headers=...</text>
+<text class="d-s" x="106" y="150">body</text>
+<text class="d-s d-mono" x="180" y="150">{"name": "sw3", ...}</text>
+<text class="d-s d-mono" x="430" y="150">json=...</text>
+<line class="d-msg" x1="52" y1="184" x2="592" y2="184" marker-end="url(#pr-a)"/>
+<rect class="d-node-hi" x="90" y="200" width="464" height="126" rx="8"/>
+<text class="d-t" x="106" y="224">Response</text>
+<text class="d-s" x="106" y="250">status</text>
+<text class="d-s d-mono" x="180" y="250">201 Created</text>
+<text class="d-s d-mono" x="430" y="250">.status_code</text>
+<text class="d-s" x="106" y="278">headers</text>
+<text class="d-s d-mono" x="180" y="278">Content-Type: application/json</text>
+<text class="d-s d-mono" x="430" y="278">.headers</text>
+<text class="d-s" x="106" y="306">body</text>
+<text class="d-s d-mono" x="180" y="306">{"name": "sw3", ...}</text>
+<text class="d-s d-mono" x="430" y="306">.json()</text>
+<line class="d-msg" x1="592" y1="340" x2="52" y2="340" marker-end="url(#pr-a)"/>
+</svg>
+</div><figcaption><p><strong>One request and its response.</strong> The request has a method, a path, headers and, with a POST, a body. The response has a status code, headers and a body, and each has its attribute in Python.</p></figcaption></figure>
+<p>The <strong>status code</strong> says how it went. Its first digit gives the group:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Means</th>
+<th>For example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2xx</td>
+<td>it worked</td>
+<td>200 OK, 201 Created, 204 No Content</td>
+</tr>
+<tr>
+<td>3xx</td>
+<td>look somewhere else</td>
+<td>301 Moved Permanently. Requests follows it by itself.</td>
+</tr>
+<tr>
+<td>4xx</td>
+<td>the request was wrong</td>
+<td>401 not logged in, 403 not allowed, 404 not found, 429 too many requests</td>
+</tr>
+<tr>
+<td>5xx</td>
+<td>the server failed</td>
+<td>500 internal error, 503 not available</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>timeout=5</code> is important. Without it, Requests waits as long as the server says nothing, and that can be for ever. The <a href="#when-the-request-fails">section on failures</a> returns to it.</p>
+<h2 id="read-json">Read JSON</h2>
+<p>Many APIs answer in <strong>JSON</strong>, a text format for lists, dictionaries and single values. <code>json()</code> turns the answer into the Python values you know:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#010409">response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.get(</span><span style="color:#023B95">BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/api/devices&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">devices </span><span style="color:#A0111F">=</span><span style="color:#010409"> response.json()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">type</span><span style="color:#010409">(devices))    </span><span style="color:#59636E"># &lt;class &#39;list&#39;&gt;</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> device </span><span style="color:#A0111F">in</span><span style="color:#010409"> devices:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(device[</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">], device[</span><span style="color:#032563">&quot;address&quot;</span><span style="color:#010409">])</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>&lt;class &#39;list&#39;&gt;</span></span>
+<span class="line"><span>sw1 10.255.0.11</span></span>
+<span class="line"><span>sw2 10.255.1.11</span></span></code></pre>
+<p><code>json()</code> stops with a <code>requests.exceptions.JSONDecodeError</code> if the body isn’t JSON. That often means that you got a login page or an error page in HTML. Print <code>response.text</code> to see it.</p>
+<h3 id="ask-for-a-part-of-the-data">Ask for a part of the data</h3>
+<p>What stands after the <code>?</code> in an address is called the <strong>query</strong>. Hand it over as a dictionary with <code>params</code>, and Requests builds the address:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#010409">response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.get(</span><span style="color:#023B95">BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/api/devices&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">params</span><span style="color:#A0111F">=</span><span style="color:#010409">{</span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Cork&quot;</span><span style="color:#010409">}, </span><span style="color:#702C00">timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.url)       </span><span style="color:#59636E"># http://127.0.0.1:8000/api/devices?site=Cork</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.json())</span></span>
+<span class="line"><span style="color:#59636E"># [{&#39;name&#39;: &#39;sw2&#39;, &#39;site&#39;: &#39;Cork&#39;, &#39;address&#39;: &#39;10.255.1.11&#39;}]</span></span></code></pre>
+<p>Don’t put the values into the address yourself. A space or an <code>&amp;</code> in one of them has to be written in another way there, and <code>params</code> takes care of that.</p>
+<p>Large APIs send their answers in pages, for example 50 devices at a time. The documentation of the API says how to ask for the next page. If your script finds exactly 50 or 100 devices, check whether there are more.</p>
+<h2 id="download-an-image">Download an image</h2>
+<p>A picture or a firmware image isn’t text. <code>response.content</code> holds the body as <a href="/protocols/python/data-structures/#bytes-what-is-on-the-wire">bytes</a>, and the file has to be opened in binary mode:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#010409">response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.get(</span><span style="color:#023B95">BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/picture.png&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;picture.png&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;wb&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#702C00">    file</span><span style="color:#010409">.write(response.content)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.content[:</span><span style="color:#023B95">4</span><span style="color:#010409">])    </span><span style="color:#59636E"># b&#39;\x89PNG&#39;</span></span></code></pre>
+<p>Open <code>picture.png</code>, and you will see a blue square.</p>
+<p>This holds the whole file in memory. For a large one, such as a software image of a switch, use <code>stream=True</code> and write it piece by piece:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#010409"> requests.get(</span><span style="color:#023B95">BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/picture.png&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">stream</span><span style="color:#A0111F">=</span><span style="color:#023B95">True</span><span style="color:#010409">, </span><span style="color:#702C00">timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#010409"> response:</span></span>
+<span class="line"><span style="color:#010409">    response.raise_for_status()</span></span>
+<span class="line"><span style="color:#A0111F">    with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;large.png&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;wb&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        for</span><span style="color:#010409"> piece </span><span style="color:#A0111F">in</span><span style="color:#010409"> response.iter_content(</span><span style="color:#702C00">chunk_size</span><span style="color:#A0111F">=</span><span style="color:#023B95">65536</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#702C00">            file</span><span style="color:#010409">.write(piece)</span></span></code></pre>
+<p>Then compare the checksum with the one that the vendor publishes. A download can be damaged or incomplete even though the status was 200.</p>
+<h2 id="send-data">Send data</h2>
+<p>A POST request carries a body. There are two common forms, and the documentation of the API says which one it expects:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>The body is</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data={...}</code></td>
+<td>a form, as a browser sends it</td>
+<td>login pages</td>
+</tr>
+<tr>
+<td><code>json={...}</code></td>
+<td>JSON, with the matching header <code>Content-Type</code></td>
+<td>APIs that answer in JSON too</td>
+</tr>
+</tbody>
+</table></div>
+<p>Our server has a login that takes a form and returns a <strong>token</strong>, a piece of text that proves who we are in later requests:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#010409">response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.post(</span></span>
+<span class="line"><span style="color:#023B95">    BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/login&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#702C00">    data</span><span style="color:#A0111F">=</span><span style="color:#010409">{</span><span style="color:#032563">&quot;username&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;ana&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;password&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;lab&quot;</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#702C00">    timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">token </span><span style="color:#A0111F">=</span><span style="color:#010409"> response.json()[</span><span style="color:#032563">&quot;token&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.status_code, token)    </span><span style="color:#59636E"># 200 abc123</span></span></code></pre>
+<p>The token goes into the header <code>Authorization</code>. With it, we may add a switch:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#010409">response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.post(</span></span>
+<span class="line"><span style="color:#023B95">    BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/api/devices&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#702C00">    json</span><span style="color:#A0111F">=</span><span style="color:#010409">{</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Galway&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.2.11&quot;</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#702C00">    headers</span><span style="color:#A0111F">=</span><span style="color:#010409">{</span><span style="color:#032563">&quot;Authorization&quot;</span><span style="color:#010409">: </span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;Bearer </span><span style="color:#A0111F">{</span><span style="color:#010409">token</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#702C00">    timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.status_code)    </span><span style="color:#59636E"># 201</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.json())</span></span>
+<span class="line"><span style="color:#59636E"># {&#39;name&#39;: &#39;sw3&#39;, &#39;site&#39;: &#39;Galway&#39;, &#39;address&#39;: &#39;10.255.2.11&#39;}</span></span></code></pre>
+<p>In your scripts, read the password or the token from an <a href="/protocols/python/os-module/#environment-variables">environment variable</a> and don’t write it into the code. For a system that takes a username and password with every request, use <code>auth=(username, password)</code>. By convention, <code>requests.put</code> replaces an entry, <code>requests.patch</code> changes some of its fields and <code>requests.delete</code> removes it.</p>
+<h3 id="a-session-for-several-requests">A session for several requests</h3>
+<p>A <strong>session</strong> keeps settings from one request to the next, so the header is written once. It also reuses the TCP connection, which saves a new handshake for each request to the same server:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#010409"> requests.Session() </span><span style="color:#A0111F">as</span><span style="color:#010409"> session:</span></span>
+<span class="line"><span style="color:#010409">    session.headers[</span><span style="color:#032563">&quot;Authorization&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;Bearer </span><span style="color:#A0111F">{</span><span style="color:#010409">token</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> number </span><span style="color:#A0111F">in</span><span style="color:#010409"> (</span><span style="color:#023B95">4</span><span style="color:#010409">, </span><span style="color:#023B95">5</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">        response </span><span style="color:#A0111F">=</span><span style="color:#010409"> session.post(</span></span>
+<span class="line"><span style="color:#023B95">            BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/api/devices&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#702C00">            json</span><span style="color:#A0111F">=</span><span style="color:#010409">{</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;sw</span><span style="color:#A0111F">{</span><span style="color:#010409">number</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Galway&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">                  &quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;10.255.2.</span><span style="color:#A0111F">{</span><span style="color:#010409">number </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 9</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#702C00">            timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">        )</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(response.status_code)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(session.get(</span><span style="color:#023B95">BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/api/devices&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">).json()))</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>201</span></span>
+<span class="line"><span>201</span></span>
+<span class="line"><span>5</span></span></code></pre>
+<p>A session also keeps cookies, which some controllers use in place of a token.</p>
+<h2 id="when-the-request-fails">When the request fails</h2>
+<p>There are two kinds of failure, and Requests treats them differently.</p>
+<p><strong>An answer with an error code.</strong> Python doesn’t raise an exception here, because an answer did arrive. If you don’t check, the script goes on with an error message in place of the data:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#010409">response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.get(</span><span style="color:#023B95">BASE</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;/api/devices/sw9&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.status_code)    </span><span style="color:#59636E"># 404</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(response.json())         </span><span style="color:#59636E"># {&#39;error&#39;: &#39;not found&#39;}</span></span></code></pre>
+<p><code>raise_for_status()</code> turns a code of 400 or more into an exception, and does nothing otherwise. Call it after every request, unless you look at the code yourself.</p>
+<p><strong>No answer at all.</strong> If the server can’t be reached, refuses the connection or takes too long, Requests raises an exception by itself. This function deals with all of them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> fetch</span><span style="color:#010409">(path):</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">        response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.get(</span><span style="color:#023B95">BASE</span><span style="color:#A0111F"> +</span><span style="color:#010409"> path, </span><span style="color:#702C00">timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">2</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">        response.raise_for_status()</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> response.json()</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#010409"> requests.exceptions.HTTPError </span><span style="color:#A0111F">as</span><span style="color:#010409"> error:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">path</span><span style="color:#A0111F">}</span><span style="color:#032563">: the server answered </span><span style="color:#A0111F">{</span><span style="color:#010409">error.response.status_code</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#010409"> requests.exceptions.Timeout:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">path</span><span style="color:#A0111F">}</span><span style="color:#032563">: no answer within 2 seconds&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#010409"> requests.exceptions.ConnectionError:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">path</span><span style="color:#A0111F">}</span><span style="color:#032563">: can&#39;t connect&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#023B95"> None</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(fetch(</span><span style="color:#032563">&quot;/api/devices/sw1&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#010409">fetch(</span><span style="color:#032563">&quot;/api/devices/sw9&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">fetch(</span><span style="color:#032563">&quot;/slow&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>{&#39;name&#39;: &#39;sw1&#39;, &#39;site&#39;: &#39;Dublin&#39;, &#39;address&#39;: &#39;10.255.0.11&#39;}</span></span>
+<span class="line"><span>/api/devices/sw9: the server answered 404</span></span>
+<span class="line"><span>/slow: no answer within 2 seconds</span></span></code></pre>
+<p>Stop the server with Ctrl+C and run it again, and you will see <code>can&#39;t connect</code> three times, with <code>None</code> after the first. All these exceptions belong to <code>requests.exceptions.RequestException</code>, so one <code>except</code> with that name catches every one. A certificate that can’t be checked, which the last section is about, also counts as a <code>ConnectionError</code>, so print the message of the exception if you can’t explain it.</p>
+<p>The timeout isn’t a limit for the whole request. It is the longest time that Requests waits for a connection, and then for the next bytes from the server. <code>timeout=(3, 30)</code> sets the two separately, which suits a server that is quick to accept and slow to calculate.</p>
+<p><a href="/protocols/python/errors/#try-again">Chapter 9</a> shows how to try again. A timeout or a 503 may be gone a moment later. A 401 or a 404 will be the same the next time.</p>
+<h2 id="certificates">Certificates</h2>
+<p>With an address that begins with <code>https</code>, Requests checks the certificate of the server and stops with an <code>SSLError</code> if it can’t trust it. A controller with a certificate that it signed itself is a common reason.</p>
+<p>You can switch the check off with <code>verify=False</code>, but don’t. Your script then sends its password to whatever answers at that address. Give Requests the certificate of your own certificate authority instead:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#010409">response </span><span style="color:#A0111F">=</span><span style="color:#010409"> requests.get(</span></span>
+<span class="line"><span style="color:#032563">    &quot;https://controller.example.net/api/devices&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#702C00">    verify</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;/etc/ssl/certs/company-ca.pem&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#702C00">    timeout</span><span style="color:#A0111F">=</span><span style="color:#023B95">5</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">)</span></span></code></pre>
+<h2 id="practise">Practise</h2>
+<p>With the practice server running:</p>
+<ol>
+<li>Print a table of all devices with name, site and address, sorted by address.</li>
+<li>Write the devices to a CSV file, as in <a href="/protocols/python/csv/#write-rows">chapter 12</a>.</li>
+<li>Read a CSV file with new switches and add each of them with a POST. Report the ones that failed, and go on with the rest.</li>
+<li>Log in with a wrong password. Which exception does <code>raise_for_status()</code> raise?</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Requests documentation, <a href="https://requests.readthedocs.io/en/latest/user/quickstart/">Quickstart</a> and <a href="https://requests.readthedocs.io/en/latest/user/advanced/">Advanced usage</a>, on sessions, timeouts and certificates. The output is from Requests 2.34.2.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110</a> defines the HTTP methods and status codes, and <a href="https://www.rfc-editor.org/rfc/rfc6585#section-4">RFC 6585</a> adds 429.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc6750">RFC 6750</a> describes the header <code>Authorization</code> with a <code>Bearer</code> token.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python-oop/">That was the last chapter. Next deep dive<strong>Python OOP</strong>Deep dive, 8 chapters</a><p class="next-before">Previous chapter: <a href="/protocols/python/testing/">16. Unit tests with unittest</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

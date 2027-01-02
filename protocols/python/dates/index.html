@@ -1,0 +1,207 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dates, times and time zones (Python deep dive) | Rogerio Palmares</title><meta name="description" content="date, time, datetime and timedelta, strptime, strftime and ISO 8601, naive and aware datetimes, UTC, zoneinfo and daylight saving time."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/dates/"><meta property="og:title" content="Dates, times and time zones (Python deep dive)"><meta property="og:description" content="date, time, datetime and timedelta, strptime, strftime and ISO 8601, naive and aware datetimes, UTC, zoneinfo and daylight saving time."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/dates/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Dates, times and time zones (Python deep dive)","headline":"Dates, times and time zones (Python deep dive)","description":"date, time, datetime and timedelta, strptime, strftime and ISO 8601, naive and aware datetimes, UTC, zoneinfo and daylight saving time.","url":"https://rogeriopalmares.com/protocols/python/dates/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 13 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones" aria-current="page"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Dates, times and time zones</h1><p class="lede">After this chapter you can calculate how long an outage lasted, how many days a certificate is still valid, and which local time a log in UTC refers to.</p><p class="needs">Builds on <a href="/protocols/python/functions/">5. Functions</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#dates">Dates</a></li><li><a href="#dates-with-a-time">Dates with a time</a></li><li><a href="#from-text-and-back">From text and back</a></li><li><a href="#time-zones">Time zones</a></li><li><a href="#seconds-since-1970">Seconds since 1970</a></li><li><a href="#which-certificates-expire-soon">Which certificates expire soon?</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>The module <code>datetime</code> calculates with dates and times. It knows the length of the months and the leap years, so that you don’t have to.</p>
+<p>It has four types that you will use:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Holds</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>date</code></td>
+<td>a day</td>
+<td>the end of a support contract</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>a time of day, without a day</td>
+<td>the start of the nightly backup</td>
+</tr>
+<tr>
+<td><code>datetime</code></td>
+<td>a day and a time</td>
+<td>a line in a log</td>
+</tr>
+<tr>
+<td><code>timedelta</code></td>
+<td>a length of time</td>
+<td>the duration of an outage</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="dates">Dates</h2>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> datetime </span><span style="color:#A0111F">import</span><span style="color:#010409"> date, timedelta</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">support_ends </span><span style="color:#A0111F">=</span><span style="color:#010409"> date(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">3</span><span style="color:#010409">, </span><span style="color:#023B95">31</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(support_ends)               </span><span style="color:#59636E"># 2027-03-31</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(support_ends.year)          </span><span style="color:#59636E"># 2027</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(support_ends.isoweekday())  </span><span style="color:#59636E"># 3</span></span></code></pre>
+<p>The order is always year, month, day. <code>isoweekday</code> counts from Monday as 1 to Sunday as 7. The similar method <code>weekday</code> counts from 0.</p>
+<p>If you subtract one date from another, you get a <code>timedelta</code>. You can also add one to a date:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">today </span><span style="color:#A0111F">=</span><span style="color:#010409"> date(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">left </span><span style="color:#A0111F">=</span><span style="color:#010409"> support_ends </span><span style="color:#A0111F">-</span><span style="color:#010409"> today</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(left.days)                       </span><span style="color:#59636E"># 76</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(today </span><span style="color:#A0111F">+</span><span style="color:#010409"> timedelta(</span><span style="color:#702C00">days</span><span style="color:#A0111F">=</span><span style="color:#023B95">90</span><span style="color:#010409">))      </span><span style="color:#59636E"># 2027-04-14</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(support_ends </span><span style="color:#A0111F">&lt;</span><span style="color:#010409"> today)            </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>In a real script, <code>today = date.today()</code> gives the current day. A <code>timedelta</code> has days and weeks but no months, because a month has no fixed length.</p>
+<h2 id="dates-with-a-time">Dates with a time</h2>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> datetime </span><span style="color:#A0111F">import</span><span style="color:#010409"> datetime</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">down </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">9</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">2</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">up </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">9</span><span style="color:#010409">, </span><span style="color:#023B95">52</span><span style="color:#010409">, </span><span style="color:#023B95">41</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">outage </span><span style="color:#A0111F">=</span><span style="color:#010409"> up </span><span style="color:#A0111F">-</span><span style="color:#010409"> down</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(outage)                          </span><span style="color:#59636E"># 0:38:39</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(outage.total_seconds())          </span><span style="color:#59636E"># 2319.0</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(outage </span><span style="color:#A0111F">&gt;</span><span style="color:#010409"> timedelta(</span><span style="color:#702C00">minutes</span><span style="color:#A0111F">=</span><span style="color:#023B95">30</span><span style="color:#010409">))  </span><span style="color:#59636E"># True</span></span></code></pre>
+<p>For a length of time, use <code>total_seconds()</code>. The attribute <code>seconds</code> looks like the same thing but leaves out whole days, so an outage of one day and 5 minutes would have 300 <code>seconds</code>.</p>
+<h2 id="from-text-and-back">From text and back</h2>
+<p>The time in a log or an API is text. If it is in the standard form <strong>ISO 8601</strong>, with year, month and day in this order, one method reads it and one writes it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">moment </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime.fromisoformat(</span><span style="color:#032563">&quot;2027-01-14T09:14:02&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(moment.hour)          </span><span style="color:#59636E"># 9</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(moment.isoformat())   </span><span style="color:#59636E"># 2027-01-14T09:14:02</span></span></code></pre>
+<p>For any other form, describe it with codes. <code>strptime</code> reads text by such a description, and <code>strftime</code> writes it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">text </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;Jan 14 2027 09:14:02&quot;</span></span>
+<span class="line"><span style="color:#010409">moment </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime.strptime(text, </span><span style="color:#032563">&quot;</span><span style="color:#A0111F">%b</span><span style="color:#A0111F"> %d</span><span style="color:#032563"> %Y %H:%M:%S&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(moment)                                </span><span style="color:#59636E"># 2027-01-14 09:14:02</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(moment.strftime(</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">%d</span><span style="color:#032563">/%m/%Y %H:%M&quot;</span><span style="color:#010409">))     </span><span style="color:#59636E"># 14/01/2027 09:14</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">moment:</span><span style="color:#A0111F">%</span><span style="color:#010409">A, </span><span style="color:#A0111F">%</span><span style="color:#010409">d </span><span style="color:#A0111F">%</span><span style="color:#010409">B</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)                 </span><span style="color:#59636E"># Thursday, 14 January</span></span></code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Stands for</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%Y</code></td>
+<td>the year</td>
+<td>2027</td>
+</tr>
+<tr>
+<td><code>%m</code>, <code>%b</code>, <code>%B</code></td>
+<td>the month as a number, short name or full name</td>
+<td>01, Jan, January</td>
+</tr>
+<tr>
+<td><code>%d</code></td>
+<td>the day of the month</td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>%H</code>, <code>%M</code>, <code>%S</code></td>
+<td>hour from 00 to 23, minute, second</td>
+<td>09, 14, 02</td>
+</tr>
+<tr>
+<td><code>%A</code></td>
+<td>the day of the week</td>
+<td>Thursday</td>
+</tr>
+<tr>
+<td><code>%z</code></td>
+<td>the difference to UTC</td>
+<td>+0100</td>
+</tr>
+</tbody>
+</table></div>
+<p>The names of months and days follow the language settings of the program, and are English unless the script changes them. If the text doesn’t match the description, <code>strptime</code> stops with a <code>ValueError</code>. To remember which is which, read <code>p</code> as “parse” and <code>f</code> as “format”.</p>
+<h3 id="logs-without-a-year">Logs without a year</h3>
+<p>The classic syslog format has no year. Don’t let <code>strptime</code> guess, because it takes 1900. That is also the wrong answer for 29 February, which didn’t exist in 1900. Put the year in front of the text yourself:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">line </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;Feb 29 23:58:10 r1 %SYS-5-RESTART: System restarted&quot;</span></span>
+<span class="line"><span style="color:#010409">stamp </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime.strptime(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;2028 </span><span style="color:#A0111F">{</span><span style="color:#010409">line[:</span><span style="color:#023B95">15</span><span style="color:#010409">]</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;%Y </span><span style="color:#A0111F">%b</span><span style="color:#A0111F"> %d</span><span style="color:#032563"> %H:%M:%S&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(stamp)    </span><span style="color:#59636E"># 2028-02-29 23:58:10</span></span></code></pre>
+<p>A log that runs over New Year has lines from two years, so a script needs to watch for the month going from December back to January.</p>
+<h2 id="time-zones">Time zones</h2>
+<p>A router in Dublin and one in New York both log an event at 09:14. Did it happen at the same moment? The text alone can’t tell you. Python makes the same distinction:</p>
+<ul>
+<li>A <strong>naive</strong> datetime has no time zone. All the examples above were naive.</li>
+<li>An <strong>aware</strong> datetime knows its difference to <strong>UTC</strong>, the common reference time of the world.</li>
+</ul>
+<p><code>timezone.utc</code> creates an aware one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> datetime </span><span style="color:#A0111F">import</span><span style="color:#010409"> timezone</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">event </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">9</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">2</span><span style="color:#010409">, </span><span style="color:#702C00">tzinfo</span><span style="color:#A0111F">=</span><span style="color:#010409">timezone.utc)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(event)          </span><span style="color:#59636E"># 2027-01-14 09:14:02+00:00</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(moment)         </span><span style="color:#59636E"># 2027-01-14 09:14:02</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(event </span><span style="color:#A0111F">==</span><span style="color:#010409"> moment)    </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>The <code>+00:00</code> shows that it is aware. Python never considers a naive and an aware datetime equal, and it refuses to subtract or order them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(event </span><span style="color:#A0111F">-</span><span style="color:#010409"> moment)</span></span>
+<span class="line"><span style="color:#59636E"># TypeError: can&#39;t subtract offset-naive and offset-aware datetimes</span></span></code></pre>
+<p>That is a protection against wrong results. Decide which zone the naive one is in, and add it with <code>replace</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">aware </span><span style="color:#A0111F">=</span><span style="color:#010409"> moment.replace(</span><span style="color:#702C00">tzinfo</span><span style="color:#A0111F">=</span><span style="color:#010409">timezone.utc)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(aware </span><span style="color:#A0111F">-</span><span style="color:#010409"> event)    </span><span style="color:#59636E"># 0:00:00</span></span></code></pre>
+<p>For the current time, always ask for UTC: <code>datetime.now(timezone.utc)</code>. You may see <code>datetime.utcnow()</code> in older code. It returns a naive datetime, which other methods then take for local time, and it has been deprecated since Python 3.12.</p>
+<h3 id="show-a-time-in-another-zone">Show a time in another zone</h3>
+<p><code>ZoneInfo</code> knows the rules of each region by a name such as <code>Europe/Dublin</code>, including the change to summer time. <code>astimezone</code> converts, and the moment stays the same:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> zoneinfo </span><span style="color:#A0111F">import</span><span style="color:#010409"> ZoneInfo</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">event </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">7</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">9</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">2</span><span style="color:#010409">, </span><span style="color:#702C00">tzinfo</span><span style="color:#A0111F">=</span><span style="color:#010409">timezone.utc)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(event.astimezone(ZoneInfo(</span><span style="color:#032563">&quot;Europe/Dublin&quot;</span><span style="color:#010409">)))</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(event.astimezone(ZoneInfo(</span><span style="color:#032563">&quot;America/New_York&quot;</span><span style="color:#010409">)))</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>2027-07-14 10:14:02+01:00</span></span>
+<span class="line"><span>2027-07-14 05:14:02-04:00</span></span></code></pre>
+<p>This example and the next one have no Run button, because the Python in your browser has no list of time zones. macOS and Linux usually have one. On Windows, install the package <code>tzdata</code> with pip, or <code>ZoneInfo</code> stops with a <code>ZoneInfoNotFoundError</code>.</p>
+<h3 id="daylight-saving-time">Daylight saving time</h3>
+<p>A maintenance window from 00:30 to 03:30 in Dublin lasts three hours, except in the night when the clocks go forward. In 2027 that is 28 March:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#010409">dublin </span><span style="color:#A0111F">=</span><span style="color:#010409"> ZoneInfo(</span><span style="color:#032563">&quot;Europe/Dublin&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">start </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">3</span><span style="color:#010409">, </span><span style="color:#023B95">28</span><span style="color:#010409">, </span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">, </span><span style="color:#702C00">tzinfo</span><span style="color:#A0111F">=</span><span style="color:#010409">dublin)</span></span>
+<span class="line"><span style="color:#010409">end </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">3</span><span style="color:#010409">, </span><span style="color:#023B95">28</span><span style="color:#010409">, </span><span style="color:#023B95">3</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">, </span><span style="color:#702C00">tzinfo</span><span style="color:#A0111F">=</span><span style="color:#010409">dublin)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(end </span><span style="color:#A0111F">-</span><span style="color:#010409"> start)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(end.astimezone(timezone.utc) </span><span style="color:#A0111F">-</span><span style="color:#010409"> start.astimezone(timezone.utc))</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>3:00:00</span></span>
+<span class="line"><span>2:00:00</span></span></code></pre>
+<p>The first result is wrong. If both times are in the same zone, Python subtracts what the clock on the wall shows. In UTC, there is no summer time, and the result is the time that really passes.</p>
+<p>So keep to one rule: convert to UTC when a time comes in, calculate and store in UTC, and convert to local time only to show it to a person.</p>
+<h2 id="seconds-since-1970">Seconds since 1970</h2>
+<p>Many APIs, and <code>os.stat</code> from <a href="/protocols/python/os-module/#size-and-time-of-a-file">chapter 11</a>, give a time as the number of seconds since 1 January 1970 in UTC. This is called a <strong>Unix timestamp</strong>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">moment </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime.fromtimestamp(</span><span style="color:#023B95">1799918042</span><span style="color:#010409">, </span><span style="color:#702C00">tz</span><span style="color:#A0111F">=</span><span style="color:#010409">timezone.utc)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(moment)                     </span><span style="color:#59636E"># 2027-01-14 09:14:02+00:00</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">int</span><span style="color:#010409">(moment.timestamp()))    </span><span style="color:#59636E"># 1799918042</span></span></code></pre>
+<p>Without <code>tz</code>, <code>fromtimestamp</code> returns a naive datetime in the local time of the computer. If the year you get is far in the future, the number is probably in milliseconds, so divide it by 1000 first.</p>
+<h2 id="which-certificates-expire-soon">Which certificates expire soon?</h2>
+<p>Two switches present a certificate for their web interface. This lists those that expire within 30 days:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">certificates </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw1.example.net&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;2027-02-02T23:59:59+00:00&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw2.example.net&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;2027-11-20T23:59:59+00:00&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">now </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">9</span><span style="color:#010409">, </span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#702C00">tzinfo</span><span style="color:#A0111F">=</span><span style="color:#010409">timezone.utc)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name, text </span><span style="color:#A0111F">in</span><span style="color:#010409"> certificates.items():</span></span>
+<span class="line"><span style="color:#010409">    left </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime.fromisoformat(text) </span><span style="color:#A0111F">-</span><span style="color:#010409"> now</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> left </span><span style="color:#A0111F">&lt;</span><span style="color:#010409"> timedelta(</span><span style="color:#702C00">days</span><span style="color:#A0111F">=</span><span style="color:#023B95">30</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">left.days</span><span style="color:#A0111F">}</span><span style="color:#032563"> days left&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># sw1.example.net: 19 days left</span></span></code></pre>
+<p><code>now</code> is fixed here, so that the example always prints the same. In your script, use <code>datetime.now(timezone.utc)</code>.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Print the day of the week on which each certificate expires.</li>
+<li>Calculate the availability in January 2027 with the outage of 38 minutes and 39 seconds, in percent. Dividing one <code>timedelta</code> by another gives a float.</li>
+<li>Read the times from the log in <a href="/protocols/python/files/">chapter 10</a> and calculate how long the interface was down.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation on <a href="https://docs.python.org/3/library/datetime.html">datetime</a>, its <a href="https://docs.python.org/3/library/datetime.html#format-codes">format codes</a> and <a href="https://docs.python.org/3/library/zoneinfo.html">zoneinfo</a>.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc3164#section-4.1.2">RFC 3164</a> describes the classic syslog timestamp, and <a href="https://www.rfc-editor.org/rfc/rfc5424#section-6.2.3">RFC 5424</a> the newer one with year and time zone.</li>
+<li>The IANA <a href="https://www.iana.org/time-zones">time zone database</a>, where the rules of the regions come from.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/modules/">Next chapter<strong>Modules, packages and the standard library</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/csv/">12. CSV files</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

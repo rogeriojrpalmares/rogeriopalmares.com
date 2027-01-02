@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Access proxy on a firewall (ZTNA deep dive) | Rogerio Palmares</title><meta name="description" content="The FortiGate access proxy: HTTPS and TCP forwarding, the virtual IP and server mapping, policies with security posture tags, the endpoint record, and the logs of an allowed and a denied request."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/ztna/firewall/"><meta property="og:title" content="Access proxy on a firewall (ZTNA deep dive)"><meta property="og:description" content="The FortiGate access proxy: HTTPS and TCP forwarding, the virtual IP and server mapping, policies with security posture tags, the endpoint record, and the logs of an allowed and a denied request."><meta property="og:url" content="https://rogeriopalmares.com/protocols/ztna/firewall/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Access proxy on a firewall (ZTNA deep dive)","headline":"Access proxy on a firewall (ZTNA deep dive)","description":"The FortiGate access proxy: HTTPS and TCP forwarding, the virtual IP and server mapping, policies with security posture tags, the endpoint record, and the logs of an allowed and a denied request.","url":"https://rogeriopalmares.com/protocols/ztna/firewall/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in ZTNA"><p><a href="/protocols/ztna/">ZTNA</a> deep dive, chapter 5 of 8</p><ol role="list"><li><a href="/protocols/ztna/overview/" aria-label="Chapter 1: How ZTNA works" title="How ZTNA works"><span></span></a></li><li><a href="/protocols/ztna/zero-trust/" aria-label="Chapter 2: Zero trust and NIST SP 800-207" title="Zero trust and NIST SP 800-207"><span></span></a></li><li><a href="/protocols/ztna/identity/" aria-label="Chapter 3: Identity and device posture" title="Identity and device posture"><span></span></a></li><li><a href="/protocols/ztna/broker/" aria-label="Chapter 4: Broker and connector" title="Broker and connector"><span></span></a></li><li><a href="/protocols/ztna/firewall/" aria-label="Chapter 5: Access proxy on a firewall" title="Access proxy on a firewall" aria-current="page"><span></span></a></li><li><a href="/protocols/ztna/products/" aria-label="Chapter 6: Four products compared" title="Four products compared"><span></span></a></li><li><a href="/protocols/ztna/sessions/" aria-label="Chapter 7: Checks during a session, and logs" title="Checks during a session, and logs"><span></span></a></li><li><a href="/protocols/ztna/design/" aria-label="Chapter 8: Limits and troubleshooting" title="Limits and troubleshooting"><span></span></a></li></ol></nav><h1 class="big">Access proxy on a firewall</h1><p class="lede">After this chapter you can read a FortiGate ZTNA configuration, and explain from the endpoint record and the log why a request was allowed or denied.</p><p class="needs">Builds on <a href="/protocols/ztna/overview/">1. How ZTNA works</a> and <a href="/protocols/ztna/identity/">3. Identity and device posture</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#https-or-tcp-forwarding">HTTPS or TCP forwarding</a></li><li><a href="#the-configuration-in-three-parts">The configuration in three parts</a></li><li><a href="#what-the-fortigate-looks-up">What the FortiGate looks up</a></li><li><a href="#what-the-log-says">What the log says</a></li><li><a href="#when-the-certificate-isnt-accepted">When the certificate isn’t accepted</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p>In the firewall model, the user’s connection ends at a firewall in front of the application. The firewall checks the device certificate, the user and the posture tags, and opens a second connection to the server. Fortinet calls this the <strong>ZTNA application gateway</strong> or <strong>access proxy</strong>.</p>
+<h2 id="https-or-tcp-forwarding">HTTPS or TCP forwarding</h2>
+<p>The access proxy takes connections in two main ways:<sup><a href="#user-content-fn-intro" id="user-content-fnref-intro" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th>HTTPS access proxy</th>
+<th>TCP forwarding access proxy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>For</td>
+<td>web applications</td>
+<td>other TCP applications, such as RDP or SMB</td>
+</tr>
+<tr>
+<td>What the user does</td>
+<td>opens the address in a browser</td>
+<td>uses the normal client program</td>
+</tr>
+<tr>
+<td>How traffic gets to the FortiGate</td>
+<td>DNS resolves the name to the FortiGate</td>
+<td>FortiClient intercepts it and tunnels it over HTTPS</td>
+</tr>
+<tr>
+<td>Needed on the computer</td>
+<td>the device certificate</td>
+<td>a ZTNA rule in FortiClient for the address and port</td>
+</tr>
+</tbody>
+</table></div>
+<p>The certificate comes from EMS, so the HTTPS access proxy needs no ZTNA rule on the computer, but the computer still has to be registered. There is also a separate access proxy for SSH, which can inspect SSH sessions.</p>
+<h2 id="the-configuration-in-three-parts">The configuration in three parts</h2>
+<p>Fortinet’s example protects the web server 10.88.0.3, port 9443. Users open <code>webserver.ztnademo.com</code>, and DNS gives them 10.0.3.10, which is the FortiGate.<sup><a href="#user-content-fn-example" id="user-content-fnref-example" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<p><strong>1. The address that users connect to.</strong> It is a virtual IP of the type <code>access-proxy</code>. The FortiGate ends the TLS connection here, so it needs a certificate for the name of the application.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>config firewall vip</span></span>
+<span class="line"><span>    edit &quot;ZTNA-webserver&quot;</span></span>
+<span class="line"><span>        set type access-proxy</span></span>
+<span class="line"><span>        set extip 10.0.3.10</span></span>
+<span class="line"><span>        set extintf &quot;port3&quot;</span></span>
+<span class="line"><span>        set server-type https</span></span>
+<span class="line"><span>        set extport 9443</span></span>
+<span class="line"><span>        set ssl-certificate &quot;ztna-wildcard&quot;</span></span>
+<span class="line"><span>    next</span></span>
+<span class="line"><span>end</span></span></code></pre>
+<p><strong>2. The server behind it.</strong></p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>config firewall access-proxy</span></span>
+<span class="line"><span>    edit &quot;ZTNA-webserver&quot;</span></span>
+<span class="line"><span>        set vip &quot;ZTNA-webserver&quot;</span></span>
+<span class="line"><span>        set log-blocked-traffic enable</span></span>
+<span class="line"><span>        config api-gateway</span></span>
+<span class="line"><span>            edit 1</span></span>
+<span class="line"><span>                config realservers</span></span>
+<span class="line"><span>                    edit 1</span></span>
+<span class="line"><span>                        set ip 10.88.0.3</span></span>
+<span class="line"><span>                        set port 9443</span></span>
+<span class="line"><span>                    next</span></span>
+<span class="line"><span>                end</span></span>
+<span class="line"><span>            next</span></span>
+<span class="line"><span>        end</span></span>
+<span class="line"><span>    next</span></span>
+<span class="line"><span>end</span></span></code></pre>
+<p><strong>3. The policies.</strong> The first has no <code>set action</code>, which means deny. The second accepts.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>config firewall policy</span></span>
+<span class="line"><span>    edit 9</span></span>
+<span class="line"><span>        set name &quot;ZTNA-Deny-Malicious&quot;</span></span>
+<span class="line"><span>        set srcintf &quot;port3&quot;</span></span>
+<span class="line"><span>        set dstintf &quot;any&quot;</span></span>
+<span class="line"><span>        set srcaddr &quot;all&quot;</span></span>
+<span class="line"><span>        set dstaddr &quot;ZTNA-webserver&quot;</span></span>
+<span class="line"><span>        set ztna-ems-tag &quot;EMS1_ZTNA_Malicious-File-Detected&quot;</span></span>
+<span class="line"><span>        set schedule &quot;always&quot;</span></span>
+<span class="line"><span>        set logtraffic all</span></span>
+<span class="line"><span>    next</span></span>
+<span class="line"><span>    edit 10</span></span>
+<span class="line"><span>        set name &quot;ZTNA-Allow-Simple&quot;</span></span>
+<span class="line"><span>        set srcintf &quot;port3&quot;</span></span>
+<span class="line"><span>        set dstintf &quot;any&quot;</span></span>
+<span class="line"><span>        set action accept</span></span>
+<span class="line"><span>        set srcaddr &quot;all&quot;</span></span>
+<span class="line"><span>        set dstaddr &quot;ZTNA-webserver&quot;</span></span>
+<span class="line"><span>        set ztna-ems-tag &quot;EMS1_CLASS_Low&quot;</span></span>
+<span class="line"><span>        set schedule &quot;always&quot;</span></span>
+<span class="line"><span>        set logtraffic all</span></span>
+<span class="line"><span>        set nat enable</span></span>
+<span class="line"><span>    next</span></span>
+<span class="line"><span>end</span></span></code></pre>
+<p>Look at the source in both policies: <code>all</code>. The address of the user plays no part in the decision, and the tag does the work. The deny policy has to stand above the accept policy, because a computer can have both tags at once and the FortiGate uses the first policy that matches.</p>
+<p>These policies check the device only. To require a user as well, add a user group to the source, and an authentication scheme and rule that send the user to sign in, for example with SAML.</p>
+<h2 id="what-the-fortigate-looks-up">What the FortiGate looks up</h2>
+<p>The browser presents the device certificate. The FortiGate takes its serial number and finds the record that EMS sent for this device. We can look at that record (shortened):</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span># diagnose endpoint ec-shm list</span></span>
+<span class="line"><span>Record 0:</span></span>
+<span class="line"><span>    IP Address = 10.0.3.2</span></span>
+<span class="line"><span>    EMS serial number: FCTEMS8822001975</span></span>
+<span class="line"><span>    Client cert SN: 2B8D4FF0E71FE7E064288FE1B4F87E25232092D0</span></span>
+<span class="line"><span>    Online status: online</span></span>
+<span class="line"><span>    Registration status: registered</span></span>
+<span class="line"><span>    FortiClient UID: 9A016B5A6E914B42AD4168C066EB04CA</span></span>
+<span class="line"><span>    Host Name: WIN10-01</span></span></code></pre>
+<p>The tags are in a second table. This is the computer after the file <code>C:\virus.txt</code> was created on it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span># diagnose test application fcnacd 7</span></span>
+<span class="line"><span>UID:      9A016B5A6E914B42AD4168C066EB04CA</span></span>
+<span class="line"><span>Cert SN: 2B8D4FF0E71FE7E064288FE1B4F87E25232092D0</span></span>
+<span class="line"><span>online: Yes</span></span>
+<span class="line"><span>Tags:</span></span>
+<span class="line"><span>idx:0, ttdl:1    name:Domain-Users</span></span>
+<span class="line"><span>idx:1, ttdl:1    name:Remote-Allowed</span></span>
+<span class="line"><span>idx:2, ttdl:1    name:Group-Membership-Domain-Users</span></span>
+<span class="line"><span>idx:3, ttdl:2    name:Low</span></span>
+<span class="line"><span>idx:4, ttdl:1    name:Malicious-File-Detected</span></span>
+<span class="line"><span>idx:5, ttdl:2    name:Remote</span></span>
+<span class="line"><span>idx:6, ttdl:1    name:all_registered_clients</span></span></code></pre>
+<p>The serial number is the same in both, and it is also the one in the certificate on the computer. The computer has the tags <code>Low</code> and <code>Malicious-File-Detected</code>, so both policies fit it, and the order decides:</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:640px"><svg viewBox="0 0 640 436" role="img" aria-labelledby="zf-title zf-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zf-title">How a FortiGate decides on a ZTNA request</title>
+<desc id="zf-desc">Two cases. First: the certificate serial leads to an endpoint record with the tag Low. Policy 9 needs the tag Malicious-File-Detected and does not match, policy 10 needs Low and matches, so the FortiGate connects to 10.88.0.3 port 9443. Second: the record also has the tag Malicious-File-Detected, policy 9 matches and the request is denied.</desc>
+<defs>
+<marker id="zf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zf-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+
+<text class="d-t" x="14" y="20" text-anchor="start">Healthy computer</text>
+<rect class="d-node-hi" x="14" y="32" width="230" height="58" rx="6"/>
+<text class="d-s" x="26" y="54" text-anchor="start">Certificate from the computer</text>
+<text class="d-s d-mono" x="26" y="74" text-anchor="start">serial 2B8D4FF0…2092D0</text>
+<line class="d-msg" x1="244" y1="61" x2="284" y2="61" marker-end="url(#zf-a)"/>
+<rect class="d-node" x="286" y="32" width="340" height="58" rx="6"/>
+<text class="d-s" x="298" y="54" text-anchor="start">Endpoint record from EMS, same serial</text>
+<text class="d-s d-hi" x="298" y="74" text-anchor="start">tags: Low</text>
+<rect class="d-cell-h" x="14" y="104" width="40" height="24"/><text class="d-xs" x="22" y="120" text-anchor="start">ID</text><rect class="d-cell-h" x="54" y="104" width="162" height="24"/><text class="d-xs" x="62" y="120" text-anchor="start">Policy</text><rect class="d-cell-h" x="216" y="104" width="214" height="24"/><text class="d-xs" x="224" y="120" text-anchor="start">Tag it needs</text><rect class="d-cell-h" x="430" y="104" width="90" height="24"/><text class="d-xs" x="438" y="120" text-anchor="start">Action</text><rect class="d-cell-h" x="520" y="104" width="106" height="24"/><text class="d-xs" x="528" y="120" text-anchor="start">Match</text>
+<rect class="d-cell-ok" x="14" y="128" width="40" height="28"/><text class="d-s" x="22" y="146" text-anchor="start">9</text><rect class="d-cell-ok" x="54" y="128" width="162" height="28"/><text class="d-s" x="62" y="146" text-anchor="start">ZTNA-Deny-Malicious</text><rect class="d-cell-ok" x="216" y="128" width="214" height="28"/><text class="d-s" x="224" y="146" text-anchor="start">Malicious-File-Detected</text><rect class="d-cell-ok" x="430" y="128" width="90" height="28"/><text class="d-s" x="438" y="146" text-anchor="start">deny</text><rect class="d-cell-ok" x="520" y="128" width="106" height="28"/><text class="d-s" x="528" y="146" text-anchor="start">no</text>
+<rect class="d-bits-hi" x="14" y="156" width="40" height="28"/><text class="d-s" x="22" y="174" text-anchor="start">10</text><rect class="d-bits-hi" x="54" y="156" width="162" height="28"/><text class="d-s" x="62" y="174" text-anchor="start">ZTNA-Allow-Simple</text><rect class="d-bits-hi" x="216" y="156" width="214" height="28"/><text class="d-s" x="224" y="174" text-anchor="start">Low</text><rect class="d-bits-hi" x="430" y="156" width="90" height="28"/><text class="d-s" x="438" y="174" text-anchor="start">accept</text><rect class="d-bits-hi" x="520" y="156" width="106" height="28"/><text class="d-s" x="528" y="174" text-anchor="start">yes</text>
+<text class="d-t" x="14" y="206" text-anchor="start">Decision: accept, connect to the server 10.88.0.3, port 9443</text>
+<line class="d-zone-line" x1="14" y1="222" x2="626" y2="222"/>
+<text class="d-t" x="14" y="246" text-anchor="start">The same computer after the file is found</text>
+<rect class="d-node-hi" x="14" y="258" width="230" height="58" rx="6"/>
+<text class="d-s" x="26" y="280" text-anchor="start">Certificate from the computer</text>
+<text class="d-s d-mono" x="26" y="300" text-anchor="start">serial 2B8D4FF0…2092D0</text>
+<line class="d-msg" x1="244" y1="287" x2="284" y2="287" marker-end="url(#zf-a)"/>
+<rect class="d-node" x="286" y="258" width="340" height="58" rx="6"/>
+<text class="d-s" x="298" y="280" text-anchor="start">Endpoint record from EMS, same serial</text>
+<text class="d-s d-hi" x="298" y="300" text-anchor="start">tags: Low, Malicious-File-Detected</text>
+<rect class="d-cell-h" x="14" y="330" width="40" height="24"/><text class="d-xs" x="22" y="346" text-anchor="start">ID</text><rect class="d-cell-h" x="54" y="330" width="162" height="24"/><text class="d-xs" x="62" y="346" text-anchor="start">Policy</text><rect class="d-cell-h" x="216" y="330" width="214" height="24"/><text class="d-xs" x="224" y="346" text-anchor="start">Tag it needs</text><rect class="d-cell-h" x="430" y="330" width="90" height="24"/><text class="d-xs" x="438" y="346" text-anchor="start">Action</text><rect class="d-cell-h" x="520" y="330" width="106" height="24"/><text class="d-xs" x="528" y="346" text-anchor="start">Match</text>
+<rect class="d-bits-hi" x="14" y="354" width="40" height="28"/><text class="d-s" x="22" y="372" text-anchor="start">9</text><rect class="d-bits-hi" x="54" y="354" width="162" height="28"/><text class="d-s" x="62" y="372" text-anchor="start">ZTNA-Deny-Malicious</text><rect class="d-bits-hi" x="216" y="354" width="214" height="28"/><text class="d-s" x="224" y="372" text-anchor="start">Malicious-File-Detected</text><rect class="d-bits-hi" x="430" y="354" width="90" height="28"/><text class="d-s" x="438" y="372" text-anchor="start">deny</text><rect class="d-bits-hi" x="520" y="354" width="106" height="28"/><text class="d-s" x="528" y="372" text-anchor="start">yes</text>
+<rect class="d-cell-ok" x="14" y="382" width="40" height="28"/><text class="d-s" x="22" y="400" text-anchor="start">10</text><rect class="d-cell-ok" x="54" y="382" width="162" height="28"/><text class="d-s" x="62" y="400" text-anchor="start">ZTNA-Allow-Simple</text><rect class="d-cell-ok" x="216" y="382" width="214" height="28"/><text class="d-s" x="224" y="400" text-anchor="start">Low</text><rect class="d-cell-ok" x="430" y="382" width="90" height="28"/><text class="d-s" x="438" y="400" text-anchor="start">accept</text><rect class="d-cell-ok" x="520" y="382" width="106" height="28"/><text class="d-s" x="528" y="400" text-anchor="start">not read</text>
+<text class="d-t d-no" x="14" y="432" text-anchor="start">Decision: deny, nothing reaches the server</text>
+</svg></div><figcaption><p><strong>From the certificate to the decision.</strong> The serial number leads to the record, and the record has the tags. The FortiGate reads the policies from the top and stops at the first match, in yellow.</p></figcaption></figure>
+<h2 id="what-the-log-says">What the log says</h2>
+<p>An allowed and a denied request, each shortened to the fields that explain the decision:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>srcip=10.0.3.2 dstip=10.88.0.3 dstport=9443 action=&quot;accept&quot; policyid=10</span></span>
+<span class="line"><span>policyname=&quot;ZTNA-Allow-Simple&quot; emsconnection=&quot;online&quot;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>srcip=10.0.3.2 dstip=10.0.3.10 dstport=9443 action=&quot;deny&quot; policyid=9</span></span>
+<span class="line"><span>policyname=&quot;ZTNA-Deny-Malicious&quot; emsconnection=&quot;online&quot;</span></span>
+<span class="line"><span>msg=&quot;Traffic denied because of proxy-policy action is deny. Matched</span></span>
+<span class="line"><span>tag: EMS1_ZTNA_Malicious-File-Detected&quot;</span></span></code></pre>
+<p>Compare the destinations. The allowed request shows the server, 10.88.0.3, because the FortiGate opened the second connection. The denied one shows the FortiGate’s own address, 10.0.3.10, because the request ended there.</p>
+<h2 id="when-the-certificate-isnt-accepted">When the certificate isn’t accepted</h2>
+<p>If FortiClient shows <strong>Invalid ZTNA certificate</strong>, the serial number on the computer often differs from the one in the FortiGate’s record. Compare the two with the first command above. If the FortiGate shows only zeros, check that FortiClient is version 7.0 or later, that ZTNA is enabled in its EMS profile, and that the licence includes ZTNA. If the numbers still differ, disconnect FortiClient from EMS and connect it again, which makes it request a new certificate.<sup><a href="#user-content-fn-trouble" id="user-content-fnref-trouble" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup></p>
+<div class="ask"><p><strong>The two policies change places, so that policy 10 stands above policy 9. What happens to the computer with both tags?</strong></p><p class="ask-options"><button type="button" class="button-2" data-ok="true">It is allowed</button><button type="button" class="button-2">It is denied, because deny is stronger</button><button type="button" class="button-2">It is denied, because the tags conflict</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">It is allowed.</strong> The FortiGate uses the first policy that matches. The computer has the tag Low, so policy 10 accepts it, and policy 9 is never read.</p></div>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-intro">
+<p><a href="https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/855420/zero-trust-network-access-introduction">Zero Trust Network Access introduction</a>, FortiOS 7.6.3. Full and simple ZTNA policies are two ways to configure the same checks. This chapter uses simple ones. <a href="#user-content-fnref-intro" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-example">
+<p><a href="https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/325639/ztna-https-access-proxy-example">ZTNA HTTPS access proxy example</a>, FortiOS 7.6.3. The configuration, outputs and logs are from this page. <a href="#user-content-fnref-example" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-trouble">
+<p><a href="https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/504818/ztna-troubleshooting-scenarios">ZTNA troubleshooting scenarios</a>, FortiOS 7.6.3. <a href="#user-content-fnref-trouble" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/ztna/products/">Next chapter<strong>Four products compared</strong></a><p class="next-before">Previous chapter: <a href="/protocols/ztna/broker/">4. Broker and connector</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

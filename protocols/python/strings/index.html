@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Strings (Python deep dive) | Rogerio Palmares</title><meta name="description" content="Quotes and escapes, len, indexes and slices, string methods, split and join, immutability, f-strings with width and alignment."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/strings/"><meta property="og:title" content="Strings (Python deep dive)"><meta property="og:description" content="Quotes and escapes, len, indexes and slices, string methods, split and join, immutability, f-strings with width and alignment."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/strings/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Strings (Python deep dive)","headline":"Strings (Python deep dive)","description":"Quotes and escapes, len, indexes and slices, string methods, split and join, immutability, f-strings with width and alignment.","url":"https://rogeriopalmares.com/protocols/python/strings/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 1 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings" aria-current="page"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Strings</h1><p class="lede">After this chapter you can take a line of device output apart, clean up the pieces and build new text from them.</p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#write-a-string">Write a string</a></li><li><a href="#pick-characters-by-position">Pick characters by position</a></li><li><a href="#change-text-with-methods">Change text with methods</a></li><li><a href="#split-a-line-into-parts">Split a line into parts</a></li><li><a href="#put-values-into-text-f-strings">Put values into text: f-strings</a></li><li><a href="#mistakes-to-look-for">Mistakes to look for</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A <strong>string</strong> is text: a row of characters in a fixed order. Almost everything a script gets from a network is a string at first, such as the output of a command, a line of a log or a configuration, so the work of many scripts starts here.</p>
+<h2 id="write-a-string">Write a string</h2>
+<p>Put the text between single or double quotes. Both mean the same, which helps when the text contains one of them. The equals sign gives the text a name, which is called a <strong>variable</strong>, and <code>print</code> shows what the name stands for:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">description </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;Uplink to dub-core-01&quot;</span></span>
+<span class="line"><span style="color:#010409">command </span><span style="color:#A0111F">=</span><span style="color:#032563"> &#39;show running-config | include &quot;ntp server&quot;&#39;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(description)    </span><span style="color:#59636E"># Uplink to dub-core-01</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(command)        </span><span style="color:#59636E"># show running-config | include &quot;ntp server&quot;</span></span></code></pre>
+<p>Python ignores everything after a <code>#</code>. On these pages, such a <strong>comment</strong> beside a <code>print</code> shows what that line prints.</p>
+<p>For text with several lines, use three quotes at each end. The line breaks become part of the string:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">config </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;&quot;&quot;interface Gi1/0/1</span></span>
+<span class="line"><span style="color:#032563"> description Printer</span></span>
+<span class="line"><span style="color:#032563"> switchport access vlan 20&quot;&quot;&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(config)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>interface Gi1/0/1</span></span>
+<span class="line"><span> description Printer</span></span>
+<span class="line"><span> switchport access vlan 20</span></span></code></pre>
+<p>In a string with ordinary quotes, <code>\n</code> stands for a line break and <code>\t</code> for a tab. The backslash gives the character after it a special meaning. That is a problem with Windows paths, where <code>&quot;C:\new&quot;</code> would contain a line break. An <code>r</code> before the quotes switches this off:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;sw1</span><span style="color:#A0111F">\n</span><span style="color:#032563">sw2&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">r</span><span style="color:#032563">&quot;C:</span><span style="color:#024C1A;font-weight:bold">\n</span><span style="color:#032563">ew&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>sw1</span></span>
+<span class="line"><span>sw2</span></span>
+<span class="line"><span>C:\new</span></span></code></pre>
+<h2 id="pick-characters-by-position">Pick characters by position</h2>
+<p><code>len</code> counts the characters. Square brackets take one of them out by its position, which is called its <strong>index</strong>. Counting starts at 0:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">name </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;dub-sw-03&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(name))    </span><span style="color:#59636E"># 9</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(name[</span><span style="color:#023B95">0</span><span style="color:#010409">])      </span><span style="color:#59636E"># d</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(name[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])     </span><span style="color:#59636E"># 3</span></span></code></pre>
+<p>A negative index counts from the end, so <code>name[-1]</code> is the last character whatever the length. An index that doesn’t exist, such as <code>name[9]</code>, stops the script with an <code>IndexError</code>.</p>
+<figure class="figure"><div class="figure-frame"><svg viewBox="0 0 490 142" role="img" aria-labelledby="psi-title psi-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="psi-title">Indexes of the string dub-sw-03</title>
+<desc id="psi-desc">Nine characters in a row. Counted from the start they have the indexes 0 to 8, and from the end the indexes minus 9 to minus 1. The slice 4 to 6 covers the characters at 4 and 5, which are s and w.</desc>
+<defs>
+<marker id="psi-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-s" x="8" y="49">from the start</text>
+<text class="d-s" x="8" y="131">from the end</text>
+<text class="d-s d-mono" x="125" y="49" text-anchor="middle">0</text>
+<rect class="d-bits" x="104" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="125" y="89" text-anchor="middle">d</text>
+<text class="d-s d-mono" x="125" y="131" text-anchor="middle">-9</text>
+<text class="d-s d-mono" x="167" y="49" text-anchor="middle">1</text>
+<rect class="d-bits" x="146" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="167" y="89" text-anchor="middle">u</text>
+<text class="d-s d-mono" x="167" y="131" text-anchor="middle">-8</text>
+<text class="d-s d-mono" x="209" y="49" text-anchor="middle">2</text>
+<rect class="d-bits" x="188" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="209" y="89" text-anchor="middle">b</text>
+<text class="d-s d-mono" x="209" y="131" text-anchor="middle">-7</text>
+<text class="d-s d-mono" x="251" y="49" text-anchor="middle">3</text>
+<rect class="d-bits" x="230" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="251" y="89" text-anchor="middle">-</text>
+<text class="d-s d-mono" x="251" y="131" text-anchor="middle">-6</text>
+<text class="d-s d-mono" x="293" y="49" text-anchor="middle">4</text>
+<rect class="d-bits-hi" x="272" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="293" y="89" text-anchor="middle">s</text>
+<text class="d-s d-mono" x="293" y="131" text-anchor="middle">-5</text>
+<text class="d-s d-mono" x="335" y="49" text-anchor="middle">5</text>
+<rect class="d-bits-hi" x="314" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="335" y="89" text-anchor="middle">w</text>
+<text class="d-s d-mono" x="335" y="131" text-anchor="middle">-4</text>
+<text class="d-s d-mono" x="377" y="49" text-anchor="middle">6</text>
+<rect class="d-bits" x="356" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="377" y="89" text-anchor="middle">-</text>
+<text class="d-s d-mono" x="377" y="131" text-anchor="middle">-3</text>
+<text class="d-s d-mono" x="419" y="49" text-anchor="middle">7</text>
+<rect class="d-bits" x="398" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="419" y="89" text-anchor="middle">0</text>
+<text class="d-s d-mono" x="419" y="131" text-anchor="middle">-2</text>
+<text class="d-s d-mono" x="461" y="49" text-anchor="middle">8</text>
+<rect class="d-bits" x="440" y="62" width="42" height="42" rx="0"/>
+<text class="d-t d-mono" x="461" y="89" text-anchor="middle">3</text>
+<text class="d-s d-mono" x="461" y="131" text-anchor="middle">-1</text>
+<path class="d-msg" d="M272,26 v-8 h84 v8"/>
+<text class="d-s d-mono" x="314" y="12" text-anchor="middle">name[4:6]</text>
+</svg>
+</div><figcaption><p><strong>The indexes of <code>dub-sw-03</code>.</strong> The upper row counts from the start and the lower row from the end. The slice <code>name[4:6]</code> starts at index 4 and stops before index 6.</p></figcaption></figure>
+<p>To take several characters, write where to start and where to stop. This is a <strong>slice</strong>, and the character at the second index isn’t part of it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(name[</span><span style="color:#023B95">0</span><span style="color:#010409">:</span><span style="color:#023B95">3</span><span style="color:#010409">])    </span><span style="color:#59636E"># dub</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(name[</span><span style="color:#023B95">4</span><span style="color:#010409">:</span><span style="color:#023B95">6</span><span style="color:#010409">])    </span><span style="color:#59636E"># sw</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(name[:</span><span style="color:#023B95">3</span><span style="color:#010409">])     </span><span style="color:#59636E"># dub</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(name[</span><span style="color:#023B95">7</span><span style="color:#010409">:])     </span><span style="color:#59636E"># 03</span></span></code></pre>
+<p>If you leave out the first index, the slice starts at the beginning. If you leave out the second, it goes to the end.</p>
+<p>Slices suit text where every part has a fixed width. If the site code could also have four letters, <code>name[:3]</code> would cut it off. For parts of different lengths, use <a href="#split-a-line-into-parts"><code>split</code></a>.</p>
+<h2 id="change-text-with-methods">Change text with methods</h2>
+<p>A <strong>method</strong> is a function that belongs to a type of value. You write it after the value and a dot. These are the ones you will need most for device output:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">line </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;  GigabitEthernet1/0/24 is down, line protocol is down  &quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(line.strip())                       </span><span style="color:#59636E"># GigabitEthernet1/0/24 is down, line protocol is down</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(line.strip().startswith(</span><span style="color:#032563">&quot;Gig&quot;</span><span style="color:#010409">))     </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(line.count(</span><span style="color:#032563">&quot;down&quot;</span><span style="color:#010409">))                 </span><span style="color:#59636E"># 2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(line.find(</span><span style="color:#032563">&quot;is&quot;</span><span style="color:#010409">))                    </span><span style="color:#59636E"># 24</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;GigabitEthernet1/0/24&quot;</span><span style="color:#010409">.replace(</span><span style="color:#032563">&quot;GigabitEthernet&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># Gi1/0/24</span></span></code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lower()</code>, <code>upper()</code></td>
+<td>the text in small or capital letters</td>
+</tr>
+<tr>
+<td><code>strip()</code></td>
+<td>the text without spaces and line breaks at both ends</td>
+</tr>
+<tr>
+<td><code>replace(old, new)</code></td>
+<td>the text with every <code>old</code> exchanged for <code>new</code></td>
+</tr>
+<tr>
+<td><code>startswith(x)</code>, <code>endswith(x)</code></td>
+<td><code>True</code> or <code>False</code></td>
+</tr>
+<tr>
+<td><code>count(x)</code></td>
+<td>how often <code>x</code> occurs</td>
+</tr>
+<tr>
+<td><code>find(x)</code></td>
+<td>the index where <code>x</code> first occurs, or -1 if it doesn’t</td>
+</tr>
+<tr>
+<td><code>removeprefix(x)</code>, <code>removesuffix(x)</code></td>
+<td>the text without <code>x</code> at that end</td>
+</tr>
+</tbody>
+</table></div>
+<p>To ask only whether some text occurs in a string, use <code>in</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;down&quot;</span><span style="color:#A0111F"> in</span><span style="color:#010409"> line)      </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;err-disabled&quot;</span><span style="color:#A0111F"> in</span><span style="color:#010409"> line)    </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>Capital letters count in every comparison. Two systems may write the same hostname as <code>DUB-SW-03</code> and <code>dub-sw-03</code>, so convert both with <code>lower()</code> before you compare them.</p>
+<h3 id="a-method-returns-a-new-string">A method returns a new string</h3>
+<p>A string can’t be changed after it has been created. Python calls that <strong>immutable</strong>. Every method above leaves the original as it was and gives you a new string, and that one is lost if you don’t keep it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">name </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;DUB-SW-03&quot;</span></span>
+<span class="line"><span style="color:#010409">name.lower()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(name)    </span><span style="color:#59636E"># DUB-SW-03</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name.lower()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(name)    </span><span style="color:#59636E"># dub-sw-03</span></span></code></pre>
+<p>The first call did calculate <code>dub-sw-03</code>, but nothing referred to the result. The second time, we gave it the name <code>name</code>.</p>
+<h2 id="split-a-line-into-parts">Split a line into parts</h2>
+<p><code>split</code> cuts a string wherever a separator occurs, and returns the parts as a <strong>list</strong>, a row of values that you also pick by index:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">site, role, number </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;dub-sw-03&quot;</span><span style="color:#010409">.split(</span><span style="color:#032563">&quot;-&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(site)      </span><span style="color:#59636E"># dub</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(number)    </span><span style="color:#59636E"># 03</span></span></code></pre>
+<p>There are three parts and three names on the left, so each name gets one part.</p>
+<p>Without a separator, <code>split</code> cuts at spaces, and treats several spaces in a row as one. That is just what the columns of a show command need:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">line </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;GigabitEthernet0/1     10.0.13.1       YES NVRAM  up                    down&quot;</span></span>
+<span class="line"><span style="color:#010409">fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(fields[</span><span style="color:#023B95">0</span><span style="color:#010409">])     </span><span style="color:#59636E"># GigabitEthernet0/1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(fields[</span><span style="color:#023B95">1</span><span style="color:#010409">])     </span><span style="color:#59636E"># 10.0.13.1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(fields[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])    </span><span style="color:#59636E"># down</span></span></code></pre>
+<p>You can write a list yourself, with square brackets around it and commas between the values, such as <code>[&quot;sw1&quot;, &quot;sw2&quot;]</code>. <a href="/protocols/python/data-structures/">Chapter 7</a> explains lists in detail.</p>
+<p>For the whole output of a command, <code>splitlines()</code> gives you one string for each line.</p>
+<p><code>join</code> goes the other way. It is a method of the separator, and it puts that between the parts:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;/&quot;</span><span style="color:#010409">.join([</span><span style="color:#032563">&quot;1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;0&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;24&quot;</span><span style="color:#010409">]))    </span><span style="color:#59636E"># 1/0/24</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;, &quot;</span><span style="color:#010409">.join([</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">]))     </span><span style="color:#59636E"># sw1, sw2</span></span></code></pre>
+<h2 id="put-values-into-text-f-strings">Put values into text: f-strings</h2>
+<p>You could build a line with <code>+</code>, but then you have to convert each number and count the spaces. An <strong>f-string</strong> is easier to read. Write an <code>f</code> before the quotes and put each value in curly brackets:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">interface </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;Gi1/0/24&quot;</span></span>
+<span class="line"><span style="color:#010409">vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 20</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;interface </span><span style="color:#A0111F">{</span><span style="color:#010409">interface</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)                 </span><span style="color:#59636E"># interface Gi1/0/24</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot; switchport access vlan </span><span style="color:#A0111F">{</span><span style="color:#010409">vlan</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)        </span><span style="color:#59636E">#  switchport access vlan 20</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;The next VLAN would be </span><span style="color:#A0111F">{</span><span style="color:#010409">vlan </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 10</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># The next VLAN would be 30</span></span></code></pre>
+<p>Anything that has a value can stand between the brackets, so a calculation or a method works too.</p>
+<h3 id="line-up-columns">Line up columns</h3>
+<p>After a colon, you can say how the value should look. <code>&lt;12</code> puts it on the left of a column 12 characters wide, and <code>&gt;5</code> on the right of one with 5:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#032563">&#39;Interface&#39;</span><span style="color:#A0111F">:&lt;12}{</span><span style="color:#032563">&#39;VLAN&#39;</span><span style="color:#A0111F">:&gt;5}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#032563">&#39;Gi1/0/1&#39;</span><span style="color:#A0111F">:&lt;12}{</span><span style="color:#023B95">10</span><span style="color:#A0111F">:&gt;5}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#032563">&#39;Gi1/0/24&#39;</span><span style="color:#A0111F">:&lt;12}{</span><span style="color:#023B95">120</span><span style="color:#A0111F">:&gt;5}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>Interface    VLAN</span></span>
+<span class="line"><span>Gi1/0/1        10</span></span>
+<span class="line"><span>Gi1/0/24      120</span></span></code></pre>
+<p>The same place takes formats for numbers, which the <a href="/protocols/python/numbers/#show-numbers-in-a-report">next chapter</a> uses: <code>:.1f</code> for one digit after the decimal point, and <code>:03d</code> to fill up with zeros:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;dub-sw-</span><span style="color:#A0111F">{</span><span style="color:#023B95">7</span><span style="color:#A0111F">:03d}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)      </span><span style="color:#59636E"># dub-sw-007</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">93.4567</span><span style="color:#A0111F">:.1f}</span><span style="color:#032563"> %&quot;</span><span style="color:#010409">)     </span><span style="color:#59636E"># 93.5 %</span></span></code></pre>
+<h2 id="mistakes-to-look-for">Mistakes to look for</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Probable cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A method seems to do nothing</td>
+<td>its result wasn’t kept</td>
+<td><code>name = name.lower()</code></td>
+</tr>
+<tr>
+<td>Two equal names don’t match</td>
+<td>capital letters, or a line break at the end</td>
+<td><code>strip().lower()</code> on both</td>
+</tr>
+<tr>
+<td><code>IndexError: list index out of range</code> after <code>split</code></td>
+<td>an empty line, or one with fewer columns</td>
+<td>check the line before you take a field from it</td>
+</tr>
+<tr>
+<td>The curly brackets appear in the output</td>
+<td>the <code>f</code> before the quotes is missing</td>
+<td>write <code>f&quot;...&quot;</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation on <a href="https://docs.python.org/3/builtins/stdtypes.html#text-sequence-type-str">text sequences</a> and their methods, and on the <a href="https://docs.python.org/3/library/string.html#format-specification-mini-language">format specification</a> used in f-strings.</li>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/introduction.html#text">text</a> and on <a href="https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals">f-strings</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/numbers/">Next chapter<strong>Integers and floats</strong></a><p class="next-before">Read first: <a href="/protocols/python/">About this deep dive</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

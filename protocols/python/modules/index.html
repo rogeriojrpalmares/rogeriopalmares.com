@@ -1,0 +1,606 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modules, packages and the standard library (Python deep dive) | Rogerio Palmares</title><meta name="description" content="Modules and imports, the search path, the standard library, __name__ and __main__, name clashes and circular imports, dividing a script into modules, packages and the src layout, TOML settings, passwords, argparse and pyproject.toml."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/modules/"><meta property="og:title" content="Modules, packages and the standard library (Python deep dive)"><meta property="og:description" content="Modules and imports, the search path, the standard library, __name__ and __main__, name clashes and circular imports, dividing a script into modules, packages and the src layout, TOML settings, passwords, argparse and pyproject.toml."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/modules/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Modules, packages and the standard library (Python deep dive)","headline":"Modules, packages and the standard library (Python deep dive)","description":"Modules and imports, the search path, the standard library, __name__ and __main__, name clashes and circular imports, dividing a script into modules, packages and the src layout, TOML settings, passwords, argparse and pyproject.toml.","url":"https://rogeriopalmares.com/protocols/python/modules/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 14 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library" aria-current="page"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Modules, packages and the standard library</h1><p class="lede">After this chapter you can use the modules that come with Python, and turn a script that has grown too long into a small project that a colleague can install.</p><p class="needs">Builds on <a href="/protocols/python/functions/">5. Functions</a>, <a href="/protocols/python/errors/">9. Errors and exceptions</a> and <a href="/protocols/python/files/">10. Reading and writing files</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#the-standard-library">The standard library</a></li><li><a href="#from-one-script-to-a-project">From one script to a project</a></li><li><a href="#modules-use-a-function-from-another-file">Modules: use a function from another file</a></li><li><a href="#which-function-goes-into-which-module">Which function goes into which module</a></li><li><a href="#a-project-you-can-install">A project you can install</a></li><li><a href="#how-much-structure-you-need">How much structure you need</a></li><li><a href="#mistakes-to-look-for">Mistakes to look for</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A <strong>module</strong> is a Python file whose functions and classes other files can use. A <strong>package</strong> is a folder of modules that you can install. With them, the code you wrote for one task can be used in the next one without copying it.</p>
+<p>The chapters before this one have used <code>ipaddress</code>, <code>datetime</code>, <code>csv</code> and others. We start with those, the modules that come with Python. After that, we take one script that checks router interfaces and turn it into a small project with its own command.</p>
+<h2 id="the-standard-library">The standard library</h2>
+<p>Python comes with a large collection of modules, the <strong>standard library</strong>. You don’t have to install anything to use them, only to import them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> json</span></span>
+<span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> statistics</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">answer </span><span style="color:#A0111F">=</span><span style="color:#032563"> &#39;{&quot;device&quot;: &quot;r1&quot;, &quot;round_trip_ms&quot;: [1.2, 1.4, 9.8, 1.3]}&#39;</span></span>
+<span class="line"><span style="color:#010409">times </span><span style="color:#A0111F">=</span><span style="color:#010409"> json.loads(answer)[</span><span style="color:#032563">&quot;round_trip_ms&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(statistics.median(times))    </span><span style="color:#59636E"># 1.35</span></span></code></pre>
+<p><code>json.loads</code> turns the text that an API sends into a dictionary, and <code>json.dumps</code> turns a dictionary into such text. <code>median</code> gives the value in the middle, so a single slow answer hardly changes it.</p>
+<p>These are the ones that network scripts use most:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>For</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ipaddress</code></td>
+<td>addresses, prefixes and masks</td>
+<td><a href="/protocols/python/numbers/#binary-and-hexadecimal">chapter 2</a></td>
+</tr>
+<tr>
+<td><code>re</code></td>
+<td>find patterns in text, such as every number in a name</td>
+<td><a href="/protocols/python/data-structures/#sort-interfaces-by-number">chapter 7</a></td>
+</tr>
+<tr>
+<td><code>collections</code></td>
+<td><code>Counter</code>, <code>defaultdict</code> and <code>deque</code></td>
+<td><a href="/protocols/python/data-structures/#ready-made-structures-in-the-standard-library">chapter 7</a></td>
+</tr>
+<tr>
+<td><code>os</code>, <code>pathlib</code>, <code>shutil</code></td>
+<td>files and folders</td>
+<td><a href="/protocols/python/os-module/">chapter 11</a></td>
+</tr>
+<tr>
+<td><code>csv</code>, <code>json</code>, <code>tomllib</code></td>
+<td>read and write common formats</td>
+<td><a href="/protocols/python/csv/">chapter 12</a>, and below</td>
+</tr>
+<tr>
+<td><code>datetime</code>, <code>zoneinfo</code>, <code>time</code></td>
+<td>dates, time zones and waiting</td>
+<td><a href="/protocols/python/dates/">chapter 13</a></td>
+</tr>
+<tr>
+<td><code>argparse</code>, <code>getpass</code></td>
+<td>arguments of a command, and asking for a password</td>
+<td><a href="#the-command">below</a></td>
+</tr>
+<tr>
+<td><code>logging</code></td>
+<td>messages with a time and a severity</td>
+<td></td>
+</tr>
+<tr>
+<td><code>subprocess</code></td>
+<td>start another program, such as <code>ping</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>unittest</code></td>
+<td>test your own code</td>
+<td><a href="/protocols/python/testing/">chapter 16</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Look there before you write something yourself or install a library. At the interactive prompt, <code>help(statistics)</code> shows what a module offers, and <code>dir(statistics)</code> lists its names.</p>
+<h3 id="where-python-looks-for-a-module">Where Python looks for a module</h3>
+<p>When you write <code>import something</code>, Python first checks a small number of modules that are built into it. Then it goes through a list of folders, called the <strong>search path</strong>, and takes the first match:</p>
+<ol>
+<li>the folder of the script that you started, or the current folder at the interactive prompt</li>
+<li>the folders in the environment variable <code>PYTHONPATH</code>, if there is one</li>
+<li>the folders of the standard library, and <code>site-packages</code>, where installed libraries are</li>
+</ol>
+<p>The list is in <code>sys.path</code>, so you can print it when an import fails:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> sys</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> folder </span><span style="color:#A0111F">in</span><span style="color:#010409"> sys.path:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(folder)</span></span></code></pre>
+<p>If you get a <code>ModuleNotFoundError</code> for a library that you have installed, it is usually in the <code>site-packages</code> of a different Python. <a href="/protocols/python/environments/">Chapter 15</a> deals with that. To see which file an import used, print <code>statistics.__file__</code>.</p>
+<h2 id="from-one-script-to-a-project">From one script to a project</h2>
+<p>We start with the output of <code>show ip interface brief</code> from two routers, saved in two files:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text" data-title="r1.txt" data-file="r1.txt" data-example="file"><code><span class="line"><span>Interface              IP-Address      OK? Method Status                Protocol</span></span>
+<span class="line"><span>GigabitEthernet0/0     10.0.12.1       YES NVRAM  up                    up</span></span>
+<span class="line"><span>GigabitEthernet0/1     10.0.13.1       YES NVRAM  up                    down</span></span>
+<span class="line"><span>GigabitEthernet0/2     unassigned      YES NVRAM  administratively down down</span></span>
+<span class="line"><span>Loopback0              10.255.0.1      YES NVRAM  up                    up</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text" data-title="r2.txt" data-file="r2.txt" data-example="file"><code><span class="line"><span>Interface              IP-Address      OK? Method Status                Protocol</span></span>
+<span class="line"><span>GigabitEthernet0/0     10.0.12.2       YES NVRAM  up                    up</span></span>
+<span class="line"><span>GigabitEthernet0/1     10.0.24.2       YES NVRAM  administratively down down</span></span>
+<span class="line"><span>Loopback0              10.255.0.2      YES NVRAM  up                    up</span></span></code></pre>
+<p>This script reports each interface that has an address and isn’t working, unless someone shut it down on purpose:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="audit.py" data-file="audit.py" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> pathlib </span><span style="color:#A0111F">import</span><span style="color:#010409"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#010409">    output </span><span style="color:#A0111F">=</span><span style="color:#010409"> Path(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">.txt&quot;</span><span style="color:#010409">).read_text()</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> output.splitlines()[</span><span style="color:#023B95">1</span><span style="color:#010409">:]:</span></span>
+<span class="line"><span style="color:#010409">        fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#010409">        status </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot; &quot;</span><span style="color:#010409">.join(fields[</span><span style="color:#023B95">4</span><span style="color:#010409">:</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> fields[</span><span style="color:#023B95">1</span><span style="color:#010409">] </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;unassigned&quot;</span><span style="color:#A0111F"> and</span><span style="color:#010409"> fields[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">] </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">            if</span><span style="color:#010409"> status </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;administratively down&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">                print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">fields[</span><span style="color:#023B95">0</span><span style="color:#010409">]</span><span style="color:#A0111F">}</span><span style="color:#032563"> is </span><span style="color:#A0111F">{</span><span style="color:#010409">status</span><span style="color:#A0111F">}</span><span style="color:#032563">/</span><span style="color:#A0111F">{</span><span style="color:#010409">fields[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">]</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>r1: GigabitEthernet0/1 is up/down</span></span></code></pre>
+<p>It works, and for one task it is enough. Then three requests arrive. The network gets Nexus switches, whose output looks different. The monitoring team wants the result as JSON. And you want to run the same check before and after a change, from another script.</p>
+<p>Reading the file, understanding the text, applying the rule and printing are all in the same few lines, so every request means changing the middle of them. The quick way out is to copy the script and edit the copy. After three copies, a mistake in the parsing has to be found and corrected in all of them.</p>
+<p>The way to avoid that has three steps, and you can stop after any of them:</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 286" role="img" aria-labelledby="pp-title pp-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pp-title">From one script to a package</title>
+<desc id="pp-desc">First, one file audit.py in which collecting, parsing, checking and reporting are mixed. Second, the same file with four separate functions. Third, a package called netaudit with one file for each job and cli.py, which starts them.</desc>
+<defs>
+<marker id="pp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+
+<circle class="d-badge" cx="27" cy="20" r="11"/><text class="d-num" x="27" y="24" text-anchor="middle">1</text><text class="d-t" x="46" y="24">One script</text>
+<circle class="d-badge" cx="273" cy="20" r="11"/><text class="d-num" x="273" y="24" text-anchor="middle">2</text><text class="d-t" x="292" y="24">Functions</text>
+<circle class="d-badge" cx="519" cy="20" r="11"/><text class="d-num" x="519" y="24" text-anchor="middle">3</text><text class="d-t" x="538" y="24">Modules in a package</text>
+<rect class="d-node" x="16" y="42" width="196" height="228" rx="8"/><text class="d-s d-mono" x="30" y="64">audit.py</text>
+<rect class="d-node" x="262" y="42" width="196" height="228" rx="8"/><text class="d-s d-mono" x="276" y="64">audit.py</text>
+<rect class="d-node" x="508" y="42" width="196" height="228" rx="8"/><text class="d-s d-mono" x="522" y="64">netaudit/</text>
+<rect class="d-node" x="30" y="78" width="168" height="178" rx="4"/>
+<text class="d-s" x="114" y="118" text-anchor="middle">collect,</text>
+<text class="d-s" x="114" y="142" text-anchor="middle">parse,</text>
+<text class="d-s" x="114" y="166" text-anchor="middle">check and</text>
+<text class="d-s" x="114" y="190" text-anchor="middle">report,</text>
+<text class="d-s" x="114" y="214" text-anchor="middle">line by line</text>
+<rect class="d-node" x="276" y="78" width="168" height="36" rx="4"/><text class="d-s d-mono" x="360" y="101" text-anchor="middle">collect()</text>
+<rect class="d-node" x="276" y="124" width="168" height="36" rx="4"/><text class="d-s d-mono" x="360" y="147" text-anchor="middle">parse()</text>
+<rect class="d-node" x="276" y="170" width="168" height="36" rx="4"/><text class="d-s d-mono" x="360" y="193" text-anchor="middle">check()</text>
+<rect class="d-node" x="276" y="216" width="168" height="36" rx="4"/><text class="d-s d-mono" x="360" y="239" text-anchor="middle">report()</text>
+<rect class="d-node-hi" x="522" y="78" width="168" height="30" rx="4"/><text class="d-s d-mono" x="606" y="98" text-anchor="middle">cli.py</text>
+<rect class="d-node" x="522" y="115" width="168" height="30" rx="4"/><text class="d-s d-mono" x="606" y="135" text-anchor="middle">collect.py</text>
+<rect class="d-node" x="522" y="152" width="168" height="30" rx="4"/><text class="d-s d-mono" x="606" y="172" text-anchor="middle">parsers.py</text>
+<rect class="d-node" x="522" y="189" width="168" height="30" rx="4"/><text class="d-s d-mono" x="606" y="209" text-anchor="middle">checks.py</text>
+<rect class="d-node" x="522" y="226" width="168" height="30" rx="4"/><text class="d-s d-mono" x="606" y="246" text-anchor="middle">report.py</text>
+<line class="d-msg" x1="214" y1="156" x2="258" y2="156" marker-end="url(#pp-a)"/>
+<line class="d-msg" x1="460" y1="156" x2="504" y2="156" marker-end="url(#pp-a)"/>
+</svg>
+</div><figcaption><p><strong>The same four jobs at three sizes.</strong> First they are mixed together in one script. Then each job is a function with a name. Then each job has its own file, inside a package that can be installed.</p></figcaption></figure>
+<ol>
+<li><strong>Functions.</strong> Each job gets a name, takes what it needs and returns its result.</li>
+<li><strong>Modules.</strong> The functions move into files, and any script can import them.</li>
+<li><strong>A package.</strong> The files go into a folder that Python can install, with a command to start it.</li>
+</ol>
+<p>The first step is the subject of <a href="/protocols/python/functions/#what-belongs-in-one-function">chapter 5</a>. This chapter takes the other two.</p>
+<h2 id="modules-use-a-function-from-another-file">Modules: use a function from another file</h2>
+<p>Your own files can be imported in the same way. Every Python file is a module, and its name is the file name without <code>.py</code>. We start with the parsing, because every other script will need it too.</p>
+<p>The Nexus switches print the same command in their own way:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text" data-title="nx1.txt" data-file="nx1.txt" data-example="file"><code><span class="line"><span>IP Interface Status for VRF &quot;default&quot;(1)</span></span>
+<span class="line"><span>Interface            IP Address      Interface Status</span></span>
+<span class="line"><span>Eth1/1               10.1.1.11       protocol-down/link-down/admin-up</span></span>
+<span class="line"><span>Eth1/2               10.1.1.12       protocol-up/link-up/admin-up</span></span></code></pre>
+<p>So the file <code>parsers.py</code> has one function for each platform, and both return the same kind of dictionaries. The dictionary <code>PARSERS</code> leads from the name of a platform to its function, as <a href="/protocols/python/functions/#functions-in-a-dictionary">explained there</a>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="parsers.py" data-file="parsers.py" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> parse_ios</span><span style="color:#010409">(output):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Parse the output of IOS and IOS XE.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#010409">    lines </span><span style="color:#A0111F">=</span><span style="color:#010409"> output.splitlines()</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#A0111F"> not</span><span style="color:#010409"> lines </span><span style="color:#A0111F">or</span><span style="color:#A0111F"> not</span><span style="color:#010409"> lines[</span><span style="color:#023B95">0</span><span style="color:#010409">].startswith(</span><span style="color:#032563">&quot;Interface&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">        raise</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">(</span><span style="color:#032563">&quot;no interface table in this output&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">    interfaces </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> lines[</span><span style="color:#023B95">1</span><span style="color:#010409">:]:</span></span>
+<span class="line"><span style="color:#010409">        fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#010409">        interfaces.append({</span></span>
+<span class="line"><span style="color:#032563">            &quot;name&quot;</span><span style="color:#010409">: fields[</span><span style="color:#023B95">0</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">            &quot;address&quot;</span><span style="color:#010409">: fields[</span><span style="color:#023B95">1</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">            &quot;status&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot; &quot;</span><span style="color:#010409">.join(fields[</span><span style="color:#023B95">4</span><span style="color:#010409">:</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">]),</span></span>
+<span class="line"><span style="color:#032563">            &quot;protocol&quot;</span><span style="color:#010409">: fields[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#010409">        })</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> interfaces</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> parse_nxos</span><span style="color:#010409">(output):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Parse the output of NX-OS.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#032563"> &quot;Interface Status&quot;</span><span style="color:#A0111F"> not</span><span style="color:#A0111F"> in</span><span style="color:#010409"> output:</span></span>
+<span class="line"><span style="color:#A0111F">        raise</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">(</span><span style="color:#032563">&quot;no interface table in this output&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">    interfaces </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> output.splitlines():</span></span>
+<span class="line"><span style="color:#010409">        fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#512598"> len</span><span style="color:#010409">(fields) </span><span style="color:#A0111F">!=</span><span style="color:#023B95"> 3</span><span style="color:#A0111F"> or</span><span style="color:#A0111F"> not</span><span style="color:#010409"> fields[</span><span style="color:#023B95">2</span><span style="color:#010409">].startswith(</span><span style="color:#032563">&quot;protocol-&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">            continue</span></span>
+<span class="line"><span style="color:#010409">        states </span><span style="color:#A0111F">=</span><span style="color:#023B95"> dict</span><span style="color:#010409">(part.split(</span><span style="color:#032563">&quot;-&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">for</span><span style="color:#010409"> part </span><span style="color:#A0111F">in</span><span style="color:#010409"> fields[</span><span style="color:#023B95">2</span><span style="color:#010409">].split(</span><span style="color:#032563">&quot;/&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> states[</span><span style="color:#032563">&quot;admin&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;down&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            status </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;administratively down&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            status </span><span style="color:#A0111F">=</span><span style="color:#010409"> states[</span><span style="color:#032563">&quot;link&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">        interfaces.append({</span></span>
+<span class="line"><span style="color:#032563">            &quot;name&quot;</span><span style="color:#010409">: fields[</span><span style="color:#023B95">0</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">            &quot;address&quot;</span><span style="color:#010409">: fields[</span><span style="color:#023B95">1</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">            &quot;status&quot;</span><span style="color:#010409">: status,</span></span>
+<span class="line"><span style="color:#032563">            &quot;protocol&quot;</span><span style="color:#010409">: states[</span><span style="color:#032563">&quot;protocol&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#010409">        })</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> interfaces</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#023B95">PARSERS</span><span style="color:#A0111F"> =</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;cisco_ios&quot;</span><span style="color:#010409">: parse_ios,</span></span>
+<span class="line"><span style="color:#032563">    &quot;cisco_nxos&quot;</span><span style="color:#010409">: parse_nxos,</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> parse</span><span style="color:#010409">(platform, output):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Return one dictionary for each interface.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#023B95"> PARSERS</span><span style="color:#010409">[platform](output)</span></span></code></pre>
+<p>A second script in the same folder can now use them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="count.py" data-file="count.py" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> pathlib </span><span style="color:#A0111F">import</span><span style="color:#010409"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> parsers</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">interfaces </span><span style="color:#A0111F">=</span><span style="color:#010409"> parsers.parse(</span><span style="color:#032563">&quot;cisco_ios&quot;</span><span style="color:#010409">, Path(</span><span style="color:#032563">&quot;r1.txt&quot;</span><span style="color:#010409">).read_text())</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(interfaces))    </span><span style="color:#59636E"># 4</span></span></code></pre>
+<p>There are two ways to write the import, and both do the same work:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>Then call</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>import parsers</code></td>
+<td><code>parsers.parse(...)</code></td>
+<td>you want the call to show where the function comes from</td>
+</tr>
+<tr>
+<td><code>from parsers import parse</code></td>
+<td><code>parse(...)</code></td>
+<td>the name is clear without the module</td>
+</tr>
+</tbody>
+</table></div>
+<p>Avoid <code>from parsers import *</code>. It brings in every name of the module, and one of them can replace a name of yours without a message.</p>
+<h3 id="what-happens-during-an-import">What happens during an import</h3>
+<p>You might expect <code>import</code> to look into the file and pick out the functions. In fact Python runs the whole file, from top to bottom. The <code>def</code> lines create the functions, and any other line at the left margin does its work too. A second import of the same module doesn’t run it again, because Python keeps the first result.</p>
+<p>For <code>parsers.py</code> that is harmless, as it holds nothing but definitions. But suppose a script has a function you need, and at its end a loop that logs in to every router. If you import that script to get the function, the loop runs and logs in to every router.</p>
+<p>The usual protection is to put the work into a function called <code>main</code>, and to start it only if the file was run directly:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="audit.py" data-file="audit.py" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> pathlib </span><span style="color:#A0111F">import</span><span style="color:#010409"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> parsers</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> main</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#010409">        output </span><span style="color:#A0111F">=</span><span style="color:#010409"> Path(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">.txt&quot;</span><span style="color:#010409">).read_text()</span></span>
+<span class="line"><span style="color:#010409">        interfaces </span><span style="color:#A0111F">=</span><span style="color:#010409"> parsers.parse(</span><span style="color:#032563">&quot;cisco_ios&quot;</span><span style="color:#010409">, output)</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#512598">len</span><span style="color:#010409">(interfaces)</span><span style="color:#A0111F">}</span><span style="color:#032563"> interfaces&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">if</span><span style="color:#023B95"> __name__</span><span style="color:#A0111F"> ==</span><span style="color:#032563"> &quot;__main__&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    main()</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>r1: 4 interfaces</span></span>
+<span class="line"><span>r2: 3 interfaces</span></span></code></pre>
+<p>Python sets the variable <code>__name__</code> in every module. In the file that you start, its value is <code>&quot;__main__&quot;</code>. In a file that is imported, it is the name of the module, here <code>&quot;audit&quot;</code>, so <code>main()</code> doesn’t run.</p>
+<h3 id="a-file-name-that-hides-a-library">A file name that hides a library</h3>
+<p>The search path begins with the folder of your script, before the standard library and the installed libraries. If you try out Netmiko in a file that you call <code>netmiko.py</code>, that file imports itself instead of the library:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>ImportError: cannot import name &#39;ConnectHandler&#39; from &#39;netmiko&#39; (consider renaming &#39;/home/ana/scripts/netmiko.py&#39; if it has the same name as a library you intended to import)</span></span></code></pre>
+<p>The path in the message leads to your own folder and not to the library. Versions before 3.13 don’t suggest a new name, and say something about a “partially initialized module” instead. In both cases, rename the file, and don’t call a file <code>json.py</code>, <code>ipaddress.py</code> or <code>logging.py</code> either.</p>
+<h2 id="which-function-goes-into-which-module">Which function goes into which module</h2>
+<p>Group functions by the reason they would change. When a device prints its output differently after an upgrade, only the parsing should change. When the monitoring team wants another format, only the report should.</p>
+<p>For our script that gives four modules, and a fifth one that uses them:</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 330" role="img" aria-labelledby="pm-title pm-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pm-title">The modules of the project</title>
+<desc id="pm-desc">cli.py imports collect.py, parsers.py, checks.py and report.py. collect.py takes a device and returns text. parsers.py takes text and returns interfaces. checks.py takes interfaces and returns problems. report.py takes problems and returns text or JSON. Only collect.py is connected to the devices.</desc>
+<defs>
+<marker id="pm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+
+<rect class="d-node-hi" x="16" y="16" width="688" height="48" rx="8"/><text class="d-t d-mono" x="34" y="45">cli.py</text><text class="d-s" x="110" y="45">reads the arguments and calls the others in order</text>
+<line class="d-msg" x1="96" y1="64" x2="96" y2="112" marker-end="url(#pm-a)"/>
+<rect class="d-node" x="16" y="114" width="160" height="112" rx="8"/><text class="d-t d-mono" x="30" y="140">collect.py</text><text class="d-s" x="30" y="170">takes</text><text class="d-s d-hi" x="82" y="170">a device</text><text class="d-s" x="30" y="200">returns</text><text class="d-s d-hi" x="82" y="200">its output</text>
+<line class="d-msg" x1="272" y1="64" x2="272" y2="112" marker-end="url(#pm-a)"/>
+<rect class="d-node" x="192" y="114" width="160" height="112" rx="8"/><text class="d-t d-mono" x="206" y="140">parsers.py</text><text class="d-s" x="206" y="170">takes</text><text class="d-s d-hi" x="258" y="170">the output</text><text class="d-s" x="206" y="200">returns</text><text class="d-s d-hi" x="258" y="200">interfaces</text>
+<line class="d-msg" x1="448" y1="64" x2="448" y2="112" marker-end="url(#pm-a)"/>
+<rect class="d-node" x="368" y="114" width="160" height="112" rx="8"/><text class="d-t d-mono" x="382" y="140">checks.py</text><text class="d-s" x="382" y="170">takes</text><text class="d-s d-hi" x="434" y="170">interfaces</text><text class="d-s" x="382" y="200">returns</text><text class="d-s d-hi" x="434" y="200">problems</text>
+<line class="d-msg" x1="624" y1="64" x2="624" y2="112" marker-end="url(#pm-a)"/>
+<rect class="d-node" x="544" y="114" width="160" height="112" rx="8"/><text class="d-t d-mono" x="558" y="140">report.py</text><text class="d-s" x="558" y="170">takes</text><text class="d-s d-hi" x="610" y="170">problems</text><text class="d-s" x="558" y="200">returns</text><text class="d-s d-hi" x="610" y="200">text or JSON</text>
+<text class="d-s" x="106" y="92">imports</text>
+<line class="d-msg" x1="96" y1="226" x2="96" y2="270" marker-start="url(#pm-a)" marker-end="url(#pm-a)"/><text class="d-s" x="106" y="253">SSH, or a saved file</text>
+<rect class="d-node" x="16" y="272" width="160" height="42" rx="8"/><text class="d-t" x="96" y="298" text-anchor="middle">Devices</text>
+</svg>
+</div><figcaption><p><strong>The modules of the project.</strong> <code>cli.py</code> imports the other four and passes the result of each one to the next. Those four don’t import each other. Only <code>collect.py</code> talks to devices.</p></figcaption></figure>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>If this changes</th>
+<th>You edit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A new platform, or a new output format after an upgrade</td>
+<td><code>parsers.py</code></td>
+</tr>
+<tr>
+<td>Another rule to check</td>
+<td><code>checks.py</code></td>
+</tr>
+<tr>
+<td>JSON, a table or a message to a chat</td>
+<td><code>report.py</code></td>
+</tr>
+<tr>
+<td>NETCONF or an API instead of SSH</td>
+<td><code>collect.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The imports in the drawing all go from <code>cli.py</code> to the others, and it pays to keep it that way. If <code>parsers.py</code> imports <code>checks.py</code> and <code>checks.py</code> imports <code>parsers.py</code>, you have a <strong>circular import</strong>. Python starts the first file, goes to the second one, and there finds the first one only half finished. The script stops with an <code>ImportError</code>, which in a package mentions a “partially initialized module”. The way out is to move what both of them need into a third module.</p>
+<h2 id="a-project-you-can-install">A project you can install</h2>
+<p>As long as all files are in one folder and you start the script from there, modules are enough. That changes when a colleague wants to run the tool, or a server should run it every night. They need to know which libraries to install and what to start, and it has to work from any folder.</p>
+<p>A package answers that. This is the whole project, which we will call <code>netaudit</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>netaudit/</span></span>
+<span class="line"><span>├── pyproject.toml         name, libraries and command</span></span>
+<span class="line"><span>├── README.md              what it does and how to run it</span></span>
+<span class="line"><span>├── .gitignore             files that Git must leave out</span></span>
+<span class="line"><span>├── inventory.toml         the devices to check</span></span>
+<span class="line"><span>├── saved/                 saved output, to try it out</span></span>
+<span class="line"><span>│   ├── r1.txt</span></span>
+<span class="line"><span>│   └── nx1.txt</span></span>
+<span class="line"><span>├── src/</span></span>
+<span class="line"><span>│   └── netaudit/          the package</span></span>
+<span class="line"><span>│       ├── __init__.py    may be empty</span></span>
+<span class="line"><span>│       ├── cli.py</span></span>
+<span class="line"><span>│       ├── collect.py</span></span>
+<span class="line"><span>│       ├── parsers.py</span></span>
+<span class="line"><span>│       ├── checks.py</span></span>
+<span class="line"><span>│       └── report.py</span></span>
+<span class="line"><span>└── tests/                 tests, see chapter 16</span></span></code></pre>
+<p>The inner folder <code>netaudit</code> is the package. The file <code>__init__.py</code> marks it as one, and it can be empty. From now on the modules are imported by package and name, such as <code>from netaudit import parsers</code>.</p>
+<p>Why the folder <code>src</code> in between? Without it, Python would find the package simply because you are in the right folder, and you wouldn’t notice that the installation is broken until a colleague tries it. With <code>src</code>, the package can only be imported once it is installed, so you use it in the same way as everyone else.<sup><a href="#user-content-fn-flat" id="user-content-fnref-flat" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<h3 id="the-modules">The modules</h3>
+<p><code>parsers.py</code> moves into the package as it is. <code>checks.py</code> has two checks. Each one takes the list of interfaces and returns those that break its rule. The dictionary <code>CHECKS</code> gives each check a name for the report, and <code>run_all</code> goes through them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="src/netaudit/checks.py"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> not_working</span><span style="color:#010409">(interfaces):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">        i </span><span style="color:#A0111F">for</span><span style="color:#010409"> i </span><span style="color:#A0111F">in</span><span style="color:#010409"> interfaces</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> i[</span><span style="color:#032563">&quot;address&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;unassigned&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        and</span><span style="color:#010409"> i[</span><span style="color:#032563">&quot;status&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;administratively down&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        and</span><span style="color:#010409"> i[</span><span style="color:#032563">&quot;protocol&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;up&quot;</span></span>
+<span class="line"><span style="color:#010409">    ]</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> shut_with_address</span><span style="color:#010409">(interfaces):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">        i </span><span style="color:#A0111F">for</span><span style="color:#010409"> i </span><span style="color:#A0111F">in</span><span style="color:#010409"> interfaces</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> i[</span><span style="color:#032563">&quot;address&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;unassigned&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        and</span><span style="color:#010409"> i[</span><span style="color:#032563">&quot;status&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;administratively down&quot;</span></span>
+<span class="line"><span style="color:#010409">    ]</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#023B95">CHECKS</span><span style="color:#A0111F"> =</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;not working&quot;</span><span style="color:#010409">: not_working,</span></span>
+<span class="line"><span style="color:#032563">    &quot;shut down but has an address&quot;</span><span style="color:#010409">: shut_with_address,</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> run_all</span><span style="color:#010409">(interfaces):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Return a dictionary for each problem, with the rule it breaks.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#010409">    problems </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> rule, check </span><span style="color:#A0111F">in</span><span style="color:#023B95"> CHECKS</span><span style="color:#010409">.items():</span></span>
+<span class="line"><span style="color:#A0111F">        for</span><span style="color:#010409"> interface </span><span style="color:#A0111F">in</span><span style="color:#010409"> check(interfaces):</span></span>
+<span class="line"><span style="color:#010409">            problems.append({</span><span style="color:#032563">&quot;rule&quot;</span><span style="color:#010409">: rule, </span><span style="color:#A0111F">**</span><span style="color:#010409">interface})</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> problems</span></span></code></pre>
+<p>In curly brackets, <code>**interface</code> copies all entries of one dictionary into a new one. Each problem therefore has the keys of the interface, and <code>rule</code> as well.</p>
+<p><code>collect.py</code> has two ways to get the same text. The code after it can’t tell which one was used:<sup><a href="#user-content-fn-vrf" id="user-content-fnref-vrf" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="src/netaudit/collect.py"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> pathlib </span><span style="color:#A0111F">import</span><span style="color:#010409"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> netmiko </span><span style="color:#A0111F">import</span><span style="color:#010409"> ConnectHandler</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#023B95">COMMAND</span><span style="color:#A0111F"> =</span><span style="color:#032563"> &quot;show ip interface brief&quot;</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> from_file</span><span style="color:#010409">(folder, name):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Return saved output, to work without a device.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> (Path(folder) </span><span style="color:#A0111F">/</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">.txt&quot;</span><span style="color:#010409">).read_text()</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> from_device</span><span style="color:#010409">(host, platform, username, password):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Log in over SSH and return the output of the command.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    with</span><span style="color:#010409"> ConnectHandler(</span></span>
+<span class="line"><span style="color:#702C00">        host</span><span style="color:#A0111F">=</span><span style="color:#010409">host,</span></span>
+<span class="line"><span style="color:#702C00">        device_type</span><span style="color:#A0111F">=</span><span style="color:#010409">platform,</span></span>
+<span class="line"><span style="color:#702C00">        username</span><span style="color:#A0111F">=</span><span style="color:#010409">username,</span></span>
+<span class="line"><span style="color:#702C00">        password</span><span style="color:#A0111F">=</span><span style="color:#010409">password,</span></span>
+<span class="line"><span style="color:#010409">    ) </span><span style="color:#A0111F">as</span><span style="color:#010409"> connection:</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> connection.send_command(</span><span style="color:#023B95">COMMAND</span><span style="color:#010409">)</span></span></code></pre>
+<p><code>report.py</code> turns the problems into text for a person or JSON for a program, which was the second request:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="src/netaudit/report.py"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> json</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> as_text</span><span style="color:#010409">(problems):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Return one line for each problem.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#032563"> &quot;</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">.join(</span></span>
+<span class="line"><span style="color:#A0111F">        f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">p[</span><span style="color:#032563">&#39;device&#39;</span><span style="color:#010409">]</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">p[</span><span style="color:#032563">&#39;name&#39;</span><span style="color:#010409">]</span><span style="color:#A0111F">}</span><span style="color:#032563"> (</span><span style="color:#A0111F">{</span><span style="color:#010409">p[</span><span style="color:#032563">&#39;address&#39;</span><span style="color:#010409">]</span><span style="color:#A0111F">}</span><span style="color:#032563">) </span><span style="color:#A0111F">{</span><span style="color:#010409">p[</span><span style="color:#032563">&#39;rule&#39;</span><span style="color:#010409">]</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        for</span><span style="color:#010409"> p </span><span style="color:#A0111F">in</span><span style="color:#010409"> problems</span></span>
+<span class="line"><span style="color:#010409">    )</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> as_json</span><span style="color:#010409">(problems):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Return the problems for another program to read.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> json.dumps(problems, </span><span style="color:#702C00">indent</span><span style="color:#A0111F">=</span><span style="color:#023B95">2</span><span style="color:#010409">)</span></span></code></pre>
+<p>None of these modules has a class. Every function gets what it needs and returns its result, and nothing has to be remembered between two calls.</p>
+<h3 id="settings-and-passwords-stay-out-of-the-code">Settings and passwords stay out of the code</h3>
+<p>The list of devices changes more often than the code, and not only by people who write Python. So it goes into a file of its own. We use <strong>TOML</strong>, a simple format for settings, which Python reads with the module <code>tomllib</code> from version 3.11 onwards:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="toml" data-title="inventory.toml" data-file="inventory.toml" data-example="file"><code><span class="line"><span style="color:#010409">[</span><span style="color:#702C00">devices</span><span style="color:#010409">.</span><span style="color:#702C00">r1</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">host = </span><span style="color:#032563">&quot;10.255.0.1&quot;</span></span>
+<span class="line"><span style="color:#010409">platform = </span><span style="color:#032563">&quot;cisco_ios&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">[</span><span style="color:#702C00">devices</span><span style="color:#010409">.</span><span style="color:#702C00">nx1</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">host = </span><span style="color:#032563">&quot;10.255.0.21&quot;</span></span>
+<span class="line"><span style="color:#010409">platform = </span><span style="color:#032563">&quot;cisco_nxos&quot;</span></span></code></pre>
+<p><code>tomllib</code> turns this into nested dictionaries, so <code>devices[&quot;r1&quot;][&quot;host&quot;]</code> is <code>&quot;10.255.0.1&quot;</code>.</p>
+<p>Passwords don’t belong in this file either, because it goes into Git with the rest of the project. Everyone who can read the repository could read them, and deleting the line later doesn’t remove it from the history. The program below takes the password from an <strong>environment variable</strong>, a value that the shell or the scheduler passes to a program when it starts. If there is none, it asks.</p>
+<h3 id="the-command">The command</h3>
+<p><code>cli.py</code> connects the modules. CLI stands for command line interface. The module <code>argparse</code> from the standard library reads the arguments that you type after the command, and writes the help text:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="src/netaudit/cli.py"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> argparse</span></span>
+<span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> os</span></span>
+<span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> tomllib</span></span>
+<span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> getpass </span><span style="color:#A0111F">import</span><span style="color:#010409"> getpass</span></span>
+<span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> pathlib </span><span style="color:#A0111F">import</span><span style="color:#010409"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> netaudit </span><span style="color:#A0111F">import</span><span style="color:#010409"> checks, collect, parsers, report</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> read_arguments</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#010409">    parser </span><span style="color:#A0111F">=</span><span style="color:#010409"> argparse.ArgumentParser(</span></span>
+<span class="line"><span style="color:#702C00">        description</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;Check the interfaces of the devices in an inventory.&quot;</span></span>
+<span class="line"><span style="color:#010409">    )</span></span>
+<span class="line"><span style="color:#010409">    parser.add_argument(</span><span style="color:#032563">&quot;inventory&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">help</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;TOML file with the devices&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">    parser.add_argument(</span></span>
+<span class="line"><span style="color:#032563">        &quot;--saved&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">metavar</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;FOLDER&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">help</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;read saved output, don&#39;t log in&quot;</span></span>
+<span class="line"><span style="color:#010409">    )</span></span>
+<span class="line"><span style="color:#010409">    parser.add_argument(</span></span>
+<span class="line"><span style="color:#032563">        &quot;--json&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">action</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;store_true&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">help</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;print JSON instead of text&quot;</span></span>
+<span class="line"><span style="color:#010409">    )</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> parser.parse_args()</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> main</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#010409">    args </span><span style="color:#A0111F">=</span><span style="color:#010409"> read_arguments()</span></span>
+<span class="line"><span style="color:#010409">    inventory </span><span style="color:#A0111F">=</span><span style="color:#010409"> tomllib.loads(Path(args.inventory).read_text())</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#A0111F"> not</span><span style="color:#010409"> args.saved:</span></span>
+<span class="line"><span style="color:#010409">        username </span><span style="color:#A0111F">=</span><span style="color:#010409"> os.environ.get(</span><span style="color:#032563">&quot;NETAUDIT_USERNAME&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">or</span><span style="color:#512598"> input</span><span style="color:#010409">(</span><span style="color:#032563">&quot;Username: &quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">        password </span><span style="color:#A0111F">=</span><span style="color:#010409"> os.environ.get(</span><span style="color:#032563">&quot;NETAUDIT_PASSWORD&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">or</span><span style="color:#010409"> getpass()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">    problems </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> name, device </span><span style="color:#A0111F">in</span><span style="color:#010409"> inventory[</span><span style="color:#032563">&quot;devices&quot;</span><span style="color:#010409">].items():</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> args.saved:</span></span>
+<span class="line"><span style="color:#010409">            output </span><span style="color:#A0111F">=</span><span style="color:#010409"> collect.from_file(args.saved, name)</span></span>
+<span class="line"><span style="color:#A0111F">        else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            output </span><span style="color:#A0111F">=</span><span style="color:#010409"> collect.from_device(</span></span>
+<span class="line"><span style="color:#A0111F">                **</span><span style="color:#010409">device, </span><span style="color:#702C00">username</span><span style="color:#A0111F">=</span><span style="color:#010409">username, </span><span style="color:#702C00">password</span><span style="color:#A0111F">=</span><span style="color:#010409">password</span></span>
+<span class="line"><span style="color:#010409">            )</span></span>
+<span class="line"><span style="color:#010409">        interfaces </span><span style="color:#A0111F">=</span><span style="color:#010409"> parsers.parse(device[</span><span style="color:#032563">&quot;platform&quot;</span><span style="color:#010409">], output)</span></span>
+<span class="line"><span style="color:#A0111F">        for</span><span style="color:#010409"> problem </span><span style="color:#A0111F">in</span><span style="color:#010409"> checks.run_all(interfaces):</span></span>
+<span class="line"><span style="color:#010409">            problems.append({</span><span style="color:#032563">&quot;device&quot;</span><span style="color:#010409">: name, </span><span style="color:#A0111F">**</span><span style="color:#010409">problem})</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(report.as_json(problems) </span><span style="color:#A0111F">if</span><span style="color:#010409"> args.json </span><span style="color:#A0111F">else</span><span style="color:#010409"> report.as_text(problems))</span></span></code></pre>
+<p>An argument with two hyphens in front is optional. <code>--saved</code> expects a folder after it, and <code>--json</code> is either there or not. Notice that <code>main</code> contains no parsing and no rules. It reads like the description of the job: collect, parse, check, report.</p>
+<p>This version stops at the first device that doesn’t answer or refuses the login. To go on with the others, put the call to <code>from_device</code> in a <code>try</code> block and catch two errors from the <code>netmiko</code> module. <a href="/protocols/python/errors/#go-through-many-devices">Chapter 9</a> shows such a loop. After a <code>NetmikoTimeoutException</code>, <code>continue</code> goes on with the next device. After a <code>NetmikoAuthenticationException</code>, <code>break</code> ends the loop, so that a wrong password doesn’t lock your account.</p>
+<h3 id="pyprojecttoml">pyproject.toml</h3>
+<p>This file tells Python’s installer what the project is called, what it needs and which command it provides:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="toml" data-title="pyproject.toml" data-file="pyproject.toml" data-example="file"><code><span class="line"><span style="color:#010409">[</span><span style="color:#702C00">build-system</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">requires = [</span><span style="color:#032563">&quot;hatchling &gt;= 1.26&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">build-backend = </span><span style="color:#032563">&quot;hatchling.build&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">[</span><span style="color:#702C00">project</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">name = </span><span style="color:#032563">&quot;netaudit&quot;</span></span>
+<span class="line"><span style="color:#010409">version = </span><span style="color:#032563">&quot;0.1.0&quot;</span></span>
+<span class="line"><span style="color:#010409">requires-python = </span><span style="color:#032563">&quot;&gt;=3.11&quot;</span></span>
+<span class="line"><span style="color:#010409">dependencies = [</span><span style="color:#032563">&quot;netmiko&gt;=4.6,&lt;5&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">[</span><span style="color:#702C00">project</span><span style="color:#010409">.</span><span style="color:#702C00">scripts</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">netaudit = </span><span style="color:#032563">&quot;netaudit.cli:main&quot;</span></span></code></pre>
+<ul>
+<li><code>build-system</code> names the tool that builds the package. We use Hatchling, and there are others. You can copy these lines as they are.</li>
+<li><code>dependencies</code> lists the libraries that have to be installed with it. The range allows newer versions of Netmiko 4, but not a version 5, which might change how it is used.</li>
+<li><code>scripts</code> creates a command. <code>netaudit.cli:main</code> means the function <code>main</code> in the module <code>cli</code> of the package <code>netaudit</code>.</li>
+</ul>
+<h3 id="install-and-run-it">Install and run it</h3>
+<p>Install the project into a <strong>virtual environment</strong>, a folder with its own set of libraries. Two projects can then use different versions of Netmiko without disturbing each other. The <a href="/protocols/python/environments/">next chapter</a> explains these environments, and here we only use one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>cd netaudit</span></span>
+<span class="line"><span>python3 -m venv .venv</span></span>
+<span class="line"><span>source .venv/bin/activate</span></span>
+<span class="line"><span>python3 -m pip install -e .</span></span></code></pre>
+<p>On Windows, use <code>py -m venv .venv</code> and <code>.venv\Scripts\Activate.ps1</code> for the second and third lines, and <code>python</code> instead of <code>python3</code> in the last. Put <code>.venv/</code> into <code>.gitignore</code>, because everyone creates their own.</p>
+<p><code>-e</code> stands for editable: the installed package points to your files, so a change to the code works without installing again. The dot is the current folder.</p>
+<p>Now the command exists. With <code>r1.txt</code> and <code>nx1.txt</code> from above in the folder <code>saved</code>, we can try it without a router:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ netaudit inventory.toml --saved saved</span></span>
+<span class="line"><span>r1: GigabitEthernet0/1 (10.0.13.1) not working</span></span>
+<span class="line"><span>nx1: Eth1/1 (10.1.1.11) not working</span></span></code></pre>
+<p>Without <code>--saved</code> it logs in to the devices. With <code>--json</code>, it prints the same problems for another program.</p>
+<p>The third request was to run the check from another script, before and after a change. That is now an import, and it works from any folder as long as the virtual environment is active:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-title="after_change.py"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> netaudit </span><span style="color:#A0111F">import</span><span style="color:#010409"> checks, collect, parsers</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">before </span><span style="color:#A0111F">=</span><span style="color:#010409"> parsers.parse(</span><span style="color:#032563">&quot;cisco_ios&quot;</span><span style="color:#010409">, collect.from_file(</span><span style="color:#032563">&quot;before&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#010409">after </span><span style="color:#A0111F">=</span><span style="color:#010409"> parsers.parse(</span><span style="color:#032563">&quot;cisco_ios&quot;</span><span style="color:#010409">, collect.from_file(</span><span style="color:#032563">&quot;after&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">old </span><span style="color:#A0111F">=</span><span style="color:#010409"> {(p[</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">], p[</span><span style="color:#032563">&quot;rule&quot;</span><span style="color:#010409">]) </span><span style="color:#A0111F">for</span><span style="color:#010409"> p </span><span style="color:#A0111F">in</span><span style="color:#010409"> checks.run_all(before)}</span></span>
+<span class="line"><span style="color:#010409">new </span><span style="color:#A0111F">=</span><span style="color:#010409"> {(p[</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">], p[</span><span style="color:#032563">&quot;rule&quot;</span><span style="color:#010409">]) </span><span style="color:#A0111F">for</span><span style="color:#010409"> p </span><span style="color:#A0111F">in</span><span style="color:#010409"> checks.run_all(after)}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name, rule </span><span style="color:#A0111F">in</span><span style="color:#512598"> sorted</span><span style="color:#010409">(new </span><span style="color:#A0111F">-</span><span style="color:#010409"> old):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;r1: </span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#A0111F"> {</span><span style="color:#010409">rule</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<p>It expects the output from before the change in <code>before/r1.txt</code> and the output from after it in <code>after/r1.txt</code>. Each problem is a tuple of the interface and the rule, so an interface that was shut down before and is broken now also counts as new.</p>
+<h2 id="how-much-structure-you-need">How much structure you need</h2>
+<p>A package for a script of 20 lines is wasted effort. Start small, and take the next step when you notice the reason for it:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you have</th>
+<th>Structure</th>
+<th>Take the next step when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A task that you do once</td>
+<td>one file, with functions and <code>main</code></td>
+<td>a second script needs one of the functions</td>
+</tr>
+<tr>
+<td>A few scripts that share code</td>
+<td>modules in the same folder</td>
+<td>someone else runs it, it needs libraries, or it runs on a schedule</td>
+</tr>
+<tr>
+<td>A tool that others use</td>
+<td>a package with <code>pyproject.toml</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Write functions from the beginning, even in the smallest script. Moving a function that takes parameters and returns a result into a module takes a minute. A script without functions has to be taken apart first.</p>
+<h2 id="mistakes-to-look-for">Mistakes to look for</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Probable cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An import logs in to devices</td>
+<td>code at the left margin of the module</td>
+<td>move it into <code>main</code></td>
+</tr>
+<tr>
+<td><code>cannot import name</code> for a library that is installed</td>
+<td>your own file has the name of the library</td>
+<td>rename your file</td>
+</tr>
+<tr>
+<td><code>partially initialized module</code></td>
+<td>two modules import each other, or a file imports itself</td>
+<td>move the shared part into a third module, or rename the file</td>
+</tr>
+<tr>
+<td><code>No module named &#39;netaudit&#39;</code></td>
+<td>not installed, or the virtual environment isn’t active</td>
+<td>activate it, then <code>pip install -e .</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="practise">Practise</h2>
+<p>Extend the project. Each of these should change the file in the table <a href="#which-function-goes-into-which-module">above</a>, and no other:</p>
+<ol>
+<li>Add a check that reports interfaces with an address outside <code>10.0.0.0/8</code>.</li>
+<li>Add a report that prints only the number of problems for each device.</li>
+<li>Add a parser for another platform you work with, using output you have saved.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/modules.html">modules</a>, the <a href="https://docs.python.org/3/library/index.html">list of the standard library</a>, and the documentation of <a href="https://docs.python.org/3/library/argparse.html">argparse</a>, <a href="https://docs.python.org/3/library/tomllib.html">tomllib</a> and <a href="https://docs.python.org/3/library/venv.html">venv</a>.</li>
+<li>The Python Packaging User Guide on <a href="https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/">the src layout</a> and on <a href="https://packaging.python.org/en/latest/guides/writing-pyproject-toml/">pyproject.toml</a>.</li>
+<li>The NX-OS output is shortened from the test data of <a href="https://github.com/networktocode/ntc-templates">ntc-templates</a>, a collection of ready-made parsers for show commands.</li>
+<li>The project installs as shown on Python 3.13. The login was tested against a simulated router, not a real device.</li>
+</ul>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-flat">
+<p>Many projects put the package next to <code>pyproject.toml</code> without <code>src</code>, which is called a flat layout. It works too, and you will see both. <a href="#user-content-fnref-flat" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-vrf">
+<p>On a Nexus switch, this command shows only the default VRF. If you need the others, the command depends on the platform too, and <a href="/protocols/python-oop/">a class for each platform</a> is a good way to keep it next to its parser. <a href="#user-content-fnref-vrf" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/environments/">Next chapter<strong>PATH, Python versions and Pipenv</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/dates/">13. Dates, times and time zones</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

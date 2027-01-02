@@ -1,0 +1,192 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Properties (Python OOP deep dive) | Rogerio Palmares</title><meta name="description" content="Attributes that depend on others, @property as a getter, setters that check a value, the underscore convention, deleters, and when a method is better."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python-oop/properties/"><meta property="og:title" content="Properties (Python OOP deep dive)"><meta property="og:description" content="Attributes that depend on others, @property as a getter, setters that check a value, the underscore convention, deleters, and when a method is better."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python-oop/properties/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Properties (Python OOP deep dive)","headline":"Properties (Python OOP deep dive)","description":"Attributes that depend on others, @property as a getter, setters that check a value, the underscore convention, deleters, and when a method is better.","url":"https://rogeriopalmares.com/protocols/python-oop/properties/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python OOP"><p><a href="/protocols/python-oop/">Python OOP</a> deep dive, chapter 7 of 8</p><ol role="list"><li><a href="/protocols/python-oop/classes-and-objects/" aria-label="Chapter 1: Classes and objects" title="Classes and objects"><span></span></a></li><li><a href="/protocols/python-oop/class-variables/" aria-label="Chapter 2: Class variables" title="Class variables"><span></span></a></li><li><a href="/protocols/python-oop/class-and-static-methods/" aria-label="Chapter 3: Class methods and static methods" title="Class methods and static methods"><span></span></a></li><li><a href="/protocols/python-oop/inheritance/" aria-label="Chapter 4: Inheritance" title="Inheritance"><span></span></a></li><li><a href="/protocols/python-oop/composition/" aria-label="Chapter 5: Composition and duck typing" title="Composition and duck typing"><span></span></a></li><li><a href="/protocols/python-oop/special-methods/" aria-label="Chapter 6: Special methods" title="Special methods"><span></span></a></li><li><a href="/protocols/python-oop/properties/" aria-label="Chapter 7: Properties" title="Properties" aria-current="page"><span></span></a></li><li><a href="/protocols/python-oop/when-to-use-classes/" aria-label="Chapter 8: When to use a class" title="When to use a class"><span></span></a></li></ol></nav><h1 class="big">Properties</h1><p class="lede">After this chapter you can calculate or check an attribute without changing the code that uses it.</p><p class="needs">Builds on <a href="/protocols/python-oop/classes-and-objects/">1. Classes and objects</a>, <a href="/protocols/python-oop/class-variables/">2. Class variables</a> and <a href="/protocols/python-oop/class-and-static-methods/">3. Class methods and static methods</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#the-problem-a-stored-value-goes-out-of-date">The problem: a stored value goes out of date</a></li><li><a href="#the-getter-property">The getter: @property</a></li><li><a href="#the-setter">The setter</a></li><li><a href="#the-deleter">The deleter</a></li><li><a href="#when-a-method-is-better">When a method is better</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A <strong>property</strong> is used like an attribute and works like a method. You write <code>sw1.fqdn</code> without brackets, and Python runs a method to get the value. A property can have three parts: a <strong>getter</strong> that runs when you read it, a <strong>setter</strong> that runs when you assign to it, and a <strong>deleter</strong> that runs when you delete it.</p>
+<h2 id="the-problem-a-stored-value-goes-out-of-date">The problem: a stored value goes out of date</h2>
+<p>This switch stores its full DNS name when it is created:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, domain):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.domain </span><span style="color:#A0111F">=</span><span style="color:#010409"> domain</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.fqdn </span><span style="color:#A0111F">=</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">hostname</span><span style="color:#A0111F">}</span><span style="color:#032563">.</span><span style="color:#A0111F">{</span><span style="color:#010409">domain</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;dub.example.net&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.fqdn)    </span><span style="color:#59636E"># sw1.dub.example.net</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1.hostname </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;access1&quot;</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.hostname)    </span><span style="color:#59636E"># access1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.fqdn)        </span><span style="color:#59636E"># sw1.dub.example.net</span></span></code></pre>
+<p>The switch has a new hostname and the old full name. <code>__init__</code> ran once, when the object was created, and nothing has calculated <code>fqdn</code> again since then.</p>
+<p>The obvious repair is a method that builds the name each time:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, domain):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.domain </span><span style="color:#A0111F">=</span><span style="color:#010409"> domain</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> fqdn</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.hostname</span><span style="color:#A0111F">}</span><span style="color:#032563">.</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.domain</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;dub.example.net&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw1.hostname </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;access1&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.fqdn())    </span><span style="color:#59636E"># access1.dub.example.net</span></span></code></pre>
+<p>The value is right now, but every script that uses the class has to change. A line that still says <code>sw1.fqdn</code> without brackets doesn’t even fail. It gets the method itself, and prints something like this into your report:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;backup of </span><span style="color:#A0111F">{</span><span style="color:#010409">sw1.fqdn</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#59636E"># backup of &lt;bound method Switch.fqdn of &lt;__main__.Switch object at 0x7f1c2ab4d6a0&gt;&gt;</span></span></code></pre>
+<h2 id="the-getter-property">The getter: @property</h2>
+<p>With <code>@property</code> above the method, the value is calculated each time and the scripts stay as they are:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, domain):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.domain </span><span style="color:#A0111F">=</span><span style="color:#010409"> domain</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">property</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> fqdn</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;The full DNS name.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.hostname</span><span style="color:#A0111F">}</span><span style="color:#032563">.</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.domain</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;dub.example.net&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.fqdn)    </span><span style="color:#59636E"># sw1.dub.example.net</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1.hostname </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;access1&quot;</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.fqdn)    </span><span style="color:#59636E"># access1.dub.example.net</span></span></code></pre>
+<p><code>sw1.fqdn</code> looks like an attribute, and Python runs the method below <code>@property</code>. The name can’t be out of date, because it isn’t stored anywhere.</p>
+<p>So you don’t need to plan for this. Start with ordinary attributes. If one of them has to be calculated later, turn it into a property, and no other code has to change.</p>
+<p>A property that has only a getter is read-only:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#010409">sw1.fqdn </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;core1.cork.example.net&quot;</span></span>
+<span class="line"><span style="color:#59636E"># AttributeError: property &#39;fqdn&#39; of &#39;Switch&#39; object has no setter</span></span></code></pre>
+<h2 id="the-setter">The setter</h2>
+<p>The setter says what an assignment should do. Its decorator is the name of the property followed by <code>.setter</code>, and the method has the same name as the getter:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, domain):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.domain </span><span style="color:#A0111F">=</span><span style="color:#010409"> domain</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">property</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> fqdn</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;The full DNS name.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.hostname</span><span style="color:#A0111F">}</span><span style="color:#032563">.</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.domain</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @fqdn.setter</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> fqdn</span><span style="color:#010409">(self, name):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname, </span><span style="color:#023B95">self</span><span style="color:#010409">.domain </span><span style="color:#A0111F">=</span><span style="color:#010409"> name.split(</span><span style="color:#032563">&quot;.&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">1</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;dub.example.net&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw1.fqdn </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;core1.cork.example.net&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.hostname)    </span><span style="color:#59636E"># core1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.domain)      </span><span style="color:#59636E"># cork.example.net</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.fqdn)        </span><span style="color:#59636E"># core1.cork.example.net</span></span></code></pre>
+<p>The value on the right of <code>=</code> arrives as <code>name</code>. <code>split(&quot;.&quot;, 1)</code> cuts it at the first dot only. The setter changes the two attributes that the full name is made of, so all three fit together again.</p>
+<h3 id="check-a-value">Check a value</h3>
+<p>A setter can also refuse a value. An access port with VLAN 5000 is a mistake that you want to find in the script and not on the switch:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> AccessPort</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    default_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, name, vlan):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.vlan </span><span style="color:#A0111F">=</span><span style="color:#010409"> vlan</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">property</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> vlan</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;The access VLAN.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> self</span><span style="color:#010409">._vlan</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @vlan.setter</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> vlan</span><span style="color:#010409">(self, number):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#023B95"> 1</span><span style="color:#A0111F"> &lt;=</span><span style="color:#010409"> number </span><span style="color:#A0111F">&lt;=</span><span style="color:#023B95"> 4094</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">            raise</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.name</span><span style="color:#A0111F">}</span><span style="color:#032563">: no VLAN </span><span style="color:#A0111F">{</span><span style="color:#010409">number</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">._vlan </span><span style="color:#A0111F">=</span><span style="color:#010409"> number</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">port </span><span style="color:#A0111F">=</span><span style="color:#010409"> AccessPort(</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">10</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">port.vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 20</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port.vlan)    </span><span style="color:#59636E"># 20</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    port.vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 5000</span></span>
+<span class="line"><span style="color:#A0111F">except</span><span style="color:#023B95"> ValueError</span><span style="color:#A0111F"> as</span><span style="color:#010409"> error:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(error)    </span><span style="color:#59636E"># Gi1/0/1: no VLAN 5000</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port.vlan)    </span><span style="color:#59636E"># 20</span></span></code></pre>
+<p><code>raise</code> stops the setter before it stores anything, so the port keeps VLAN 20.</p>
+<p>The assignment <code>self.vlan = vlan</code> in <code>__init__</code> goes through the setter too. <code>AccessPort(&quot;Gi1/0/2&quot;, 5000)</code> therefore fails with the same message, and no port with a wrong VLAN can be created.</p>
+<h3 id="why-the-stored-value-is-called-_vlan">Why the stored value is called _vlan</h3>
+<p>The number has to be kept somewhere, and it can’t be in <code>self.vlan</code>, because that name now belongs to the property. If the setter said <code>self.vlan = number</code>, it would call itself again and again, until Python stops with a <code>RecursionError</code>.</p>
+<p>The underscore at the start is a convention. It says that <code>_vlan</code> is for the inside of the class, and that other code should use <code>vlan</code>. Python doesn’t enforce this. <code>port._vlan = 5000</code> works and skips the check, so it is up to the person who writes the code to respect the underscore.</p>
+<h2 id="the-deleter">The deleter</h2>
+<p><code>del</code> removes an attribute from an object. For a property, the deleter decides what that means. It suits a value that can be reset or forgotten. Here, deleting the VLAN puts the port back into the default VLAN of the class:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> AccessPort</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    default_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, name, vlan):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.vlan </span><span style="color:#A0111F">=</span><span style="color:#010409"> vlan</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">property</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> vlan</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;The access VLAN.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> self</span><span style="color:#010409">._vlan</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @vlan.setter</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> vlan</span><span style="color:#010409">(self, number):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#023B95"> 1</span><span style="color:#A0111F"> &lt;=</span><span style="color:#010409"> number </span><span style="color:#A0111F">&lt;=</span><span style="color:#023B95"> 4094</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">            raise</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.name</span><span style="color:#A0111F">}</span><span style="color:#032563">: no VLAN </span><span style="color:#A0111F">{</span><span style="color:#010409">number</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">._vlan </span><span style="color:#A0111F">=</span><span style="color:#010409"> number</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @vlan.deleter</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> vlan</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">._vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> self</span><span style="color:#010409">.default_vlan</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">port </span><span style="color:#A0111F">=</span><span style="color:#010409"> AccessPort(</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">del</span><span style="color:#010409"> port.vlan</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port.vlan)    </span><span style="color:#59636E"># 1</span></span></code></pre>
+<p>Without a deleter, <code>del port.vlan</code> fails with an <code>AttributeError</code>. You will need this part much less often than the other two.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>You write</th>
+<th>Python runs</th>
+<th>Decorator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>port.vlan</code></td>
+<td>the getter</td>
+<td><code>@property</code></td>
+</tr>
+<tr>
+<td><code>port.vlan = 20</code></td>
+<td>the setter</td>
+<td><code>@vlan.setter</code></td>
+</tr>
+<tr>
+<td><code>del port.vlan</code></td>
+<td>the deleter</td>
+<td><code>@vlan.deleter</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The getter comes first in the class, because the other two decorators use the name that it creates. All three methods have the same name.</p>
+<h2 id="when-a-method-is-better">When a method is better</h2>
+<p>Whoever reads <code>sw1.fqdn</code> expects a quick answer without side effects, as from any attribute. If getting the value means logging in to a device, a property hides that. A loop that looks harmless could then open a connection in every round. Write a method such as <code>sw1.fetch_version()</code> in that case, because the brackets and the verb show that something happens.</p>
+<p>A property also can’t take arguments when you read it. If the answer depends on one, such as <code>has_vlan(10)</code>, it has to be a method.</p>
+<p>You also don’t need a getter and a setter for every attribute. If they would only return and store the value, an ordinary attribute does the same with less code.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Give <code>AccessPort</code> a read-only property <code>config</code> that returns <code>&quot;switchport access vlan 20&quot;</code> with the current VLAN. Change the VLAN and read it again.</li>
+<li>Let the setter of <code>vlan</code> accept the text <code>&quot;20&quot;</code> as well, by converting it with <code>int</code>. <code>port.vlan</code> should then be the number 20.</li>
+<li>In the last <code>Switch</code> class, assign <code>sw1.fqdn = &quot;core1&quot;</code>, a name without a dot. Read the error, and then let the setter raise a <code>ValueError</code> with a message that helps the user.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation of <a href="https://docs.python.org/3/library/functions.html#property">property</a>, with the getter, the setter and the deleter.</li>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/classes.html#private-variables">private variables</a>, for the underscore.</li>
+<li>The range of VLAN numbers, 1 to 4094, is the type <code>vlanid</code> in the <a href="https://github.com/YangModels/yang/blob/main/standard/ieee/published/802.1/ieee802-dot1q-types.yang">YANG module of IEEE 802.1Q</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python-oop/when-to-use-classes/">Next chapter<strong>When to use a class</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python-oop/special-methods/">6. Special methods</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

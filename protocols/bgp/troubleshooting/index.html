@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Troubleshooting BGP (BGP deep dive) | Rogerio Palmares</title><meta name="description" content="Order of checks for sessions and routes, reading show bgp output, missing and unused routes, wrong exits, and a session that hangs because of the MTU."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/bgp/troubleshooting/"><meta property="og:title" content="Troubleshooting BGP (BGP deep dive)"><meta property="og:description" content="Order of checks for sessions and routes, reading show bgp output, missing and unused routes, wrong exits, and a session that hangs because of the MTU."><meta property="og:url" content="https://rogeriopalmares.com/protocols/bgp/troubleshooting/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Troubleshooting BGP (BGP deep dive)","headline":"Troubleshooting BGP (BGP deep dive)","description":"Order of checks for sessions and routes, reading show bgp output, missing and unused routes, wrong exits, and a session that hangs because of the MTU.","url":"https://rogeriopalmares.com/protocols/bgp/troubleshooting/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking" aria-current="true">Networking</a><a href="/#security">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in BGP"><p><a href="/protocols/bgp/">BGP</a> deep dive, chapter 15 of 15</p><ol role="list"><li><a href="/protocols/bgp/overview/" aria-label="Chapter 1: How BGP works" title="How BGP works"><span></span></a></li><li><a href="/protocols/bgp/session/" aria-label="Chapter 2: Peers and sessions" title="Peers and sessions"><span></span></a></li><li><a href="/protocols/bgp/updates/" aria-label="Chapter 3: Announcing and withdrawing routes" title="Announcing and withdrawing routes"><span></span></a></li><li><a href="/protocols/bgp/attributes/" aria-label="Chapter 4: Path attributes" title="Path attributes"><span></span></a></li><li><a href="/protocols/bgp/ibgp/" aria-label="Chapter 5: BGP inside your AS" title="BGP inside your AS"><span></span></a></li><li><a href="/protocols/bgp/best-path/" aria-label="Chapter 6: Best path selection" title="Best path selection"><span></span></a></li><li><a href="/protocols/bgp/policy/" aria-label="Chapter 7: Routing policy" title="Routing policy"><span></span></a></li><li><a href="/protocols/bgp/traffic/" aria-label="Chapter 8: Traffic engineering with two providers" title="Traffic engineering with two providers"><span></span></a></li><li><a href="/protocols/bgp/reflectors/" aria-label="Chapter 9: Route reflectors" title="Route reflectors"><span></span></a></li><li><a href="/protocols/bgp/convergence/" aria-label="Chapter 10: How fast BGP recovers" title="How fast BGP recovers"><span></span></a></li><li><a href="/protocols/bgp/families/" aria-label="Chapter 11: Address families and IPv6" title="Address families and IPv6"><span></span></a></li><li><a href="/protocols/bgp/leaks/" aria-label="Chapter 12: Route leaks, hijacks and session protection" title="Route leaks, hijacks and session protection"><span></span></a></li><li><a href="/protocols/bgp/rpki/" aria-label="Chapter 13: RPKI and secure routing" title="RPKI and secure routing"><span></span></a></li><li><a href="/protocols/bgp/tuning/" aria-label="Chapter 14: Tuning BGP" title="Tuning BGP"><span></span></a></li><li><a href="/protocols/bgp/troubleshooting/" aria-label="Chapter 15: Troubleshooting BGP" title="Troubleshooting BGP" aria-current="page"><span></span></a></li></ol></nav><h1 class="big">Troubleshooting BGP</h1><p class="lede">Most BGP problems are one of four: no session, no route, a route that isn’t used, or a route that wins and shouldn’t. This chapter gives you the order in which to check them, and ends with a case that every simple test misses.</p><p class="needs">Builds on <a href="/protocols/bgp/session/">2. Peers and sessions</a>, <a href="/protocols/bgp/updates/">3. Announcing and withdrawing routes</a>, <a href="/protocols/bgp/ibgp/">5. BGP inside your AS</a>, <a href="/protocols/bgp/best-path/">6. Best path selection</a>, <a href="/protocols/bgp/policy/">7. Routing policy</a> and <a href="/protocols/bgp/leaks/">12. Route leaks, hijacks and session protection</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#find-out-which-problem-you-have">Find out which problem you have</a></li><li><a href="#the-session-isnt-up">The session isn’t up</a></li><li><a href="#a-route-is-missing">A route is missing</a></li><li><a href="#a-route-is-there-and-isnt-used">A route is there and isn’t used</a></li><li><a href="#traffic-takes-the-wrong-way">Traffic takes the wrong way</a></li><li><a href="#a-session-that-is-up-and-delivers-nothing">A session that is up and delivers nothing</a></li><li><a href="#commands-to-remember">Commands to remember</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><h2 id="find-out-which-problem-you-have">Find out which problem you have</h2>
+<p>Start with <code>show bgp summary</code> on the router that has the problem. The last columns answer the first question.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>What you see</th><th>Which problem it is</th></tr></thead>
+<tbody>
+<tr><td>a state such as <code>Idle</code> or <code>Active</code></td><td>the session isn’t up</td></tr>
+<tr><td><code>(Policy)</code></td><td>the session is up, and a policy is missing</td></tr>
+<tr><td>0</td><td>the session is up, and no routes were accepted from this peer</td></tr>
+<tr><td>a number, but your prefix isn’t there</td><td>this route is missing, or was filtered</td></tr>
+<tr><td>a number, and the prefix is there</td><td>look at why it isn’t the best path</td></tr>
+</tbody>
+</table></div>
+<p>Look at the uptime too. A session that has been up for two minutes, on a router that has been running for a year, is part of your problem.</p>
+<h2 id="the-session-isnt-up">The session isn’t up</h2>
+<p>Check from the bottom up, because each layer needs the one below.</p>
+<ol>
+<li><strong>Can you reach the peer from the right address?</strong> Ping it with the source address that BGP uses. For iBGP that is the loopback.</li>
+<li><strong>Is there a route to it?</strong> A default route may not be enough. FRR and Cisco don’t open an eBGP session over it.</li>
+<li><strong>Does TCP port 179 answer?</strong> Look for filters in both directions, and compare passwords.</li>
+<li><strong>Is the peer more than one hop away?</strong> Then eBGP needs <code>ebgp-multihop</code>.</li>
+<li><strong>Is there a NOTIFICATION in the log?</strong> It names the reason: a wrong AS number, too many prefixes, an administrative shutdown.</li>
+</ol>
+<p>If the session comes up and goes down again and again, look at the interval. If it’s the same as the hold time, one side doesn’t hear the other.</p>
+<h2 id="a-route-is-missing">A route is missing</h2>
+<p>Follow the route from its origin, and look at each router’s tables in the order in which it passes through them.</p>
+<ol>
+<li><strong>Does the origin have it in BGP?</strong> A <code>network</code> statement needs exactly the same prefix in the routing table.</li>
+<li><strong>Does the neighbour send it?</strong> Look at <code>advertised-routes</code> on that side. A router sends only its best path, and only if the export policy permits it.</li>
+<li><strong>Has it arrived?</strong> <code>received-routes</code> shows it before your import policy.</li>
+<li><strong>Was it refused?</strong> Look for a prefix filter, your own AS number in the path, or the state invalid in RPKI.</li>
+<li><strong>Is it iBGP?</strong> A route that was learned over iBGP isn’t passed on, unless there is a route reflector.</li>
+</ol>
+<h2 id="a-route-is-there-and-isnt-used">A route is there and isn’t used</h2>
+<p><code>show bgp ipv4 unicast 198.51.100.0/24</code> shows all paths and the reason for the choice. This is how to read it:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>In the output</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>inaccessible</code></td><td>there is no route to the next hop</td></tr>
+<tr><td><code>best (Local Pref)</code>, <code>best (AS Path)</code> and so on</td><td>the step of <a href="../best-path/">chapter 6</a> that decided</td></tr>
+<tr><td><code>internal</code>, <code>external</code></td><td>learned over iBGP or eBGP</td></tr>
+<tr><td><code>from 10.0.0.3 (10.0.0.2)</code></td><td>the peer that sent it, and the router ID. If the two belong to different routers, there is a reflector in between</td></tr>
+<tr><td><code>Not advertised to any peer</code></td><td>nobody hears about it from this router</td></tr>
+</tbody>
+</table></div>
+<p>If the path is the best and still isn’t in the routing table, another protocol has a lower administrative distance.</p>
+<h2 id="traffic-takes-the-wrong-way">Traffic takes the wrong way</h2>
+<p>Compare the prefix first, and the attributes only after that. If somebody announces a more specific prefix, none of your preferences for the larger one matters. <code>show ip route 198.51.100.1</code> tells you which prefix the packet follows.</p>
+<p>Then remember that the way back is decided by others. A traceroute from your side shows only one direction. For the other, use a <strong>looking glass</strong>, a public page on which a network lets you query its routers. Many providers and exchange points have one.</p>
+<h2 id="a-session-that-is-up-and-delivers-nothing">A session that is up and delivers nothing</h2>
+<p>This case looks impossible until you have seen it once. R1 and D have a session over two hops, and R1 has 1,000 prefixes to send. These are the symptoms:</p>
+<ul>
+<li>The session reaches <code>Established</code>.</li>
+<li>D has received 0 prefixes.</li>
+<li>Every ten seconds or so, the session goes down because the hold timer has expired. Then it comes up again.</li>
+<li>Pings work.</li>
+</ul>
+<p>You might suspect the timers, since the hold time here is only 9 seconds. But why would KEEPALIVEs get lost while pings don’t?</p>
+<p>The clue is the size. The OPEN and the KEEPALIVE are small packets. The first full UPDATE is as large as the path allows, and one link in the middle has an MTU of only 1,400 bytes. R1 sends packets of 1,500 bytes that can’t pass. The router in front of the narrow link should report that with an ICMP message, but a filter drops it. So R1 sends the same large packet again and again. TCP delivers data only in order, so the KEEPALIVEs behind it have to wait as well, and D’s hold timer runs out.</p>
+<p>A ping with the right options finds the problem:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Ping from R1 to D</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>default size</td><td>works</td></tr>
+<tr><td>1,372 bytes, don’t fragment</td><td>works</td></tr>
+<tr><td>1,472 bytes, don’t fragment</td><td>no answer</td></tr>
+</tbody>
+</table></div>
+<div class="breaks"><p>If a session comes up and falls down in step with the hold timer, test with large pings that mustn’t be fragmented. Do it in both directions.</p></div>
+<p>Once the filter lets the ICMP messages pass, all 1,000 prefixes arrive. The right repair is the same MTU on the whole path, or a filter that lets ICMP “fragmentation needed” pass. As a stopgap, you can lower the maximum segment size of the BGP session. The <a href="/protocols/tcp/">TCP deep dive</a> explains how a sender finds the size that fits.</p>
+<h2 id="commands-to-remember">Commands to remember</h2>
+<p>These work on FRR, and on Cisco with small differences.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead><tr><th>Command</th><th>Question it answers</th></tr></thead>
+<tbody>
+<tr><td><code>show bgp summary</code></td><td>which sessions are up, and how many prefixes did they bring?</td></tr>
+<tr><td><code>show bgp neighbors 10.1.1.2</code></td><td>why is it down, which timers and capabilities count?</td></tr>
+<tr><td><code>show bgp ipv4 unicast 198.51.100.0/24</code></td><td>which paths are there, and why did this one win?</td></tr>
+<tr><td><code>show bgp ipv4 unicast neighbors 10.1.1.2 advertised-routes</code></td><td>what do we send?</td></tr>
+<tr><td><code>show bgp ipv4 unicast neighbors 10.1.1.2 received-routes</code></td><td>what did we get, before our policy?</td></tr>
+<tr><td><code>clear bgp ipv4 unicast 10.1.1.2 soft</code></td><td>apply a changed policy without ending the session</td></tr>
+</tbody>
+</table></div>
+<div class="ask"><p><strong>A new router R4 has iBGP sessions to R1 and R2 but not to R3. The prefix of our customer behind R3 is missing on R4. Everything else is there. What is the reason?</strong></p><p class="ask-options"><button type="button" class="button-2">R4 needs <code>next-hop-self</code> for the customer’s prefix</button><button type="button" class="button-2" data-ok>R1 and R2 learned the prefix from R3 over iBGP and don’t pass it on</button><button type="button" class="button-2">the customer’s AS path contains our AS number</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">R1 and R2 learned the prefix from R3 over iBGP and don’t pass it on.</strong> Only R3 can tell R4 about routes that R3 learned from outside, so R4 needs a session with R3, or a route reflector. A wrong next hop would leave the route in the table, marked as unusable.</p></div>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4271">RFC 4271</a>, sections 6 for the errors and 8 for the states.</li>
+<li>All outputs are from FRR. The fault with the MTU is shown with hold and keepalive times of 9 and 3 seconds, so that the effect appears quickly. With default timers the session goes down only every three minutes.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/mpls/">That was the last chapter. Next deep dive<strong>MPLS</strong>Deep dive, 10 chapters</a><p class="next-before">Previous chapter: <a href="/protocols/bgp/tuning/">14. Tuning BGP</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

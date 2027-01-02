@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zero trust and NIST SP 800-207 (ZTNA deep dive) | Rogerio Palmares</title><meta name="description" content="Where the idea comes from, the seven tenets, the policy engine, policy administrator and policy enforcement point, control plane and data plane, and the deployment models behind ZTNA products."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/ztna/zero-trust/"><meta property="og:title" content="Zero trust and NIST SP 800-207 (ZTNA deep dive)"><meta property="og:description" content="Where the idea comes from, the seven tenets, the policy engine, policy administrator and policy enforcement point, control plane and data plane, and the deployment models behind ZTNA products."><meta property="og:url" content="https://rogeriopalmares.com/protocols/ztna/zero-trust/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Zero trust and NIST SP 800-207 (ZTNA deep dive)","headline":"Zero trust and NIST SP 800-207 (ZTNA deep dive)","description":"Where the idea comes from, the seven tenets, the policy engine, policy administrator and policy enforcement point, control plane and data plane, and the deployment models behind ZTNA products.","url":"https://rogeriopalmares.com/protocols/ztna/zero-trust/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in ZTNA"><p><a href="/protocols/ztna/">ZTNA</a> deep dive, chapter 2 of 8</p><ol role="list"><li><a href="/protocols/ztna/overview/" aria-label="Chapter 1: How ZTNA works" title="How ZTNA works"><span></span></a></li><li><a href="/protocols/ztna/zero-trust/" aria-label="Chapter 2: Zero trust and NIST SP 800-207" title="Zero trust and NIST SP 800-207" aria-current="page"><span></span></a></li><li><a href="/protocols/ztna/identity/" aria-label="Chapter 3: Identity and device posture" title="Identity and device posture"><span></span></a></li><li><a href="/protocols/ztna/broker/" aria-label="Chapter 4: Broker and connector" title="Broker and connector"><span></span></a></li><li><a href="/protocols/ztna/firewall/" aria-label="Chapter 5: Access proxy on a firewall" title="Access proxy on a firewall"><span></span></a></li><li><a href="/protocols/ztna/products/" aria-label="Chapter 6: Four products compared" title="Four products compared"><span></span></a></li><li><a href="/protocols/ztna/sessions/" aria-label="Chapter 7: Checks during a session, and logs" title="Checks during a session, and logs"><span></span></a></li><li><a href="/protocols/ztna/design/" aria-label="Chapter 8: Limits and troubleshooting" title="Limits and troubleshooting"><span></span></a></li></ol></nav><h1 class="big">Zero trust and NIST SP 800-207</h1><p class="lede">After this chapter you can tell zero trust from ZTNA, and use NIST's three components to find out who decides and who enforces in any product.</p><p class="needs">Builds on <a href="/protocols/ztna/overview/">1. How ZTNA works</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#where-the-idea-comes-from">Where the idea comes from</a></li><li><a href="#the-tenets-that-shape-ztna">The tenets that shape ZTNA</a></li><li><a href="#who-decides-and-who-enforces">Who decides and who enforces</a></li><li><a href="#the-same-components-in-two-products">The same components in two products</a></li><li><a href="#the-deployment-models">The deployment models</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p><strong>Zero trust</strong> is a way to design security: being on the internal network gives a user or device no trust by itself, and every access to a resource has to be decided. ZTNA is one kind of product that applies the idea to connections between users and applications. Buying ZTNA therefore doesn’t make a whole network zero trust. Traffic between two servers, for example, never passes through it.</p>
+<h2 id="where-the-idea-comes-from">Where the idea comes from</h2>
+<ul>
+<li><strong>2004.</strong> The Jericho Forum argued against relying on the network perimeter, and called the idea <strong>deperimeterisation</strong>. John Kindervag, then at Forrester, later gave it the name zero trust.<sup><a href="#user-content-fn-history" id="user-content-fnref-history" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></li>
+<li><strong>2014.</strong> Google published the first BeyondCorp paper. It describes the problem with the perimeter, that an attacker who breaches it has fairly easy access to the privileged intranet, and says that Google is removing the need for that intranet and moving its corporate applications to the internet.<sup><a href="#user-content-fn-beyondcorp" id="user-content-fnref-beyondcorp" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></li>
+<li><strong>2019.</strong> Gartner published a market guide for <strong>zero trust network access</strong>, which separates client-initiated from service-initiated products. In the first, an agent on the device reports to a controller. In the second, a connector beside the application keeps an outbound connection open.<sup><a href="#user-content-fn-gartner" id="user-content-fnref-gartner" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup></li>
+<li><strong>2020.</strong> The US standards institute NIST published SP 800-207, <em>Zero Trust Architecture</em>. It gives the components the names that the rest of this chapter uses.</li>
+<li><strong>2021 and 2022.</strong> Executive Order 14028 gave the head of each US federal agency 60 days to develop a plan for a zero trust architecture.<sup><a href="#user-content-fn-eo" id="user-content-fnref-eo" data-footnote-ref="true" aria-describedby="footnote-label">4</a></sup> A strategy from the White House budget office followed in January 2022, with goals to be met by the end of the 2024 fiscal year.<sup><a href="#user-content-fn-omb" id="user-content-fnref-omb" data-footnote-ref="true" aria-describedby="footnote-label">5</a></sup></li>
+</ul>
+<h2 id="the-tenets-that-shape-ztna">The tenets that shape ZTNA</h2>
+<p>NIST lists seven tenets in section 2.1. Each one explains something that you will meet in a ZTNA product:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Tenet, in short</th>
+<th>What it means for ZTNA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every data source and service is a resource</td>
+<td>each application is defined and protected by itself</td>
+</tr>
+<tr>
+<td>All communication is secured, wherever it comes from</td>
+<td>a user in the office is checked like a user at home</td>
+</tr>
+<tr>
+<td>Access is granted per session</td>
+<td>access to one application doesn’t open another</td>
+</tr>
+<tr>
+<td>A dynamic policy decides</td>
+<td>identity, device state, behaviour and environment all count</td>
+</tr>
+<tr>
+<td>The state of every device is monitored</td>
+<td>the agent reports posture</td>
+</tr>
+<tr>
+<td>Authentication and authorisation are enforced before access, and evaluated again</td>
+<td>a session can end when something changes</td>
+</tr>
+<tr>
+<td>As much information as possible is collected to improve security</td>
+<td>decisions are logged with their context</td>
+</tr>
+</tbody>
+</table></div>
+<p>You will often see microsegmentation listed as a principle of zero trust. In SP 800-207 it is one of three ways to build a zero trust architecture, beside enhanced identity governance and software-defined perimeters. The article on <a href="/notes/microsegmentation-group-tags-vs-acls/">microsegmentation</a> covers it.</p>
+<h2 id="who-decides-and-who-enforces">Who decides and who enforces</h2>
+<p>NIST splits the work between three components. The names matter, because product documents use them, and because they give you three questions to ask about any design.</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:640px"><svg viewBox="0 0 640 300" role="img" aria-labelledby="zn-title zn-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zn-title">The components of NIST SP 800-207</title>
+<desc id="zn-desc">Above, in the control plane, the policy engine decides and the policy administrator carries out the decision. Below, in the data plane, the subject reaches the resource through the policy enforcement point. Identity, device state, threat intelligence and logs feed the policy engine.</desc>
+<defs>
+<marker id="zn-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zn-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+
+<rect class="d-zone-a" x="8" y="8" width="624" height="132" rx="8"/>
+<text class="d-xs" x="22" y="30" text-anchor="start">Control plane</text>
+<rect class="d-node" x="22" y="54" width="156" height="62" rx="6"/><text class="d-t" x="100.0" y="83.0" text-anchor="middle">Inputs</text><text class="d-xs" x="100.0" y="99.0" text-anchor="middle">identity, device, logs</text>
+<rect class="d-node" x="244" y="54" width="156" height="62" rx="6"/><text class="d-t" x="322.0" y="83.0" text-anchor="middle">Policy engine</text><text class="d-xs" x="322.0" y="99.0" text-anchor="middle">decides</text>
+<rect class="d-node" x="462" y="54" width="156" height="62" rx="6"/><text class="d-t" x="540.0" y="83.0" text-anchor="middle">Policy administrator</text><text class="d-xs" x="540.0" y="99.0" text-anchor="middle">sets up or closes the path</text>
+<line class="d-msg" x1="178" y1="85" x2="242" y2="85" marker-end="url(#zn-a)"/><line class="d-msg" x1="400" y1="85" x2="460" y2="85" marker-end="url(#zn-a)"/>
+<line class="d-msg" x1="480" y1="116" x2="372" y2="204" marker-end="url(#zn-a)"/>
+<text class="d-xs" x="440" y="172" text-anchor="start">allow or close</text>
+<text class="d-xs" x="22" y="166" text-anchor="start">Data plane</text>
+<rect class="d-node-hi" x="22" y="206" width="156" height="62" rx="6"/><text class="d-t" x="100.0" y="235.0" text-anchor="middle">Subject</text><text class="d-xs" x="100.0" y="251.0" text-anchor="middle">user on a device</text>
+<rect class="d-fw" x="232" y="206" width="180" height="62" rx="6"/><text class="d-t" x="322.0" y="235.0" text-anchor="middle">Policy enforcement point</text><text class="d-xs" x="322.0" y="251.0" text-anchor="middle">opens, watches, ends</text>
+<rect class="d-node" x="462" y="206" width="156" height="62" rx="6"/><text class="d-t" x="540.0" y="235.0" text-anchor="middle">Resource</text><text class="d-xs" x="540.0" y="251.0" text-anchor="middle">application or data</text>
+<line class="d-under" x1="178" y1="237" x2="230" y2="237"/><line class="d-msg-hi" x1="178" y1="237" x2="230" y2="237" marker-end="url(#zn-ah)"/><line class="d-under" x1="412" y1="237" x2="460" y2="237"/><line class="d-msg-hi" x1="412" y1="237" x2="460" y2="237" marker-end="url(#zn-ah)"/>
+</svg></div><figcaption><p><strong>Decision and enforcement.</strong> The policy engine decides and the policy administrator carries the decision out, both in the control plane. The user’s traffic stays in the data plane and crosses only the policy enforcement point, in yellow.</p></figcaption></figure>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Its job</th>
+<th>The question to ask</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Policy engine (PE)</strong></td>
+<td>makes the final decision to grant, deny or revoke access</td>
+<td>Where is the policy evaluated, and with which information?</td>
+</tr>
+<tr>
+<td><strong>Policy administrator (PA)</strong></td>
+<td>opens or closes the path between the user and the resource, by configuring the enforcement points</td>
+<td>What tells the enforcement point about a decision?</td>
+</tr>
+<tr>
+<td><strong>Policy enforcement point (PEP)</strong></td>
+<td>enables, monitors and ends the connection</td>
+<td>Which device does the application traffic cross?</td>
+</tr>
+</tbody>
+</table></div>
+<p>The engine and the administrator together are often called the <strong>policy decision point (PDP)</strong>. They talk to the enforcement point in the <strong>control plane</strong>, and the application’s own traffic is in the <strong>data plane</strong>. NIST asks for the two to be logically separate, and for resources not to be reachable without passing an enforcement point.<sup><a href="#user-content-fn-req" id="user-content-fnref-req" data-footnote-ref="true" aria-describedby="footnote-label">6</a></sup></p>
+<p>That last requirement is the one that deployments get wrong. If a server behind the ZTNA service also answers on its ordinary address to everyone in the office, a user there can go around the enforcement point.</p>
+<h2 id="the-same-components-in-two-products">The same components in two products</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Zscaler Private Access</th>
+<th>FortiGate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Policy engine</td>
+<td>Service Edge</td>
+<td>FortiGate, with device tags from EMS</td>
+</tr>
+<tr>
+<td>Enforcement point</td>
+<td>Service Edge, with a connector on the application’s side</td>
+<td>FortiGate access proxy</td>
+</tr>
+<tr>
+<td>Information about the device</td>
+<td>from the agent</td>
+<td>from the agent, through EMS</td>
+</tr>
+</tbody>
+</table></div>
+<p>In both products the same system decides and enforces. EMS, the endpoint management server in Fortinet’s design, doesn’t make the access decision. It supplies the facts that the decision needs. NIST allows this, because its components are logical and one system can do the work of several.</p>
+<h2 id="the-deployment-models">The deployment models</h2>
+<p>Section 3.2 of SP 800-207 describes how the enforcement point can be placed. Three of its models are useful for ZTNA:</p>
+<ul>
+<li><strong>Agent and gateway.</strong> There is an agent on the device and a gateway directly in front of each resource. NIST says it fits organisations that manage their devices well.</li>
+<li><strong>Enclave.</strong> The gateway stands in front of a group of resources, such as a data centre. It suits older applications that can’t have a gateway each. The cost is that the gateway protects the group, and may not be able to protect every resource in it individually. A connector that serves a whole server network is in this position.</li>
+<li><strong>Resource portal.</strong> Users reach a gateway without an agent, so it works for devices that nobody manages. In return, the service sees little of the device’s state.</li>
+</ul>
+<p>Many products offer the third model next to one of the others, usually under the name <strong>agentless</strong> or <strong>clientless</strong> access.</p>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-history">
+<p><a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf">NIST SP 800-207</a>, section 1.1, August 2020. <a href="#user-content-fnref-history" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-beyondcorp">
+<p>R. Ward and B. Beyer, <a href="https://research.google/pubs/beyondcorp-a-new-approach-to-enterprise-security/">BeyondCorp: A New Approach to Enterprise Security</a>, ;login:, 2014. <a href="#user-content-fnref-beyondcorp" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-gartner">
+<p>S. Riley, N. MacDonald and L. Orans, <em>Market Guide for Zero Trust Network Access</em>, Gartner, 29 April 2019. <a href="#user-content-fnref-gartner" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-eo">
+<p><a href="https://www.govinfo.gov/content/pkg/FR-2021-05-17/html/2021-10460.htm">Executive Order 14028</a>, section 3(b)(ii). <a href="#user-content-fnref-eo" data-footnote-backref aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-omb">
+<p><a href="https://www.whitehouse.gov/wp-content/uploads/2022/01/M-22-09.pdf">OMB Memorandum M-22-09</a>, 26 January 2022. <a href="#user-content-fnref-omb" data-footnote-backref aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-req">
+<p>NIST SP 800-207, section 3.4.1. Infrastructure services such as DNS are an exception. <a href="#user-content-fnref-req" data-footnote-backref aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/ztna/identity/">Next chapter<strong>Identity and device posture</strong></a><p class="next-before">Previous chapter: <a href="/protocols/ztna/overview/">1. How ZTNA works</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

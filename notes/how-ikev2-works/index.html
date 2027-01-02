@@ -1,0 +1,474 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IKEv2 | Rogerio Palmares</title><meta name="description" content="IKE_SA_INIT, IKE_AUTH, CREATE_CHILD_SA and INFORMATIONAL from a decrypted capture: key derivation, NAT detection, the AUTH payload, traffic selectors, rekeying and PFS, IKE fragmentation, and the errors of failed tunnels."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/notes/how-ikev2-works/"><meta property="og:title" content="IKEv2"><meta property="og:description" content="IKE_SA_INIT, IKE_AUTH, CREATE_CHILD_SA and INFORMATIONAL from a decrypted capture: key derivation, NAT detection, the AUTH payload, traffic selectors, rekeying and PFS, IKE fragmentation, and the errors of failed tunnels."><meta property="og:url" content="https://rogeriopalmares.com/notes/how-ikev2-works/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="article"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"IKEv2","description":"IKE_SA_INIT, IKE_AUTH, CREATE_CHILD_SA and INFORMATIONAL from a decrypted capture: key derivation, NAT detection, the AUTH payload, traffic selectors, rekeying and PFS, IKE fragmentation, and the errors of failed tunnels.","url":"https://rogeriopalmares.com/notes/how-ikev2-works/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://rogeriopalmares.com/notes/how-ikev2-works/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><p class="meta kind">Article, 18 min</p><h1 class="big">IKEv2</h1><p class="lede">IKE_SA_INIT, IKE_AUTH, CREATE_CHILD_SA and INFORMATIONAL from a decrypted capture: key derivation, NAT detection, the AUTH payload, traffic selectors, rekeying and PFS, IKE fragmentation, and the errors of failed tunnels.</p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#the-exchange-as-a-whole">The exchange as a whole</a></li><li><a href="#ike_sa_init-agreeing-on-keys">IKE_SA_INIT: agreeing on keys</a></li><li><a href="#nat-detection-and-udp-4500">NAT detection and UDP 4500</a></li><li><a href="#ike_auth-proving-identity-and-opening-the-tunnel">IKE_AUTH: proving identity and opening the tunnel</a></li><li><a href="#create_child_sa-more-tunnels-and-new-keys">CREATE_CHILD_SA: more tunnels and new keys</a></li><li><a href="#informational-liveness-and-delete">INFORMATIONAL: liveness and delete</a></li><li><a href="#large-messages-and-ike-fragmentation">Large messages and IKE fragmentation</a></li><li><a href="#finding-the-reason-a-tunnel-fails">Finding the reason a tunnel fails</a></li><li><a href="#what-changed-from-ikev1">What changed from IKEv1</a></li><li><a href="#settings-for-a-new-tunnel">Settings for a new tunnel</a></li><li><a href="#open-the-captures-yourself">Open the captures yourself</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p>Internet Key Exchange version 2 (IKEv2) sets up an IPsec tunnel between two gateways.<sup><a href="#user-content-fn-7296" id="user-content-fnref-7296" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup> It lets them agree on algorithms and keys, prove who they are, and decide which networks may use the tunnel. User traffic then travels in Encapsulating Security Payload (ESP) packets, which IKEv2 itself never carries.</p>
+<p>It does the same job as <a href="/notes/ikev1-main-mode-quick-mode/">IKEv1</a> with fewer messages. Main Mode and Quick Mode take nine messages before traffic can flow. IKEv2 normally takes four.</p>
+<h2 id="the-exchange-as-a-whole">The exchange as a whole</h2>
+<p>IKEv2 works in <strong>exchanges</strong>. An exchange is one request and one response, and there are only four kinds that you will see in most captures:</p>
+<ol>
+<li><strong>IKE_SA_INIT</strong> agrees on algorithms and gives both gateways the same secret keys. Its two messages are readable by anyone on the path.</li>
+<li><strong>IKE_AUTH</strong> proves the identity of each gateway and opens the first tunnel. From here on, everything is encrypted.</li>
+<li><strong>CREATE_CHILD_SA</strong> adds another tunnel or replaces keys that have been used long enough.</li>
+<li><strong>INFORMATIONAL</strong> checks that the other gateway is alive, deletes what is no longer needed and reports errors.</li>
+</ol>
+<figure class="figure"><div class="figure-frame"><svg viewBox="0 0 460 478" role="img" aria-labelledby="v2ex-title v2ex-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="v2ex-title">The IKEv2 exchanges</title>
+<desc id="v2ex-desc">IKE_SA_INIT is a readable request and response on UDP 500 with algorithms, Diffie-Hellman values, nonces and NAT detection hashes. Both gateways then calculate keys. IKE_AUTH is an encrypted request and response on UDP 4500 with identities, AUTH values, ESP algorithms and networks. It ends with the first Child SA. CREATE_CHILD_SA and INFORMATIONAL follow when they are needed.</desc>
+<defs>
+<marker id="v2ex" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="14" y="10" width="112" height="46" rx="4"/>
+<text class="d-t" x="70" y="30" text-anchor="middle">Branch</text>
+<text class="d-xs" x="70" y="47" text-anchor="middle">initiator</text>
+<rect class="d-node" x="334" y="10" width="112" height="46" rx="4"/>
+<text class="d-t" x="390" y="30" text-anchor="middle">HQ</text>
+<text class="d-xs" x="390" y="47" text-anchor="middle">responder</text>
+<line class="d-lifeline" x1="70" y1="56" x2="70" y2="466"/>
+<line class="d-lifeline" x1="390" y1="56" x2="390" y2="466"/>
+<text class="d-t" x="230" y="80" text-anchor="middle">IKE_SA_INIT: agree on keys</text>
+<line class="d-msg" x1="70" y1="118" x2="388" y2="118" marker-end="url(#v2ex)"/>
+<circle class="d-badge" cx="84" cy="103" r="8"/>
+<text class="d-num" x="84" y="107" text-anchor="middle">1</text>
+<text class="d-s" x="230" y="109" text-anchor="middle">algorithms, DH value, nonce, NAT hashes</text>
+<text class="d-xs" x="230" y="135" text-anchor="middle">readable, UDP 500</text>
+<line class="d-msg" x1="390" y1="170" x2="72" y2="170" marker-end="url(#v2ex)"/>
+<circle class="d-badge" cx="376" cy="155" r="8"/>
+<text class="d-num" x="376" y="159" text-anchor="middle">2</text>
+<text class="d-s" x="230" y="161" text-anchor="middle">chosen algorithms, DH value, nonce, NAT hashes</text>
+<text class="d-xs" x="230" y="187" text-anchor="middle">readable, UDP 500</text>
+<rect class="d-zone-c" x="100" y="200" width="260" height="28" rx="4"/>
+<text class="d-xs" x="230" y="218" text-anchor="middle">both calculate the keys of the IKE SA</text>
+<text class="d-t" x="230" y="258" text-anchor="middle">IKE_AUTH: prove identity, open the tunnel</text>
+<line class="d-under" x1="70" y1="296" x2="388" y2="296"/><line class="d-msg-hi" x1="70" y1="296" x2="388" y2="296" marker-end="url(#v2ex)"/>
+<circle class="d-badge" cx="84" cy="281" r="8"/>
+<text class="d-num" x="84" y="285" text-anchor="middle">3</text>
+<text class="d-s d-hi" x="230" y="287" text-anchor="middle">identity, AUTH, ESP algorithms, networks</text>
+<text class="d-xs" x="230" y="313" text-anchor="middle">encrypted, UDP 4500</text>
+<line class="d-under" x1="390" y1="348" x2="72" y2="348"/><line class="d-msg-hi" x1="390" y1="348" x2="72" y2="348" marker-end="url(#v2ex)"/>
+<circle class="d-badge" cx="376" cy="333" r="8"/>
+<text class="d-num" x="376" y="337" text-anchor="middle">4</text>
+<text class="d-s d-hi" x="230" y="339" text-anchor="middle">identity, AUTH, ESP algorithms, networks</text>
+<text class="d-xs" x="230" y="365" text-anchor="middle">encrypted, UDP 4500</text>
+<line class="d-lag" x1="72" y1="394" x2="388" y2="394"/>
+<text class="d-s d-hi" x="230" y="386" text-anchor="middle">first Child SA: ESP in both directions</text>
+<text class="d-xs" x="230" y="430" text-anchor="middle">later, when needed</text>
+<text class="d-s" x="230" y="449" text-anchor="middle">CREATE_CHILD_SA: more Child SAs, new keys</text>
+<text class="d-s" x="230" y="466" text-anchor="middle">INFORMATIONAL: liveness, delete, errors</text>
+</svg>
+</div><figcaption><p><strong>The four messages of a normal setup.</strong> Black arrows are readable by anyone on the path, and yellow ones are encrypted. The last two exchanges run later, over the same protected channel.</p></figcaption></figure>
+<p>A <strong>security association</strong> (SA) is a set of agreed algorithms and keys. The <strong>IKE SA</strong> protects the messages between the gateways themselves. A <strong>Child SA</strong> protects user traffic with ESP. One IKE SA can have many Child SAs, and it stays up to manage them. In IKEv1 terms, the IKE SA is the result of Phase 1 and a Child SA is the result of Phase 2.</p>
+<p>The packets below come from two strongSwan gateways with a router between them that does network address translation (NAT). The branch gateway, 192.168.1.2, starts the exchange, so it is the <strong>initiator</strong>. The headquarters gateway, HQ, is 203.0.113.2 and is the <strong>responder</strong>. The capture comes with the session keys, so we can also read the encrypted messages.</p>
+<h2 id="ike_sa_init-agreeing-on-keys">IKE_SA_INIT: agreeing on keys</h2>
+<h3 id="the-request">The request</h3>
+<p>The branch has to propose algorithms and start a Diffie-Hellman (DH) exchange. DH lets two devices calculate the same secret from values that anyone may see.</p>
+<figure class="figure"><div class="view"><p class="dd-cap"><b>IKE_SA_INIT request</b></p><div class="hd"><ul role="list"><li style="--w:2"><span>From</span><b>192.168.1.2, UDP 500</b></li><li style="--w:2"><span>To</span><b>203.0.113.2, UDP 500</b></li></ul><ul role="list"><li style="--w:2"><span>Initiator SPI</span><b>a91afd3cfacc1294</b></li><li style="--w:2"><span>Responder SPI</span><b>0000000000000000</b></li></ul><ul role="list"><li style="--w:2"><span>Exchange</span><b>IKE_SA_INIT</b></li><li style="--w:2"><span>Message ID</span><b>0, request</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Security Association</span><b>AES-GCM, 256-bit key, HMAC-SHA2-256, Curve25519 (group 31)</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Key Exchange, group 31</span><b>9596 3688 5bf6 … 174e</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Nonce</span><b>44f4 9e96 b720 … 3edd</b></li></ul><ul role="list"><li style="--w:4"><span>Notify: NAT_DETECTION_SOURCE_IP</span><b>d824 ccd2 b2df … 6ab7</b></li></ul><ul role="list"><li style="--w:4"><span>Notify: NAT_DETECTION_DESTINATION_IP</span><b>c19a 44d1 19c9 … fc4c</b></li></ul><ul role="list"><li style="--w:4"><span>Notify</span><b>IKEV2_FRAGMENTATION_SUPPORTED</b></li></ul></div></div><figcaption><p><strong>The first message.</strong> The three marked payloads are what HQ needs to calculate the keys. The responder SPI is zero because HQ hasn’t chosen one yet.</p></figcaption></figure>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it says</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Initiator SPI, responder SPI</td>
+<td>A security parameter index (SPI) is a number that names an SA. Each gateway chooses one.</td>
+<td>Together they tell a gateway which IKE SA a message belongs to, even if the sender’s address changes.</td>
+</tr>
+<tr>
+<td>Message ID</td>
+<td>The number of the exchange, 0 for the first.</td>
+<td>The response repeats it. This is how a gateway matches the two and recognises a repeated message.</td>
+</tr>
+<tr>
+<td>Security Association</td>
+<td>The algorithms on offer: AES-GCM for encryption, HMAC-SHA2-256 to derive keys, and Curve25519 as the DH group.</td>
+<td>HQ must find a combination that it also accepts, or the exchange ends here.</td>
+</tr>
+<tr>
+<td>Key Exchange</td>
+<td>The branch’s public DH value, and the group it belongs to.</td>
+<td>The branch sends it before it knows which group HQ will choose, so it has to guess.</td>
+</tr>
+<tr>
+<td>Nonce</td>
+<td>A random number used once.</td>
+<td>It makes the keys of every session different.</td>
+</tr>
+</tbody>
+</table></div>
+<p>If you know IKEv1, notice what happened here. Main Mode proposes algorithms in its first message and sends the DH value in its third. IKEv2 puts both in the first message, which is one reason why it needs fewer.</p>
+<h3 id="the-response">The response</h3>
+<p>HQ picks one combination from the offer and answers with its own DH value, nonce and SPI.</p>
+<figure class="figure"><div class="view"><p class="dd-cap"><b>IKE_SA_INIT response</b></p><div class="hd"><ul role="list"><li style="--w:2"><span>From</span><b>203.0.113.2, UDP 500</b></li><li style="--w:2"><span>To</span><b>192.168.1.2, UDP 500</b></li></ul><ul role="list"><li style="--w:2"><span>Initiator SPI</span><b>a91afd3cfacc1294</b></li><li style="--w:2" class="is-on"><span>Responder SPI</span><b>9037c0084f07ace5</b></li></ul><ul role="list"><li style="--w:2"><span>Exchange</span><b>IKE_SA_INIT</b></li><li style="--w:2"><span>Message ID</span><b>0, response</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Security Association</span><b>AES-GCM, 256-bit key, HMAC-SHA2-256, Curve25519 (group 31)</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Key Exchange, group 31</span><b>0c10 ff3a 0359 … 9141</b></li></ul><ul role="list"><li style="--w:4"><span>Nonce</span><b>2620 6d44 33e1 … f2f5</b></li></ul><ul role="list"><li style="--w:4"><span>Notify: NAT_DETECTION_SOURCE_IP</span><b>b5cf d7a1 f99f … 0c2e</b></li></ul><ul role="list"><li style="--w:4"><span>Notify: NAT_DETECTION_DESTINATION_IP</span><b>5791 e015 b1df … f3ee</b></li></ul><ul role="list"><li style="--w:4"><span>Notify</span><b>IKEV2_FRAGMENTATION_SUPPORTED</b></li></ul></div></div><figcaption><p><strong>HQ’s answer.</strong> The responder SPI is now filled in. The same pair of SPIs stands in every later message of this IKE SA.</p></figcaption></figure>
+<h3 id="the-keys-that-both-gateways-calculate">The keys that both gateways calculate</h3>
+<p>Each gateway now combines its own private DH value with the public value it received, and both get the same DH secret. That secret and the two nonces are the input for all keys of the IKE SA.<sup><a href="#user-content-fn-keys" id="user-content-fnref-keys" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<figure class="figure"><div class="figure-frame"><svg viewBox="0 0 460 244" role="img" aria-labelledby="v2ke-title v2ke-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="v2ke-title">The keys of an IKE SA</title>
+<desc id="v2ke-desc">The Diffie-Hellman secret and the two nonces give SKEYSEED. From it come SK_e and SK_a, which protect the later IKE messages, SK_p, which goes into the AUTH values, and SK_d, from which the keys of every Child SA are made.</desc>
+<defs>
+<marker id="v2ke" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="8" y="10" width="214" height="44" rx="4"/>
+<text class="d-t" x="115" y="29" text-anchor="middle">DH secret</text>
+<text class="d-xs" x="115" y="46" text-anchor="middle">calculated by both, never sent</text>
+<rect class="d-node" x="238" y="10" width="214" height="44" rx="4"/>
+<text class="d-t" x="345" y="29" text-anchor="middle">Ni and Nr</text>
+<text class="d-xs" x="345" y="46" text-anchor="middle">the two nonces, readable</text>
+<line class="d-msg" x1="115" y1="54" x2="190" y2="88" marker-end="url(#v2ke)"/>
+<line class="d-msg" x1="345" y1="54" x2="270" y2="88" marker-end="url(#v2ke)"/>
+<rect class="d-node-hi" x="150" y="90" width="160" height="36" rx="4"/>
+<text class="d-t" x="230" y="113" text-anchor="middle">SKEYSEED</text>
+<line class="d-msg" x1="180" y1="126" x2="80" y2="164" marker-end="url(#v2ke)"/>
+<line class="d-msg" x1="230" y1="126" x2="230" y2="164" marker-end="url(#v2ke)"/>
+<line class="d-msg" x1="280" y1="126" x2="380" y2="164" marker-end="url(#v2ke)"/>
+<rect class="d-node" x="8" y="166" width="144" height="68" rx="4"/>
+<text class="d-t" x="80" y="187" text-anchor="middle">SK_e, SK_a</text>
+<text class="d-s" x="80" y="206" text-anchor="middle">encrypt and protect</text>
+<text class="d-s" x="80" y="223" text-anchor="middle">all later IKE messages</text>
+<rect class="d-node" x="158" y="166" width="144" height="68" rx="4"/>
+<text class="d-t" x="230" y="187" text-anchor="middle">SK_p</text>
+<text class="d-s" x="230" y="206" text-anchor="middle">goes into the</text>
+<text class="d-s" x="230" y="223" text-anchor="middle">AUTH values</text>
+<rect class="d-node" x="308" y="166" width="144" height="68" rx="4"/>
+<text class="d-t" x="380" y="187" text-anchor="middle">SK_d</text>
+<text class="d-s" x="380" y="206" text-anchor="middle">makes the keys</text>
+<text class="d-s" x="380" y="223" text-anchor="middle">of every Child SA</text>
+</svg>
+</div><figcaption><p><strong>From one secret to all keys.</strong> Only the DH secret at the top left is unknown to someone who recorded the exchange, and every key depends on it.</p></figcaption></figure>
+<p>SK_e encrypts the later IKE messages, and SK_a protects them against changes. AES-GCM does both jobs with one key, so there is no SK_a here. SK_e, SK_a and SK_p exist twice, once for each direction. <strong>SK_d</strong> has the longest effect, because the ESP keys of every Child SA are made from it.</p>
+<p>At this point the gateways share keys, but neither knows who the other one is. HQ could have agreed on keys with an attacker. IKE_AUTH settles that.</p>
+<h3 id="when-the-first-request-is-refused">When the first request is refused</h3>
+<p>HQ can answer the first request with an error or a demand. All three of these are readable in a capture:</p>
+<ul>
+<li><strong>NO_PROPOSAL_CHOSEN</strong> means that no offered combination is acceptable. The gateways have no algorithms in common, and setup stops.</li>
+<li><strong>INVALID_KE_PAYLOAD</strong> means that the algorithms are fine but the branch guessed the wrong DH group. The answer names the group HQ wants, and the branch sends its request again with a value from that group. That turns four messages into six, and the tunnel comes up.</li>
+<li><strong>COOKIE</strong> means that HQ has many unfinished setups and suspects a flood from forged addresses. The branch has to repeat its request with the cookie in it. A sender with a forged address never receives the cookie, so HQ spends no memory or DH calculation on it.</li>
+</ul>
+<p>INVALID_KE_PAYLOAD and COOKIE are therefore not faults when they appear once. The next request should succeed.</p>
+<h2 id="nat-detection-and-udp-4500">NAT detection and UDP 4500</h2>
+<p>ESP has no port numbers, so a NAT router that shares one address between several devices can’t tell their ESP flows apart. If there is a NAT on the path, the gateways have to put ESP inside UDP. They find out during IKE_SA_INIT, with the two NAT_DETECTION payloads.</p>
+<p>Each payload is a hash of the two SPIs, an IP address and a port. One covers the source as the sender knows it, and the other covers the destination. The receiver calculates the same hashes from the packet that arrived.</p>
+<figure class="figure"><div class="figure-frame"><svg viewBox="0 0 460 224" role="img" aria-labelledby="v2na-title v2na-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="v2na-title">NAT detection</title>
+<desc id="v2na-desc">The branch gateway hashes its own address 192.168.1.2 and port 500. The NAT changes the source to 203.0.113.1. HQ hashes the address it received the packet from and gets a different result, so it knows that there is a NAT.</desc>
+<defs>
+<marker id="v2na" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="8" y="14" width="110" height="44" rx="4"/>
+<text class="d-t" x="63" y="33" text-anchor="middle">Branch</text>
+<text class="d-xs d-mono" x="63" y="49" text-anchor="middle">192.168.1.2</text>
+<rect class="d-fw" x="185" y="14" width="90" height="44" rx="4"/>
+<text class="d-t" x="230" y="33" text-anchor="middle">NAT</text>
+<text class="d-xs d-mono" x="230" y="49" text-anchor="middle">203.0.113.1</text>
+<rect class="d-node" x="342" y="14" width="110" height="44" rx="4"/>
+<text class="d-t" x="397" y="33" text-anchor="middle">HQ</text>
+<text class="d-xs d-mono" x="397" y="49" text-anchor="middle">203.0.113.2</text>
+<line class="d-msg" x1="118" y1="36" x2="183" y2="36" marker-end="url(#v2na)"/>
+<line class="d-msg" x1="275" y1="36" x2="340" y2="36" marker-end="url(#v2na)"/>
+<rect class="d-zone-c" x="8" y="84" width="214" height="100" rx="4"/>
+<text class="d-t" x="115" y="104" text-anchor="middle">Branch hashes and sends</text>
+<text class="d-s" x="115" y="124" text-anchor="middle">its SPIs + 192.168.1.2 + 500</text>
+<text class="d-s d-mono d-hi" x="115" y="154" text-anchor="middle">d824 ccd2 b2df … 6ab7</text>
+<text class="d-xs" x="115" y="173" text-anchor="middle">NAT_DETECTION_SOURCE_IP</text>
+<rect class="d-zone-c" x="238" y="84" width="214" height="100" rx="4"/>
+<text class="d-t" x="345" y="104" text-anchor="middle">HQ hashes what it received</text>
+<text class="d-s" x="345" y="124" text-anchor="middle">the SPIs + 203.0.113.1 + 500</text>
+<text class="d-s d-mono d-hi" x="345" y="154" text-anchor="middle">761e 1e17 99f7 … 5060</text>
+<text class="d-xs" x="345" y="173" text-anchor="middle">source address of the packet</text>
+<text class="d-s d-hi" x="230" y="212" text-anchor="middle">The hashes differ, so a NAT changed the source address.</text>
+</svg>
+</div><figcaption><p><strong>The source hash of the first message.</strong> Both values are calculated from the two captures, one taken in front of the NAT and one behind it.</p></figcaption></figure>
+<p>HQ’s destination hash matched, so HQ knows that the branch is behind a NAT and that HQ itself isn’t. The branch learns the same from HQ’s response.</p>
+<p>From IKE_AUTH on, both sides use UDP port 4500 for IKE and for ESP.<sup><a href="#user-content-fn-4500" id="user-content-fnref-4500" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup> A receiver has to tell the two apart, so an IKE message on this port starts with four zero bytes. An ESP packet starts with its SPI, which is never zero.</p>
+<p>If your firewall allows UDP 500 but not 4500, you will see IKE_SA_INIT complete and then IKE_AUTH requests that nobody answers.</p>
+<h2 id="ike_auth-proving-identity-and-opening-the-tunnel">IKE_AUTH: proving identity and opening the tunnel</h2>
+<p>The third message is encrypted. This is all that someone on the path can see:</p>
+<figure class="figure"><div class="view"><p class="dd-cap"><b>IKE_AUTH request, as anyone on the path sees it</b></p><div class="hd"><ul role="list"><li style="--w:2"><span>From</span><b>192.168.1.2, UDP 4500</b></li><li style="--w:2"><span>To</span><b>203.0.113.2, UDP 4500</b></li></ul><ul role="list"><li style="--w:2"><span>Initiator SPI</span><b>a91afd3cfacc1294</b></li><li style="--w:2"><span>Responder SPI</span><b>9037c0084f07ace5</b></li></ul><ul role="list"><li style="--w:2"><span>Exchange</span><b>IKE_AUTH</b></li><li style="--w:2"><span>Message ID</span><b>1, request</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Encrypted and Authenticated</span><b>229 bytes that only the two gateways can read</b></li></ul></div></div><figcaption><p><strong>The IKE_AUTH request on the wire.</strong> The ports have changed to 4500. The names of the gateways and the networks behind them are inside the encrypted part.</p></figcaption></figure>
+<p>With the session keys, we can open it:</p>
+<figure class="figure"><div class="view"><p class="dd-cap"><b>IKE_AUTH request, decrypted</b></p><div class="hd"><ul role="list"><li style="--w:2"><span>Exchange</span><b>IKE_AUTH</b></li><li style="--w:2"><span>Message ID</span><b>1, request</b></li></ul><ul role="list"><li style="--w:2"><span>Identification, initiator</span><b>branch.example.net</b></li><li style="--w:2"><span>Identification, responder wanted</span><b>hq.example.net</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Authentication, pre-shared key</span><b>a6bb 67f0 41c5 … afb3</b></li></ul><ul role="list"><li style="--w:2"><span>Security Association, ESP</span><b>AES-GCM, 256-bit key</b></li><li style="--w:2"><span>SPI for ESP</span><b>0xc6fa9aaa</b></li></ul><ul role="list"><li style="--w:2" class="is-on"><span>Traffic selector, initiator</span><b>10.1.0.0/24</b></li><li style="--w:2" class="is-on"><span>Traffic selector, responder</span><b>10.2.0.0/24</b></li></ul></div></div><figcaption><p><strong>The same message, decrypted.</strong> It does two jobs at once: it identifies the branch, and it proposes the first Child SA.</p></figcaption></figure>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it says</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identification, initiator</td>
+<td>The name the branch claims, branch.example.net.</td>
+<td>HQ uses it to find the right key or certificate. It must match HQ’s configuration, and it doesn’t have to be the address of the packet.</td>
+</tr>
+<tr>
+<td>Identification, responder</td>
+<td>The name the branch expects to reach.</td>
+<td>It lets one gateway serve several identities on one address.</td>
+</tr>
+<tr>
+<td>Authentication</td>
+<td>Proof that the sender holds the secret that belongs to that name.</td>
+<td>If the check fails, there is no IKE SA.</td>
+</tr>
+<tr>
+<td>Security Association</td>
+<td>The algorithms for ESP.</td>
+<td>They are negotiated separately from those of the IKE SA, so one can match and the other fail.</td>
+</tr>
+<tr>
+<td>SPI for ESP</td>
+<td>The number that HQ must put in every ESP packet it sends to the branch.</td>
+<td>A Child SA is a pair with one SA in each direction, so HQ’s response has an SPI too.</td>
+</tr>
+<tr>
+<td>Traffic selectors</td>
+<td>The networks on each side of the tunnel.</td>
+<td>Only traffic between these networks may use this Child SA.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-the-authentication-value-covers">What the authentication value covers</h3>
+<p>A gateway can’t just send its pre-shared key, and a proof that never changes could be recorded and replayed. So the AUTH value is calculated over three things:</p>
+<ul>
+<li>the sender’s own IKE_SA_INIT message, complete;</li>
+<li>the nonce that the other side sent;</li>
+<li>the sender’s identity, combined with SK_p.</li>
+</ul>
+<p>The first one protects the readable part of the setup. If an attacker had changed the algorithms in the first message, the two gateways would calculate over different messages and the check would fail. The second one makes the proof valid for this session only.</p>
+<p>With a pre-shared key, the result is a keyed hash, and the key is derived from the pre-shared key. With certificates, it is a digital signature. The two sides can use different methods: a gateway often has a certificate while remote users log in with a password through the Extensible Authentication Protocol (EAP).<sup><a href="#user-content-fn-eap" id="user-content-fnref-eap" data-footnote-ref="true" aria-describedby="footnote-label">4</a></sup></p>
+<h3 id="why-a-short-pre-shared-key-is-still-a-risk">Why a short pre-shared key is still a risk</h3>
+<p>IKEv2 has no Aggressive Mode, and the AUTH value is encrypted. You might conclude that a weak pre-shared key is now safe, but only a passive listener is locked out.</p>
+<p>The initiator has to prove its identity first. An attacker who can answer in HQ’s place completes IKE_SA_INIT with the branch, because nobody has been authenticated yet. The attacker now shares keys with the branch and can decrypt its IKE_AUTH request. Every input to the AUTH value is then known except the pre-shared key, so candidate keys can be tried offline.</p>
+<p>RFC 7296 says that this method doesn’t prevent dictionary attacks.<sup><a href="#user-content-fn-psk" id="user-content-fnref-psk" data-footnote-ref="true" aria-describedby="footnote-label">5</a></sup> Use a long random key, or certificates.</p>
+<h3 id="the-response-and-the-traffic-selectors">The response and the traffic selectors</h3>
+<figure class="figure"><div class="view"><p class="dd-cap"><b>IKE_AUTH response, decrypted</b></p><div class="hd"><ul role="list"><li style="--w:2"><span>Exchange</span><b>IKE_AUTH</b></li><li style="--w:2"><span>Message ID</span><b>1, response</b></li></ul><ul role="list"><li style="--w:4"><span>Identification, responder</span><b>hq.example.net</b></li></ul><ul role="list"><li style="--w:4"><span>Authentication, pre-shared key</span><b>69b4 caee fa07 … 6bc4</b></li></ul><ul role="list"><li style="--w:2"><span>Security Association, ESP</span><b>AES-GCM, 256-bit key</b></li><li style="--w:2"><span>SPI for ESP</span><b>0xc35b04e8</b></li></ul><ul role="list"><li style="--w:2" class="is-on"><span>Traffic selector, initiator</span><b>10.1.0.0/24</b></li><li style="--w:2" class="is-on"><span>Traffic selector, responder</span><b>10.2.0.0/24</b></li></ul></div></div><figcaption><p><strong>HQ’s answer.</strong> HQ proves its own identity, accepts the ESP algorithms and confirms the two networks. After this message the tunnel can carry traffic.</p></figcaption></figure>
+<p>The responder may accept less than it was asked for, which is called <strong>narrowing</strong>. Suppose the branch asks for 10.2.0.0/16 while HQ is configured for 10.2.0.0/24. HQ answers with 10.2.0.0/24 and the tunnel comes up. Traffic to the rest of the /16 has no Child SA then, so if only some subnets are reachable, compare the selectors in the response with the ones you configured.</p>
+<p>If the networks don’t overlap at all, HQ answers TS_UNACCEPTABLE. With strongSwan, the IKE SA is still established, without any Child SA. The gateway then reports a healthy IKE SA while no traffic passes, so always check for both.</p>
+<h2 id="create_child_sa-more-tunnels-and-new-keys">CREATE_CHILD_SA: more tunnels and new keys</h2>
+<p>The IKE SA stays up after the setup, and either gateway can use it to start a CREATE_CHILD_SA exchange. Here the branch uses one to add a tunnel to a second network, 10.2.9.0/24. It takes two messages, because the gateways have already authenticated each other.</p>
+<h3 id="rekeying-a-child-sa">Rekeying a Child SA</h3>
+<p>Keys are replaced regularly, so that less traffic depends on any one of them. IKEv2 does this in a fixed order that avoids an interruption:</p>
+<ol>
+<li>One gateway sends a CREATE_CHILD_SA request that names the SA it replaces.</li>
+<li>The other gateway accepts, and the new Child SA exists beside the old one.</li>
+<li>Traffic moves to the new SA.</li>
+<li>The gateway that started the rekey deletes the old SA with an INFORMATIONAL exchange.</li>
+</ol>
+<figure class="figure"><div class="view"><p class="dd-cap"><b>CREATE_CHILD_SA request, decrypted</b></p><div class="hd"><ul role="list"><li style="--w:2"><span>Exchange</span><b>CREATE_CHILD_SA</b></li><li style="--w:2"><span>Message ID</span><b>3, request</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Notify: REKEY_SA</span><b>replaces the SA with SPI 0xc6fa9aaa</b></li></ul><ul role="list"><li style="--w:2"><span>Security Association, ESP</span><b>AES-GCM, 256-bit key, Curve25519 (group 31)</b></li><li style="--w:2"><span>New SPI</span><b>0xc1a3f283</b></li></ul><ul role="list"><li style="--w:4"><span>Nonce</span><b>4c4e c6e4 8a35 … 70e9</b></li></ul><ul role="list"><li style="--w:4" class="is-on"><span>Key Exchange, group 31</span><b>7f14 2585 cd5e … 5448</b></li></ul><ul role="list"><li style="--w:2"><span>Traffic selector, initiator</span><b>10.1.0.0/24</b></li><li style="--w:2"><span>Traffic selector, responder</span><b>10.2.0.0/24</b></li></ul></div></div><figcaption><p><strong>The rekey request, decrypted.</strong> REKEY_SA says which SA is replaced. The Key Exchange payload is what gives this SA perfect forward secrecy.</p></figcaption></figure>
+<p>The new ESP keys are made from SK_d and two fresh nonces. If the request also has a Key Exchange payload, a new DH secret goes in as well. This is <strong>perfect forward secrecy</strong> (PFS). Without it, someone who obtained SK_d could calculate the keys of every Child SA of this IKE SA from the nonces.</p>
+<p>The two gateways don’t negotiate a lifetime, which IKEv1 did. Each one follows its own configuration, and the one with the shorter lifetime starts the rekey. Different lifetimes are therefore not an error in IKEv2.<sup><a href="#user-content-fn-life" id="user-content-fnref-life" data-footnote-ref="true" aria-describedby="footnote-label">6</a></sup></p>
+<h3 id="why-a-pfs-mismatch-appears-hours-later">Why a PFS mismatch appears hours later</h3>
+<p>Compare the ESP algorithms in the last figure with those in the IKE_AUTH request. The DH group is missing from the first one, although both messages came from the same configuration. IKE_AUTH has no Key Exchange payload, so the first Child SA always takes its keys from the DH exchange of IKE_SA_INIT, and no group for ESP is negotiated.<sup><a href="#user-content-fn-nogroup" id="user-content-fnref-nogroup" data-footnote-ref="true" aria-describedby="footnote-label">7</a></sup></p>
+<p>A wrong PFS setting therefore goes unnoticed at first. In this example, the branch has a DH group for ESP and HQ has none. The lifetimes are short, so that the result shows quickly:</p>
+<figure class="figure"><div class="figure-frame"><svg viewBox="0 0 460 232" role="img" aria-labelledby="v2pf-title v2pf-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="v2pf-title">A PFS mismatch over time</title>
+<desc id="v2pf-desc">The tunnel comes up at 0 seconds and pings are answered. At 12 seconds the rekey is refused with NO_PROPOSAL_CHOSEN, and pings are still answered with the old keys. At 24 seconds the old Child SA expires and pings fail, while the IKE SA stays up.</desc>
+<defs>
+<marker id="v2pf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t" x="30" y="20" text-anchor="start">IKE SA</text>
+<rect class="d-zone-a" x="30" y="28" width="403" height="20"/>
+<text class="d-s" x="232" y="42" text-anchor="middle">stays up</text>
+<text class="d-t" x="30" y="74" text-anchor="start">Child SA</text>
+<rect class="d-node-hi" x="30" y="82" width="234" height="20"/>
+<text class="d-s" x="147" y="96" text-anchor="middle">keys from IKE_AUTH</text>
+<text class="d-t" x="30" y="128" text-anchor="start">Ping</text>
+<circle class="d-badge" cx="39" cy="146" r="6"/>
+<circle class="d-badge" cx="75" cy="146" r="6"/>
+<circle class="d-badge" cx="113" cy="146" r="6"/>
+<circle class="d-badge" cx="150" cy="146" r="6"/>
+<circle class="d-badge" cx="186" cy="146" r="6"/>
+<circle class="d-badge" cx="225" cy="146" r="6"/>
+<circle class="d-badge" cx="261" cy="146" r="6"/>
+<path class="d-deny" d="M294,141 l10,10 m0,-10 l-10,10"/>
+<path class="d-deny" d="M332,141 l10,10 m0,-10 l-10,10"/>
+<path class="d-deny" d="M371,141 l10,10 m0,-10 l-10,10"/>
+<path class="d-deny" d="M409,141 l10,10 m0,-10 l-10,10"/>
+<line class="d-zone-line" x1="149" y1="104" x2="149" y2="138"/>
+<line class="d-zone-line" x1="149" y1="154" x2="149" y2="174"/>
+<line class="d-zone-line" x1="264" y1="104" x2="264" y2="138"/>
+<line class="d-zone-line" x1="264" y1="154" x2="264" y2="174"/>
+<text class="d-xs" x="30" y="188" text-anchor="middle">0 s</text>
+<text class="d-xs" x="149" y="188" text-anchor="middle">12 s</text>
+<text class="d-xs" x="264" y="188" text-anchor="middle">24 s</text>
+<text class="d-s" x="149" y="206" text-anchor="middle">rekey refused</text>
+<text class="d-xs d-mono" x="149" y="222" text-anchor="middle">NO_PROPOSAL_CHOSEN</text>
+<text class="d-s" x="284" y="206" text-anchor="middle">old Child SA expires,</text>
+<text class="d-s d-no" x="284" y="222" text-anchor="middle">traffic stops</text>
+</svg>
+</div><figcaption><p><strong>PFS on one side only.</strong> A ping is sent about every four seconds. A yellow dot is an answered ping, and a red cross is a lost one.</p></figcaption></figure>
+<p>The tunnel comes up without any warning. The rekey fails after 12 seconds, but the old keys are still valid, so nobody notices. Traffic stops after 24 seconds, when the old SA expires.<sup><a href="#user-content-fn-close" id="user-content-fnref-close" data-footnote-ref="true" aria-describedby="footnote-label">8</a></sup> With the lifetimes of a real tunnel, that is hours after the change that caused it.</p>
+<p>Restarting the tunnel brings it back, because IKE_AUTH again doesn’t check the group, and then it fails after the next lifetime. If a tunnel drops at regular intervals, compare the PFS group on both sides and look for NO_PROPOSAL_CHOSEN in the log at the time of the rekey.</p>
+<h3 id="rekeying-the-ike-sa">Rekeying the IKE SA</h3>
+<p>The IKE SA gets new keys through the same exchange, always with a new DH exchange. Both SPIs change and the message ID starts again at 0. The Child SAs move to the new IKE SA and keep their own keys, so user traffic isn’t affected.</p>
+<h2 id="informational-liveness-and-delete">INFORMATIONAL: liveness and delete</h2>
+<p>An INFORMATIONAL request with nothing in it asks one question: are you still there? The other gateway must answer. This is the liveness check that most vendors still call dead peer detection (DPD). It is part of IKEv2, whereas IKEv1 needed an extension for it.</p>
+<p>When the link to HQ fails, the branch sends its check, repeats it twice with a longer wait each time, and then removes the IKE SA and its Child SA. HQ has no liveness check configured here, so 30 seconds after the setup it still lists the tunnel as up. Switch the check on at both ends, or one side can keep sending into a tunnel that no longer exists.</p>
+<p>The same rule covers every exchange: the side that sent the request repeats it until an answer arrives or it gives up. The responder never repeats an answer unless it receives the request again. So if you see the same message ID over and over in one direction, look for the reason why the answer is missing.</p>
+<p>A gateway that closes a tunnel says so with a <strong>Delete</strong> payload. For a Child SA, each side deletes the direction it receives on. Deleting the IKE SA removes all its Child SAs too.</p>
+<h2 id="large-messages-and-ike-fragmentation">Large messages and IKE fragmentation</h2>
+<p>A message with a certificate is much larger than one with a pre-shared key. Here the IKE_AUTH request grows from 261 to 2,140 bytes, too much for one packet with an MTU of 1,500. IP then splits it, and some firewalls and NAT devices drop IP fragments.</p>
+<p>In that case IKE_SA_INIT completes, and the branch then repeats its IKE_AUTH request until it gives up. HQ never receives a complete one, so its log shows no error about the certificate.</p>
+<p><strong>IKE fragmentation</strong> solves this.<sup><a href="#user-content-fn-7383" id="user-content-fnref-7383" data-footnote-ref="true" aria-describedby="footnote-label">9</a></sup> IKE itself splits the message, and each part is encrypted and sent as a packet of normal size, so nothing on the path sees an IP fragment. Both gateways must announce IKEV2_FRAGMENTATION_SUPPORTED, which is the last line in the two IKE_SA_INIT figures. With it, the same certificates worked, and each message travelled in two parts.</p>
+<p>IKE_SA_INIT can’t be split this way, because there are no keys yet to protect the parts.</p>
+<h2 id="finding-the-reason-a-tunnel-fails">Finding the reason a tunnel fails</h2>
+<p>Find the last message that succeeded, and then the error that follows it. The messages are from strongSwan. The two cases where a firewall or a wrong address blocks IKE weren’t tested:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What it means</th>
+<th>What to compare</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No answer to IKE_SA_INIT</td>
+<td>HQ isn’t reachable on UDP 500, or it doesn’t answer.</td>
+<td>Address, routing, firewall rules.</td>
+</tr>
+<tr>
+<td>NO_PROPOSAL_CHOSEN in IKE_SA_INIT</td>
+<td>No common algorithms for the IKE SA.</td>
+<td>Encryption, hash and DH group of the IKE SA.</td>
+</tr>
+<tr>
+<td>INVALID_KE_PAYLOAD, then a new request</td>
+<td>The first DH group was the wrong guess.</td>
+<td>Nothing, if the second request succeeds.</td>
+</tr>
+<tr>
+<td>IKE_AUTH repeated without an answer</td>
+<td>UDP 4500 is blocked, or IP fragments are dropped.</td>
+<td>Firewall rules, and IKE fragmentation if you use certificates.</td>
+</tr>
+<tr>
+<td>AUTHENTICATION_FAILED</td>
+<td>HQ can’t verify the branch.</td>
+<td>Pre-shared key or certificate, and both identities.</td>
+</tr>
+<tr>
+<td>IKE SA up, TS_UNACCEPTABLE</td>
+<td>No common networks.</td>
+<td>The traffic selectors on both sides, mirrored.</td>
+</tr>
+<tr>
+<td>IKE SA and Child SA up, some subnets fail</td>
+<td>The selectors were narrowed.</td>
+<td>The networks in the IKE_AUTH response.</td>
+</tr>
+<tr>
+<td>Works, then stops after a fixed time</td>
+<td>The rekey fails.</td>
+<td>PFS group, ESP algorithms.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The initiator often learns only that something failed, so read the responder’s log too. With two different pre-shared keys, the branch receives AUTHENTICATION_FAILED, which also stands for a wrong identity or an expired certificate. HQ’s log has the reason: <code>tried 1 shared key … but MAC mismatched</code>.</p>
+<h2 id="what-changed-from-ikev1">What changed from IKEv1</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th>IKEv1</th>
+<th>IKEv2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Messages before traffic flows</td>
+<td>9 with Main Mode, 6 with Aggressive Mode</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Ways to set up the first channel</td>
+<td>Main Mode or Aggressive Mode</td>
+<td>One</td>
+</tr>
+<tr>
+<td>First tunnel</td>
+<td>A separate exchange, Quick Mode</td>
+<td>Included in IKE_AUTH</td>
+</tr>
+<tr>
+<td>Finding the right pre-shared key</td>
+<td>In Main Mode, by the peer’s IP address</td>
+<td>By the identity, because the key isn’t needed to decrypt it</td>
+</tr>
+<tr>
+<td>Lifetimes</td>
+<td>Negotiated</td>
+<td>Set by each side for itself</td>
+</tr>
+<tr>
+<td>NAT traversal, liveness check</td>
+<td>Extensions</td>
+<td>Part of the protocol</td>
+</tr>
+<tr>
+<td>Remote access with a password</td>
+<td>A vendor extension, XAUTH</td>
+<td>EAP</td>
+</tr>
+</tbody>
+</table></div>
+<p>IKEv1 is now a historic protocol. RFC 9395 says that systems running it should be reconfigured to run IKEv2.<sup><a href="#user-content-fn-9395" id="user-content-fnref-9395" data-footnote-ref="true" aria-describedby="footnote-label">10</a></sup> The two don’t work together, so both ends have to change at the same time or run both versions during the move.</p>
+<h2 id="settings-for-a-new-tunnel">Settings for a new tunnel</h2>
+<ul>
+<li><strong>Algorithms.</strong> AES-GCM with a 256-bit key, SHA2-256, and Curve25519 or group 19 is a good default where both gateways support it.</li>
+<li><strong>One proposal on both sides.</strong> A long list of old algorithms hides a mismatch and can lead to a weaker choice than you intended.</li>
+<li><strong>PFS.</strong> Use the same group on both ends, and force a rekey before you call the tunnel finished. The first setup doesn’t test it.</li>
+<li><strong>Authentication.</strong> Certificates, or a long random pre-shared key that is different for every tunnel.</li>
+<li><strong>Liveness check and IKE fragmentation.</strong> Switch both on at both ends.</li>
+</ul>
+<p>If a gateway supports neither group, use group 14, which every IKEv2 implementation must have. RFC 8247 advises against groups 1, 2, 5, 22, 23 and 24.<sup><a href="#user-content-fn-8247" id="user-content-fnref-8247" data-footnote-ref="true" aria-describedby="footnote-label">11</a></sup></p>
+<p>One risk remains for data that must stay secret for many years. Traffic recorded today could be decrypted later if a quantum computer breaks the DH exchange. IKEv2 has two answers: an extra pre-shared key that is mixed into SK_d, and an additional quantum-resistant key exchange after IKE_SA_INIT.<sup><a href="#user-content-fn-pq" id="user-content-fnref-pq" data-footnote-ref="true" aria-describedby="footnote-label">12</a></sup> Check which of them your vendor supports.</p>
+<h2 id="open-the-captures-yourself">Open the captures yourself</h2>
+<p><a href="/assets/captures/ikev2.zip">Download the captures</a> (ZIP, with the session keys). The README explains where Wireshark expects the keys, and then the IKE_AUTH messages open like any other packet. The failed tunnels are in there too. All names, addresses and keys were made up for this example.</p>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-7296">
+<p>RFC 7296, Internet Key Exchange Protocol Version 2 (IKEv2). The setup is in section 1.2. <a href="#user-content-fnref-7296" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-keys">
+<p>RFC 7296, sections 2.13, 2.14 and 2.17. The step in between is a value called SKEYSEED. <a href="#user-content-fnref-keys" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4500">
+<p>RFC 7296, section 2.23. An initiator may also use port 4500 without a NAT, and some implementations do. RFC 3948 defines ESP in UDP. <a href="#user-content-fnref-4500" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-eap">
+<p>RFC 7296, section 2.16. The initiator leaves out its AUTH value to ask for EAP, and IKE_AUTH then takes more than one exchange. EAP wasn’t tested here. <a href="#user-content-fnref-eap" data-footnote-backref aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-psk">
+<p>RFC 7296, section 2.15. The keyed hash uses HMAC-SHA2-256 here, the algorithm agreed on in IKE_SA_INIT. Both AUTH values were recalculated from the capture and the key, and they match. <a href="#user-content-fnref-psk" data-footnote-backref aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-life">
+<p>RFC 7296, section 2.8. <a href="#user-content-fnref-life" data-footnote-backref aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-nogroup">
+<p>RFC 7296, section 1.2: the SA payloads in IKE_AUTH can’t contain a Diffie-Hellman group. <a href="#user-content-fnref-nogroup" data-footnote-backref aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-close">
+<p>strongSwan keeps the IKE SA and stays without a Child SA. RFC 7296, section 2.8, asks a gateway to close the IKE SA in this case and lets it start a new one. The tunnel then comes back after a short interruption, once per lifetime. <a href="#user-content-fnref-close" data-footnote-backref aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7383">
+<p>RFC 7383, IKEv2 Message Fragmentation. <a href="#user-content-fnref-7383" data-footnote-backref aria-label="Back to reference 9" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9395">
+<p>RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3. <a href="#user-content-fnref-9395" data-footnote-backref aria-label="Back to reference 10" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8247">
+<p>RFC 8247, section 2.4. It rates groups 1 and 22 as “must not” and groups 2, 5, 23 and 24 as “should not”. <a href="#user-content-fnref-8247" data-footnote-backref aria-label="Back to reference 11" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-pq">
+<p>RFC 8784 for the pre-shared key and RFC 9370 for additional key exchanges. The specification for ML-KEM in IKEv2 was with the RFC Editor in December 2026, not yet published. <a href="#user-content-fnref-pq" data-footnote-backref aria-label="Back to reference 12" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section><p class="byline">Written by <a href="/about/">Rogerio Palmares</a>, a network and security engineer in Dublin. Corrections and questions are welcome on <a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a>.</p></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/notes/microsegmentation-group-tags-vs-acls/">Next article<strong>Microsegmentation</strong>Article, 7 min</a><p class="next-before">Read first: <a href="/notes/ikev1-main-mode-quick-mode/">IKEv1</a></p></div></nav><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.Di_0XIRD.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

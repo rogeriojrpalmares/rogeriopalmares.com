@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Identity and device posture (ZTNA deep dive) | Rogerio Palmares</title><meta name="description" content="Sign-in at the identity provider, device certificates, posture checks and tags with FortiClient EMS as the example, criteria-based and score-based decisions, and devices that nobody manages."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/ztna/identity/"><meta property="og:title" content="Identity and device posture (ZTNA deep dive)"><meta property="og:description" content="Sign-in at the identity provider, device certificates, posture checks and tags with FortiClient EMS as the example, criteria-based and score-based decisions, and devices that nobody manages."><meta property="og:url" content="https://rogeriopalmares.com/protocols/ztna/identity/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Identity and device posture (ZTNA deep dive)","headline":"Identity and device posture (ZTNA deep dive)","description":"Sign-in at the identity provider, device certificates, posture checks and tags with FortiClient EMS as the example, criteria-based and score-based decisions, and devices that nobody manages.","url":"https://rogeriopalmares.com/protocols/ztna/identity/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in ZTNA"><p><a href="/protocols/ztna/">ZTNA</a> deep dive, chapter 3 of 8</p><ol role="list"><li><a href="/protocols/ztna/overview/" aria-label="Chapter 1: How ZTNA works" title="How ZTNA works"><span></span></a></li><li><a href="/protocols/ztna/zero-trust/" aria-label="Chapter 2: Zero trust and NIST SP 800-207" title="Zero trust and NIST SP 800-207"><span></span></a></li><li><a href="/protocols/ztna/identity/" aria-label="Chapter 3: Identity and device posture" title="Identity and device posture" aria-current="page"><span></span></a></li><li><a href="/protocols/ztna/broker/" aria-label="Chapter 4: Broker and connector" title="Broker and connector"><span></span></a></li><li><a href="/protocols/ztna/firewall/" aria-label="Chapter 5: Access proxy on a firewall" title="Access proxy on a firewall"><span></span></a></li><li><a href="/protocols/ztna/products/" aria-label="Chapter 6: Four products compared" title="Four products compared"><span></span></a></li><li><a href="/protocols/ztna/sessions/" aria-label="Chapter 7: Checks during a session, and logs" title="Checks during a session, and logs"><span></span></a></li><li><a href="/protocols/ztna/design/" aria-label="Chapter 8: Limits and troubleshooting" title="Limits and troubleshooting"><span></span></a></li></ol></nav><h1 class="big">Identity and device posture</h1><p class="lede">After this chapter you know which facts a ZTNA policy can use, where each one comes from, and how far you can trust it.</p><p class="needs">Builds on <a href="/protocols/ztna/overview/">1. How ZTNA works</a> and <a href="/protocols/ztna/zero-trust/">2. Zero trust and NIST SP 800-207</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#who-the-user-is">Who the user is</a></li><li><a href="#which-device-it-is">Which device it is</a></li><li><a href="#what-state-the-device-is-in">What state the device is in</a></li><li><a href="#from-facts-to-a-decision">From facts to a decision</a></li><li><a href="#how-far-to-trust-posture">How far to trust posture</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p>A ZTNA policy answers one question: may this user, on this device, open this application now? To answer it, the policy engine needs facts about the user from the identity provider, and facts about the device from the agent.</p>
+<h2 id="who-the-user-is">Who the user is</h2>
+<p>The ZTNA service sends the user to the identity provider to sign in. The identity provider checks the user, usually with a second factor, and returns a signed statement about them. With SAML, that statement is called an <strong>assertion</strong>. It can carry the user’s groups, and those are what most policies name.</p>
+<p>The service then remembers the sign-in. In HPE Aruba Networking SSE, for example, a browser request without a valid session is redirected to the identity provider, and a request that comes with a valid session cookie goes straight to the policy engine.<sup><a href="#user-content-fn-hpe" id="user-content-fnref-hpe" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<p>Multi-factor authentication matters here because the identity provider is now the front door to every application. Not all second factors protect equally well. The US federal strategy from chapter 2 requires methods that resist <strong>phishing</strong>, which means that a fake sign-in page can’t collect and reuse what the user enters.<sup><a href="#user-content-fn-mfa" id="user-content-fnref-mfa" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<h2 id="which-device-it-is">Which device it is</h2>
+<p>A user name says nothing about the computer. To recognise a device, a ZTNA product can give it a certificate. NIST asks for exactly this: a device should be recognised by a credential that the organisation issued, and not by something that can be copied, such as a MAC address.</p>
+<p>Fortinet documents the process well, so we can follow it there:<sup><a href="#user-content-fn-device" id="user-content-fnref-device" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup></p>
+<ol>
+<li><strong>FortiClient</strong>, the agent, registers with <strong>FortiClient EMS</strong>, the management server.</li>
+<li>FortiClient sends a certificate signing request. EMS has its own certificate authority for ZTNA, and signs a client certificate for this device.</li>
+<li>EMS gives the FortiGate two things: its CA certificate, and a record of the device with the serial number of its certificate.</li>
+<li>When the device connects, the FortiGate asks for the certificate and looks for a record with the same serial number.</li>
+</ol>
+<p>The certificate proves which device is connecting. It says nothing about whether the device is healthy.</p>
+<h2 id="what-state-the-device-is-in">What state the device is in</h2>
+<p>The <strong>posture</strong> of a device is the list of facts that the agent reads from it. FortiClient sends EMS the network details, the operating system, the signed-in user, and security facts such as the state of the antivirus software and known vulnerabilities.</p>
+<p>Policies don’t work with that raw list. EMS compares it with rules, and each rule that matches puts a <strong>tag</strong> on the device. In Fortinet’s example, a rule looks for the file <code>C:\virus.txt</code> on Windows. A computer that has the file gets the tag <code>Malicious-File-Detected</code>.</p>
+<p>EMS sends the tags to the FortiGate, and a policy there names a tag. The policy doesn’t change when a computer’s state changes, because only the tag on the computer does. Fortinet now calls them <strong>security posture tags</strong>. Older versions and many articles say ZTNA tags.</p>
+<h2 id="from-facts-to-a-decision">From facts to a decision</h2>
+<p>NIST calls the step from facts to a decision the <strong>trust algorithm</strong>, and describes two differences between algorithms:<sup><a href="#user-content-fn-trust" id="user-content-fnref-trust" data-footnote-ref="true" aria-describedby="footnote-label">4</a></sup></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th>How it decides</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Criteria-based</td>
+<td>every condition has to be met</td>
+<td>in the group Finance, and antivirus is running</td>
+</tr>
+<tr>
+<td>Score-based</td>
+<td>facts add up to a score, which is compared with a threshold for the resource</td>
+<td>70 points are enough for the wiki and too few for payroll</td>
+</tr>
+<tr>
+<td>Singular</td>
+<td>each request is judged by itself</td>
+<td>the tenth request is treated as the first was</td>
+</tr>
+<tr>
+<td>Contextual</td>
+<td>recent history counts as well</td>
+<td>a user who suddenly opens applications they never use is stopped</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first two rows are one choice and the last two are another, so a score can be singular or contextual. The FortiGate policies in chapter 5 are criteria-based: a tag is either there or it isn’t.</p>
+<p>A score-based algorithm can also do something between yes and no. NIST’s example is a user who may read but not write.</p>
+<h2 id="how-far-to-trust-posture">How far to trust posture</h2>
+<p>Posture is a report from the device about itself. That has two consequences.</p>
+<ul>
+<li><strong>A tag describes what was checked and nothing more.</strong> “Antivirus is running” doesn’t mean that the computer is clean.</li>
+<li><strong>A device without an agent has no posture to report.</strong> For contractors and personal computers, the usual answer is access through a browser only, to fewer applications, with a policy that relies on identity.</li>
+</ul>
+<p>So write policies for the two groups separately. If one policy has to fit both, it can require only what both can show.</p>
+<div class="ask"><p><strong>A stolen laptop still has a valid device certificate, and its antivirus is up to date. What keeps the thief out of the applications?</strong></p><p class="ask-options"><button type="button" class="button-2">The posture check</button><button type="button" class="button-2">The device certificate</button><button type="button" class="button-2" data-ok="true">The sign-in, until the certificate is revoked</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">The sign-in, until the certificate is revoked.</strong> The laptop is a known and healthy device, so the certificate and the posture both pass. That is why a policy should require a user as well, and why EMS has an action to revoke the certificate of one device.</p></div>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-hpe">
+<p><a href="https://airheads.hpe.com/blogs/gobo/2024/10/25/ztna-packet-handling-in-hpe-aruba-networking-sse">ZTNA Packet Handling in HPE Aruba Networking SSE</a>, HPE community, October 2024. <a href="#user-content-fnref-hpe" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-mfa">
+<p><a href="https://www.whitehouse.gov/wp-content/uploads/2022/01/M-22-09.pdf">OMB Memorandum M-22-09</a>, on agency staff, contractors and partners. <a href="#user-content-fnref-mfa" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-device">
+<p><a href="https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/25915/establish-device-identity-and-trust-context-with-forticlient-ems">Establish device identity and trust context with FortiClient EMS</a>, FortiOS 7.6.3. <a href="#user-content-fnref-device" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-trust">
+<p><a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf">NIST SP 800-207</a>, sections 3.3 and 3.3.1. The group, the points and the applications in the table are made up. <a href="#user-content-fnref-trust" data-footnote-backref aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/ztna/broker/">Next chapter<strong>Broker and connector</strong></a><p class="next-before">Previous chapter: <a href="/protocols/ztna/zero-trust/">2. Zero trust and NIST SP 800-207</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

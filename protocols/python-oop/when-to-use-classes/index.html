@@ -1,0 +1,199 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>When to use a class (Python OOP deep dive) | Rogerio Palmares</title><meta name="description" content="Dataclasses with methods, when a function is enough, choosing between a function, a dataclass and a class, and common mistakes with classes."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python-oop/when-to-use-classes/"><meta property="og:title" content="When to use a class (Python OOP deep dive)"><meta property="og:description" content="Dataclasses with methods, when a function is enough, choosing between a function, a dataclass and a class, and common mistakes with classes."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python-oop/when-to-use-classes/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"When to use a class (Python OOP deep dive)","headline":"When to use a class (Python OOP deep dive)","description":"Dataclasses with methods, when a function is enough, choosing between a function, a dataclass and a class, and common mistakes with classes.","url":"https://rogeriopalmares.com/protocols/python-oop/when-to-use-classes/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python OOP"><p><a href="/protocols/python-oop/">Python OOP</a> deep dive, chapter 8 of 8</p><ol role="list"><li><a href="/protocols/python-oop/classes-and-objects/" aria-label="Chapter 1: Classes and objects" title="Classes and objects"><span></span></a></li><li><a href="/protocols/python-oop/class-variables/" aria-label="Chapter 2: Class variables" title="Class variables"><span></span></a></li><li><a href="/protocols/python-oop/class-and-static-methods/" aria-label="Chapter 3: Class methods and static methods" title="Class methods and static methods"><span></span></a></li><li><a href="/protocols/python-oop/inheritance/" aria-label="Chapter 4: Inheritance" title="Inheritance"><span></span></a></li><li><a href="/protocols/python-oop/composition/" aria-label="Chapter 5: Composition and duck typing" title="Composition and duck typing"><span></span></a></li><li><a href="/protocols/python-oop/special-methods/" aria-label="Chapter 6: Special methods" title="Special methods"><span></span></a></li><li><a href="/protocols/python-oop/properties/" aria-label="Chapter 7: Properties" title="Properties"><span></span></a></li><li><a href="/protocols/python-oop/when-to-use-classes/" aria-label="Chapter 8: When to use a class" title="When to use a class" aria-current="page"><span></span></a></li></ol></nav><h1 class="big">When to use a class</h1><p class="lede">After this chapter you can choose between a function, a dataclass and a full class, and recognise the usual mistakes from what Python prints.</p><p class="needs">Builds on <a href="/protocols/python-oop/classes-and-objects/">1. Classes and objects</a>, <a href="/protocols/python-oop/class-variables/">2. Class variables</a>, <a href="/protocols/python-oop/inheritance/">4. Inheritance</a>, <a href="/protocols/python-oop/special-methods/">6. Special methods</a> and <a href="/protocols/python-oop/properties/">7. Properties</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#dataclasses">Dataclasses</a></li><li><a href="#when-a-function-is-enough">When a function is enough</a></li><li><a href="#mistakes-to-look-for">Mistakes to look for</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A class adds words that the next reader has to understand, so it needs a reason. Many network scripts need no class of their own. Others need one that mainly holds values, and Python can write most of that for you.</p>
+<h2 id="dataclasses">Dataclasses</h2>
+<p>A class for an interface or a route has an <code>__init__</code> with one line for each value, a <code>__repr__</code> that shows them all, and an <code>__eq__</code> that compares them all. A <strong>dataclass</strong> writes these three methods from a list of the values:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> dataclasses </span><span style="color:#A0111F">import</span><span style="color:#010409"> dataclass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">@dataclass</span></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Interface</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    name: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    address: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    status: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    protocol: </span><span style="color:#023B95">str</span><span style="color:#A0111F"> =</span><span style="color:#032563"> &quot;down&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">planned </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;up&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">actual </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;up&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(planned.name)         </span><span style="color:#59636E"># Gi0/1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(planned </span><span style="color:#A0111F">==</span><span style="color:#010409"> actual)    </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(planned)</span></span>
+<span class="line"><span style="color:#59636E"># Interface(name=&#39;Gi0/1&#39;, address=&#39;10.0.13.1&#39;, status=&#39;up&#39;, protocol=&#39;down&#39;)</span></span></code></pre>
+<p><code>name: str</code> and the other lines are the <strong>fields</strong>. The type after the colon is a type hint. Python doesn’t check it when the script runs, so <code>Interface(5, None, [])</code> creates an object without complaint.</p>
+<p>A field with a default can be left out of the call. For a list, an ordinary default would be shared by all objects, and a dataclass refuses it with a <code>ValueError</code>. Use <code>field(default_factory=list)</code>, which creates a new list for each object:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> dataclasses </span><span style="color:#A0111F">import</span><span style="color:#010409"> field</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">@dataclass</span></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Trunk</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    name: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    allowed: list[</span><span style="color:#023B95">int</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#010409"> field(</span><span style="color:#702C00">default_factory</span><span style="color:#A0111F">=</span><span style="color:#023B95">list</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">to_core </span><span style="color:#A0111F">=</span><span style="color:#010409"> Trunk(</span><span style="color:#032563">&quot;Gi1/0/48&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">to_lab </span><span style="color:#A0111F">=</span><span style="color:#010409"> Trunk(</span><span style="color:#032563">&quot;Gi1/0/47&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">to_lab.allowed.append(</span><span style="color:#023B95">666</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(to_core.allowed)    </span><span style="color:#59636E"># []</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(to_lab.allowed)     </span><span style="color:#59636E"># [666]</span></span></code></pre>
+<h3 id="a-dataclass-can-have-methods">A dataclass can have methods</h3>
+<p>A dataclass is an ordinary class with some methods written for you. You can add your own methods, properties and class methods:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">@dataclass</span></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Interface</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    name: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    address: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    status: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    protocol: </span><span style="color:#023B95">str</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">classmethod</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> from_line</span><span style="color:#010409">(cls, line):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Read a line of &#39;show ip interface brief&#39;.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#010409">        fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#010409">        status </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot; &quot;</span><span style="color:#010409">.join(fields[</span><span style="color:#023B95">4</span><span style="color:#010409">:</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> cls</span><span style="color:#010409">(fields[</span><span style="color:#023B95">0</span><span style="color:#010409">], fields[</span><span style="color:#023B95">1</span><span style="color:#010409">], status, fields[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">property</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> is_up</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> self</span><span style="color:#010409">.status </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#A0111F"> and</span><span style="color:#023B95"> self</span><span style="color:#010409">.protocol </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;up&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">port </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface.from_line(</span></span>
+<span class="line"><span style="color:#032563">    &quot;GigabitEthernet0/1  10.0.13.1  YES NVRAM  up  down&quot;</span></span>
+<span class="line"><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port.is_up)    </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>This short class uses what the earlier chapters explained: a class, instance variables, an alternative constructor, a property and the special methods that the dataclass wrote.</p>
+<h2 id="when-a-function-is-enough">When a function is enough</h2>
+<p>This class has no reason to exist:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> VlanComparison</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, intended, actual):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.intended </span><span style="color:#A0111F">=</span><span style="color:#010409"> intended</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.actual </span><span style="color:#A0111F">=</span><span style="color:#010409"> actual</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> missing</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> self</span><span style="color:#010409">.intended </span><span style="color:#A0111F">-</span><span style="color:#023B95"> self</span><span style="color:#010409">.actual</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> missing_vlans</span><span style="color:#010409">(intended, actual):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> intended </span><span style="color:#A0111F">-</span><span style="color:#010409"> actual</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(VlanComparison({</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">}, {</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">}).missing())    </span><span style="color:#59636E"># {20}</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(missing_vlans({</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">}, {</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">}))               </span><span style="color:#59636E"># {20}</span></span></code></pre>
+<p>The object is created, used once and thrown away. If a class has only <code>__init__</code> and one other method, it is usually a function written in a longer way.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you have</th>
+<th>Use</th>
+<th>Network example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A value goes in and a result comes out</td>
+<td>function</td>
+<td>parse a show command, compare two sets of VLANs</td>
+</tr>
+<tr>
+<td>Several values that describe one thing</td>
+<td>dataclass</td>
+<td>an interface, a route</td>
+</tr>
+<tr>
+<td>Something to remember between calls</td>
+<td>class</td>
+<td>error counters, an open session</td>
+</tr>
+<tr>
+<td>Several parts for each platform that have to match</td>
+<td>a parent class with subclasses</td>
+<td>command and parser</td>
+</tr>
+<tr>
+<td>A thing that is made of other things</td>
+<td>composition</td>
+<td>a site and its devices</td>
+</tr>
+</tbody>
+</table></div>
+<p>If you can’t decide, write functions first. When you notice that three of them take the same four arguments, those arguments are the attributes of a class, and the functions are its methods.</p>
+<h2 id="mistakes-to-look-for">Mistakes to look for</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Probable cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>takes 1 positional argument but 2 were given</code></td>
+<td><code>self</code> is missing in the definition</td>
+<td>add it as the first parameter, or use <code>@staticmethod</code></td>
+</tr>
+<tr>
+<td><code>missing 1 required positional argument: &#39;self&#39;</code></td>
+<td>the method was called on the class</td>
+<td>create an object first, <code>Switch(...)</code> with brackets</td>
+</tr>
+<tr>
+<td><code>&lt;bound method ...&gt;</code> in a report</td>
+<td>the brackets are missing after a method</td>
+<td>write <code>sw1.describe()</code>, or make it a property</td>
+</tr>
+<tr>
+<td><code>&lt;__main__.Switch object at 0x...&gt;</code> in a log</td>
+<td>the class has no <code>__repr__</code></td>
+<td>write one, or use a dataclass</td>
+</tr>
+<tr>
+<td>A change to one object appears in all of them</td>
+<td>a list or dictionary in the class body</td>
+<td>create it in <code>__init__</code></td>
+</tr>
+<tr>
+<td>A change to the class has no effect on one object</td>
+<td>the object has its own value with that name</td>
+<td>look at <code>vars(sw1)</code></td>
+</tr>
+<tr>
+<td><code>AttributeError</code> for an attribute that the parent sets</td>
+<td>the subclass has an <code>__init__</code> without <code>super()</code></td>
+<td>call <code>super().__init__(...)</code> first</td>
+</tr>
+<tr>
+<td><code>RecursionError</code> when you assign to a property</td>
+<td>the setter assigns to the property itself</td>
+<td>store the value under a name with an underscore</td>
+</tr>
+<tr>
+<td><code>==</code> is False for two objects with the same values</td>
+<td>the class has no <code>__eq__</code></td>
+<td>write one, or use a dataclass</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second message in the table can come from a missing pair of brackets. <code>Switch(&quot;sw1&quot;).describe()</code> creates an object first. <code>Switch.describe()</code> doesn’t, so there is nothing to pass as <code>self</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> describe</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;switch </span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.hostname</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">).describe())    </span><span style="color:#59636E"># switch sw1</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#010409">Switch.describe()</span></span>
+<span class="line"><span style="color:#59636E"># TypeError: Switch.describe() missing 1 required positional argument: &#39;self&#39;</span></span></code></pre>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Write a dataclass <code>Route</code> with a prefix, a next hop and a distance whose default is 1. Create the same route twice and compare the two.</li>
+<li>Add a class method <code>from_dict</code> to the last <code>Interface</code>, and create a list of interfaces from a list of dictionaries.</li>
+<li>Put the pieces of this deep dive together. Write a parent class <code>Device</code>, a <code>Switch</code> with a list of <code>Interface</code> objects, and a method <code>down</code> that returns the names of all interfaces that aren’t up.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation of <a href="https://docs.python.org/3/library/dataclasses.html">dataclasses</a>, including <a href="https://docs.python.org/3/library/dataclasses.html#mutable-default-values">mutable defaults</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/notes/time-and-space-complexity/">That was the last chapter. Next article<strong>Time and space complexity</strong>Article, 17 min</a><p class="next-before">Previous chapter: <a href="/protocols/python-oop/properties/">7. Properties</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Composition and duck typing (Python OOP deep dive) | Rogerio Palmares</title><meta name="description" content="Objects inside objects, is a or has a, a device with a connection, one class for each platform, NotImplementedError and abstract classes, testing without a router."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python-oop/composition/"><meta property="og:title" content="Composition and duck typing (Python OOP deep dive)"><meta property="og:description" content="Objects inside objects, is a or has a, a device with a connection, one class for each platform, NotImplementedError and abstract classes, testing without a router."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python-oop/composition/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Composition and duck typing (Python OOP deep dive)","headline":"Composition and duck typing (Python OOP deep dive)","description":"Objects inside objects, is a or has a, a device with a connection, one class for each platform, NotImplementedError and abstract classes, testing without a router.","url":"https://rogeriopalmares.com/protocols/python-oop/composition/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python OOP"><p><a href="/protocols/python-oop/">Python OOP</a> deep dive, chapter 5 of 8</p><ol role="list"><li><a href="/protocols/python-oop/classes-and-objects/" aria-label="Chapter 1: Classes and objects" title="Classes and objects"><span></span></a></li><li><a href="/protocols/python-oop/class-variables/" aria-label="Chapter 2: Class variables" title="Class variables"><span></span></a></li><li><a href="/protocols/python-oop/class-and-static-methods/" aria-label="Chapter 3: Class methods and static methods" title="Class methods and static methods"><span></span></a></li><li><a href="/protocols/python-oop/inheritance/" aria-label="Chapter 4: Inheritance" title="Inheritance"><span></span></a></li><li><a href="/protocols/python-oop/composition/" aria-label="Chapter 5: Composition and duck typing" title="Composition and duck typing" aria-current="page"><span></span></a></li><li><a href="/protocols/python-oop/special-methods/" aria-label="Chapter 6: Special methods" title="Special methods"><span></span></a></li><li><a href="/protocols/python-oop/properties/" aria-label="Chapter 7: Properties" title="Properties"><span></span></a></li><li><a href="/protocols/python-oop/when-to-use-classes/" aria-label="Chapter 8: When to use a class" title="When to use a class"><span></span></a></li></ol></nav><h1 class="big">Composition and duck typing</h1><p class="lede">After this chapter you can combine objects instead of inheriting from them, write one class for each platform, and run your code without a real router.</p><p class="needs">Builds on <a href="/protocols/python-oop/classes-and-objects/">1. Classes and objects</a>, <a href="/protocols/python-oop/class-variables/">2. Class variables</a> and <a href="/protocols/python-oop/inheritance/">4. Inheritance</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#is-a-or-has-a">Is a, or has a</a></li><li><a href="#one-class-for-each-platform">One class for each platform</a></li><li><a href="#give-the-object-its-connection">Give the object its connection</a></li><li><a href="#say-what-a-subclass-must-have">Say what a subclass must have</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>An attribute can hold any object, and that includes one of your own classes. Putting one object inside another is called <strong>composition</strong>. A site has switches, and a device has a connection. With both inheritance and composition available, the question is which one to use.</p>
+<h2 id="is-a-or-has-a">Is a, or has a</h2>
+<p>Say the relation in a sentence:</p>
+<ul>
+<li>A router <strong>is a</strong> device. Use inheritance.</li>
+<li>A site <strong>has</strong> devices. Use composition.</li>
+</ul>
+<p>A site isn’t a kind of device, so it would be wrong to inherit from <code>Device</code>. It holds a list of them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Device</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Site</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, name):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.devices </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> add</span><span style="color:#010409">(self, device):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> device </span><span style="color:#A0111F">not</span><span style="color:#A0111F"> in</span><span style="color:#023B95"> self</span><span style="color:#010409">.devices:</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.devices.append(device)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> hostnames</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> [device.hostname </span><span style="color:#A0111F">for</span><span style="color:#010409"> device </span><span style="color:#A0111F">in</span><span style="color:#023B95"> self</span><span style="color:#010409">.devices]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Device(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">r1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Device(</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">dublin </span><span style="color:#A0111F">=</span><span style="color:#010409"> Site(</span><span style="color:#032563">&quot;Dublin&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">dublin.add(sw1)</span></span>
+<span class="line"><span style="color:#010409">dublin.add(r1)</span></span>
+<span class="line"><span style="color:#010409">dublin.add(sw1)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(dublin.hostnames())    </span><span style="color:#59636E"># [&#39;sw1&#39;, &#39;r1&#39;]</span></span></code></pre>
+<p>The list holds the devices themselves and not copies. If the address of sw1 changes, the site sees the new one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">sw1.address </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;10.255.0.21&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(dublin.devices[</span><span style="color:#023B95">0</span><span style="color:#010409">].address)    </span><span style="color:#59636E"># 10.255.0.21</span></span></code></pre>
+<h2 id="one-class-for-each-platform">One class for each platform</h2>
+<p>The next example uses both. We want the interfaces that have an address and don’t work, from IOS and from NX-OS devices. The two platforms differ in the command and in the output:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text" data-title="r1.txt" data-file="r1.txt" data-example="file"><code><span class="line"><span>Interface              IP-Address      OK? Method Status                Protocol</span></span>
+<span class="line"><span>GigabitEthernet0/0     10.0.12.1       YES NVRAM  up                    up</span></span>
+<span class="line"><span>GigabitEthernet0/1     10.0.13.1       YES NVRAM  up                    down</span></span>
+<span class="line"><span>GigabitEthernet0/2     unassigned      YES NVRAM  administratively down down</span></span>
+<span class="line"><span>Loopback0              10.255.0.1      YES NVRAM  up                    up</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text" data-title="nx1.txt" data-file="nx1.txt" data-example="file"><code><span class="line"><span>IP Interface Status for VRF &quot;default&quot;(1)</span></span>
+<span class="line"><span>Interface            IP Address      Interface Status</span></span>
+<span class="line"><span>Eth1/1               10.1.1.11       protocol-down/link-down/admin-up</span></span>
+<span class="line"><span>Eth1/2               10.1.1.12       protocol-up/link-up/admin-up</span></span></code></pre>
+<p>The command and the code that reads the output have to match. A class for each platform keeps the two together. What all platforms share goes into the parent:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Device</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    command </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;show ip interface brief&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, connection):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.connection </span><span style="color:#A0111F">=</span><span style="color:#010409"> connection</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> parse</span><span style="color:#010409">(self, output):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Return a list of (name, address, protocol).&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        raise</span><span style="color:#023B95"> NotImplementedError</span><span style="color:#010409">(</span><span style="color:#032563">&quot;write parse for each platform&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> not_working</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Return the interfaces that have an address and are down.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#010409">        output </span><span style="color:#A0111F">=</span><span style="color:#023B95"> self</span><span style="color:#010409">.connection.send_command(</span><span style="color:#023B95">self</span><span style="color:#010409">.command)</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">            name </span><span style="color:#A0111F">for</span><span style="color:#010409"> name, address, protocol </span><span style="color:#A0111F">in</span><span style="color:#023B95"> self</span><span style="color:#010409">.parse(output)</span></span>
+<span class="line"><span style="color:#A0111F">            if</span><span style="color:#010409"> address </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;unassigned&quot;</span><span style="color:#A0111F"> and</span><span style="color:#010409"> protocol </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;up&quot;</span></span>
+<span class="line"><span style="color:#010409">        ]</span></span></code></pre>
+<p>The subclasses then only say what is different about them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> IosDevice</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> parse</span><span style="color:#010409">(self, output):</span></span>
+<span class="line"><span style="color:#010409">        interfaces </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">        for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> output.splitlines()[</span><span style="color:#023B95">1</span><span style="color:#010409">:]:</span></span>
+<span class="line"><span style="color:#010409">            fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#010409">            interfaces.append((fields[</span><span style="color:#023B95">0</span><span style="color:#010409">], fields[</span><span style="color:#023B95">1</span><span style="color:#010409">], fields[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">]))</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> interfaces</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> NxosDevice</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">    command </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;show ip interface brief vrf all&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> parse</span><span style="color:#010409">(self, output):</span></span>
+<span class="line"><span style="color:#010409">        interfaces </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">        for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> output.splitlines():</span></span>
+<span class="line"><span style="color:#010409">            fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#A0111F">            if</span><span style="color:#512598"> len</span><span style="color:#010409">(fields) </span><span style="color:#A0111F">==</span><span style="color:#023B95"> 3</span><span style="color:#A0111F"> and</span><span style="color:#010409"> fields[</span><span style="color:#023B95">2</span><span style="color:#010409">].startswith(</span><span style="color:#032563">&quot;protocol-&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">                state </span><span style="color:#A0111F">=</span><span style="color:#010409"> fields[</span><span style="color:#023B95">2</span><span style="color:#010409">].split(</span><span style="color:#032563">&quot;/&quot;</span><span style="color:#010409">)[</span><span style="color:#023B95">0</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">                protocol </span><span style="color:#A0111F">=</span><span style="color:#010409"> state.removeprefix(</span><span style="color:#032563">&quot;protocol-&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">                interfaces.append((fields[</span><span style="color:#023B95">0</span><span style="color:#010409">], fields[</span><span style="color:#023B95">1</span><span style="color:#010409">], protocol))</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> interfaces</span></span></code></pre>
+<p>In the NX-OS output, <code>protocol-down/link-down/admin-up</code> is one field. The code cuts it at the slashes, takes the first part and removes <code>protocol-</code> from it.</p>
+<p><code>not_working</code> exists once. It uses <code>self.command</code> and <code>self.parse</code>, so each platform gets its own version of both, in the way that the <a href="/protocols/python-oop/inheritance/#change-a-value-in-a-subclass">last chapter</a> explained.</p>
+<h2 id="give-the-object-its-connection">Give the object its connection</h2>
+<p><code>Device</code> doesn’t log in by itself. It receives a connection from outside, and it only expects that the connection has a method <code>send_command</code>. A Netmiko connection has one. For a test without a router, we can write a small class that has one too and reads saved output:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> pathlib </span><span style="color:#A0111F">import</span><span style="color:#010409"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> SavedOutput</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, files):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.files </span><span style="color:#A0111F">=</span><span style="color:#010409"> files</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> send_command</span><span style="color:#010409">(self, command):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> Path(</span><span style="color:#023B95">self</span><span style="color:#010409">.files[command]).read_text()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">ios_files </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;show ip interface brief&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;r1.txt&quot;</span><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">nxos_files </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;show ip interface brief vrf all&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;nx1.txt&quot;</span><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">r1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> IosDevice(</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, SavedOutput(ios_files))</span></span>
+<span class="line"><span style="color:#010409">nx1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> NxosDevice(</span><span style="color:#032563">&quot;nx1&quot;</span><span style="color:#010409">, SavedOutput(nxos_files))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> device </span><span style="color:#A0111F">in</span><span style="color:#010409"> [r1, nx1]:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(device.hostname, device.not_working())</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>r1 [&#39;GigabitEthernet0/1&#39;]</span></span>
+<span class="line"><span>nx1 [&#39;Eth1/1&#39;]</span></span></code></pre>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 320" role="img" aria-labelledby="oc-title oc-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="oc-title">Inheritance and composition</title>
+<desc id="oc-desc">NxosDevice and IosDevice inherit from Device. A device object holds a connection. The connection is either a Netmiko connection or a SavedOutput object, and both have the method send_command.</desc>
+<defs>
+<marker id="oc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="16" y="20" width="250" height="104" rx="8"/>
+<text class="d-t d-mono" x="34" y="48">Device</text>
+<text class="d-s d-mono" x="34" y="76">connection</text>
+<text class="d-s d-mono" x="34" y="102">not_working()</text>
+<rect class="d-node" x="16" y="214" width="118" height="90" rx="8"/>
+<text class="d-t d-mono" x="28" y="242">IosDevice</text>
+<text class="d-s d-mono" x="28" y="270">parse()</text>
+<rect class="d-node" x="148" y="214" width="130" height="90" rx="8"/>
+<text class="d-t d-mono" x="160" y="242">NxosDevice</text>
+<text class="d-s d-mono" x="160" y="270">command</text>
+<text class="d-s d-mono" x="160" y="292">parse()</text>
+<line class="d-msg" x1="75" y1="212" x2="75" y2="128" marker-end="url(#oc-a)"/>
+<line class="d-msg" x1="213" y1="212" x2="213" y2="128" marker-end="url(#oc-a)"/>
+<text class="d-t" x="116" y="174" text-anchor="start">is a</text>
+<rect class="d-node" x="440" y="20" width="264" height="90" rx="8"/>
+<text class="d-t d-mono" x="458" y="48">Netmiko connection</text>
+<text class="d-s d-mono" x="458" y="76">send_command()</text>
+<rect class="d-node" x="440" y="140" width="264" height="90" rx="8"/>
+<text class="d-t d-mono" x="458" y="168">SavedOutput</text>
+<text class="d-s d-mono" x="458" y="196">send_command()</text>
+<line class="d-msg" x1="268" y1="72" x2="436" y2="62" marker-end="url(#oc-a)"/>
+<line class="d-msg" x1="268" y1="86" x2="436" y2="170" marker-end="url(#oc-a)"/>
+<text class="d-t" x="330" y="56">has a</text>
+<text class="d-s" x="392" y="130">or</text>
+</svg>
+</div><figcaption><p><strong>Inheritance and composition in one design.</strong> An <code>NxosDevice</code> is a <code>Device</code>, so it inherits from it. It has a connection, which is a separate object. Netmiko and the saved output both offer <code>send_command</code>, so either of them fits.</p></figcaption></figure>
+<p><code>SavedOutput</code> isn’t related to Netmiko, and Python doesn’t check whether it is. All that matters is that the method is there when it is called. This is known as <strong>duck typing</strong>: if it walks like a duck and quacks like a duck, treat it as a duck.</p>
+<p>With real devices, only the connection changes:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> netmiko </span><span style="color:#A0111F">import</span><span style="color:#010409"> ConnectHandler</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">with</span><span style="color:#010409"> ConnectHandler(</span></span>
+<span class="line"><span style="color:#702C00">    device_type</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;cisco_nxos&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#702C00">    host</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;10.255.0.21&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#702C00">    username</span><span style="color:#A0111F">=</span><span style="color:#010409">username,</span></span>
+<span class="line"><span style="color:#702C00">    password</span><span style="color:#A0111F">=</span><span style="color:#010409">password,</span></span>
+<span class="line"><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#010409"> connection:</span></span>
+<span class="line"><span style="color:#010409">    nx1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> NxosDevice(</span><span style="color:#032563">&quot;nx1&quot;</span><span style="color:#010409">, connection)</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(nx1.hostname, nx1.not_working())</span></span></code></pre>
+<p>This is also why a device shouldn’t inherit from the SSH connection. A device isn’t a kind of SSH session. If it were built as one, you couldn’t use it with saved output, and replacing Netmiko would mean rewriting every class.</p>
+<h2 id="say-what-a-subclass-must-have">Say what a subclass must have</h2>
+<p>What happens if someone adds a class for Arista EOS and forgets <code>parse</code>? Python finds the one in <code>Device</code>, which stops the script:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> EosDevice</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    pass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">leaf1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> EosDevice(</span><span style="color:#032563">&quot;leaf1&quot;</span><span style="color:#010409">, SavedOutput(ios_files))</span></span>
+<span class="line"><span style="color:#010409">leaf1.not_working()</span></span>
+<span class="line"><span style="color:#59636E"># NotImplementedError: write parse for each platform</span></span></code></pre>
+<p>The message is clear, but it only comes when the method is used. An <strong>abstract class</strong> reports the mistake earlier, when the object is created. It inherits from <code>ABC</code>, and <code>@abstractmethod</code> marks each method that a subclass must define:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> abc </span><span style="color:#A0111F">import</span><span style="color:#023B95"> ABC</span><span style="color:#010409">, abstractmethod</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Device</span><span style="color:#010409">(</span><span style="color:#023B95">ABC</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, connection):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.connection </span><span style="color:#A0111F">=</span><span style="color:#010409"> connection</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @abstractmethod</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> parse</span><span style="color:#010409">(self, output):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Return a list of (name, address, protocol).&quot;&quot;&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> EosDevice</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    pass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    leaf1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> EosDevice(</span><span style="color:#032563">&quot;leaf1&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">None</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">except</span><span style="color:#023B95"> TypeError</span><span style="color:#A0111F"> as</span><span style="color:#010409"> error:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;TypeError:&quot;</span><span style="color:#010409">, error)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>TypeError: Can&#39;t instantiate abstract class EosDevice without an implementation for abstract method &#39;parse&#39;</span></span></code></pre>
+<p>You can’t create an object of <code>Device</code> itself any more either, which is right, because a device without a platform can’t parse anything.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Give <code>Site</code> a method <code>remove</code> that takes a device out of the list if it is there.</li>
+<li>Give the first platform class <code>Device</code> a method <code>without_address</code> that returns the interfaces with no IP address. Which classes do you have to change? Only <code>Device</code>, because both parsers return the same three values. For r1 the answer is <code>[&#39;GigabitEthernet0/2&#39;]</code>.</li>
+<li>Write a class <code>FixedOutput</code> that receives a string and returns it from <code>send_command</code>, whatever the command is. Use it in place of <code>SavedOutput</code>.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation of <a href="https://docs.python.org/3/library/exceptions.html#NotImplementedError">NotImplementedError</a> and <a href="https://docs.python.org/3/library/abc.html">abc</a>, and the glossary on <a href="https://docs.python.org/3/glossary.html#term-duck-typing">duck typing</a>.</li>
+<li>The NX-OS output is shortened from the test data of <a href="https://github.com/networktocode/ntc-templates">ntc-templates</a>, a collection of ready-made parsers for show commands.</li>
+<li>The example with Netmiko needs a real device and doesn’t run on this page. The names in it are those of Netmiko 4.8.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python-oop/special-methods/">Next chapter<strong>Special methods</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python-oop/inheritance/">4. Inheritance</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

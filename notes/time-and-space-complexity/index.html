@@ -1,0 +1,499 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Time and space complexity | Rogerio Palmares</title><meta name="description" content="Counting steps, Big O notation, constant to exponential growth, hidden loops in Python operations, peak memory and generators, the doubling test, and finding overlapping prefixes in O(n log n)."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/notes/time-and-space-complexity/"><meta property="og:title" content="Time and space complexity"><meta property="og:description" content="Counting steps, Big O notation, constant to exponential growth, hidden loops in Python operations, peak memory and generators, the doubling test, and finding overlapping prefixes in O(n log n)."><meta property="og:url" content="https://rogeriopalmares.com/notes/time-and-space-complexity/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="article"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Time and space complexity","description":"Counting steps, Big O notation, constant to exponential growth, hidden loops in Python operations, peak memory and generators, the doubling test, and finding overlapping prefixes in O(n log n).","url":"https://rogeriopalmares.com/notes/time-and-space-complexity/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://rogeriopalmares.com/notes/time-and-space-complexity/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><p class="meta kind">Article, 17 min</p><h1 class="big">Time and space complexity</h1><p class="lede">Counting steps, Big O notation, constant to exponential growth, hidden loops in Python operations, peak memory and generators, the doubling test, and finding overlapping prefixes in O(n log n).</p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#count-steps-instead-of-seconds">Count steps instead of seconds</a></li><li><a href="#a-loop-inside-a-loop">A loop inside a loop</a></li><li><a href="#big-o-notation">Big O notation</a></li><li><a href="#the-growth-rates-you-will-meet">The growth rates you will meet</a></li><li><a href="#work-out-the-cost-of-your-own-code">Work out the cost of your own code</a></li><li><a href="#space-complexity">Space complexity</a></li><li><a href="#check-it-with-the-doubling-test">Check it with the doubling test</a></li><li><a href="#make-a-slow-script-faster">Make a slow script faster</a></li><li><a href="#when-it-matters-in-network-automation">When it matters in network automation</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p><strong>Time complexity</strong> describes how the work of a program grows when its input grows. <strong>Space complexity</strong> describes the same for the memory it needs. They let you look at a script that is quick with 100 devices and say whether it will still be quick with 10,000.</p>
+<p>By the end of this page you should be able to work out both for your own code. The examples use loops, functions, lists, dictionaries and sets. If you need any of those first, read the <a href="/protocols/python/">Python</a> deep dive.</p>
+<h2 id="count-steps-instead-of-seconds">Count steps instead of seconds</h2>
+<p>The time that a script takes depends on the computer it runs on. The number of steps depends only on the code and its input, so we count those. A step is any small piece of work that takes about the same time whatever the size of the input, such as comparing two names.</p>
+<p>Let’s search a list of switches for one name, and count the comparisons:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> steps_to_find</span><span style="color:#010409">(name, names):</span></span>
+<span class="line"><span style="color:#010409">    steps </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> other </span><span style="color:#A0111F">in</span><span style="color:#010409"> names:</span></span>
+<span class="line"><span style="color:#010409">        steps </span><span style="color:#A0111F">+=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> other </span><span style="color:#A0111F">==</span><span style="color:#010409"> name:</span></span>
+<span class="line"><span style="color:#A0111F">            break</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> steps</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">switches </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;sw</span><span style="color:#A0111F">{</span><span style="color:#010409">number</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#A0111F"> for</span><span style="color:#010409"> number </span><span style="color:#A0111F">in</span><span style="color:#512598"> range</span><span style="color:#010409">(</span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">1001</span><span style="color:#010409">)]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(steps_to_find(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, switches))       </span><span style="color:#59636E"># 1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(steps_to_find(</span><span style="color:#032563">&quot;sw500&quot;</span><span style="color:#010409">, switches))     </span><span style="color:#59636E"># 500</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(steps_to_find(</span><span style="color:#032563">&quot;sw1000&quot;</span><span style="color:#010409">, switches))    </span><span style="color:#59636E"># 1000</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(steps_to_find(</span><span style="color:#032563">&quot;sw9999&quot;</span><span style="color:#010409">, switches))    </span><span style="color:#59636E"># 1000</span></span></code></pre>
+<p>The same function on the same list takes between 1 and 1,000 steps. The first switch is the <strong>best case</strong>. The last switch is the <strong>worst case</strong>, and so is a name that isn’t there, because the loop has to reach the end to know that. When people give the complexity of some code without saying which case they mean, it is usually the worst one.</p>
+<p>We call the size of the input <strong>n</strong>. Here n is the number of switches, and the worst case takes n steps. With 10 times as many switches, it takes 10 times as many steps.</p>
+<h2 id="a-loop-inside-a-loop">A loop inside a loop</h2>
+<p>Now a common task. We have the names of all switches in our inventory and the names that the monitoring system knows, and we want the switches that nobody monitors:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> not_monitored</span><span style="color:#010409">(inventory, monitored):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> [name </span><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#010409"> inventory </span><span style="color:#A0111F">if</span><span style="color:#010409"> name </span><span style="color:#A0111F">not</span><span style="color:#A0111F"> in</span><span style="color:#010409"> monitored]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(not_monitored([</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">], [</span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">]))    </span><span style="color:#59636E"># [&#39;sw2&#39;]</span></span></code></pre>
+<p>There is only one <code>for</code> in this code. But <code>monitored</code> is a list, and <code>not in</code> has to search it as <code>steps_to_find</code> does. So there is a second loop, and it runs once for every switch in the inventory. We can count what that costs when every switch is monitored:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> n </span><span style="color:#A0111F">in</span><span style="color:#010409"> (</span><span style="color:#023B95">100</span><span style="color:#010409">, </span><span style="color:#023B95">200</span><span style="color:#010409">, </span><span style="color:#023B95">400</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">    names </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;sw</span><span style="color:#A0111F">{</span><span style="color:#010409">number</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#A0111F"> for</span><span style="color:#010409"> number </span><span style="color:#A0111F">in</span><span style="color:#512598"> range</span><span style="color:#010409">(n)]</span></span>
+<span class="line"><span style="color:#010409">    steps </span><span style="color:#A0111F">=</span><span style="color:#512598"> sum</span><span style="color:#010409">(steps_to_find(name, names) </span><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#010409"> names)</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(n, steps)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>100 5050</span></span>
+<span class="line"><span>200 20100</span></span>
+<span class="line"><span>400 80200</span></span></code></pre>
+<p>The first switch is found after 1 step, the second after 2, and the last after n. If we add those up, we get n × (n + 1) / 2. Look at how the result grows: each time the number of switches doubles, the steps go up by about 4 times.</p>
+<p>With a set, Python finds a name by its hash, in about one step whatever the size of the set. The Python deep dive explains <a href="/protocols/python/data-structures/#why-a-lookup-is-fast">why a lookup is fast</a>. The function needs one more line:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> not_monitored_fast</span><span style="color:#010409">(inventory, monitored):</span></span>
+<span class="line"><span style="color:#010409">    monitored </span><span style="color:#A0111F">=</span><span style="color:#023B95"> set</span><span style="color:#010409">(monitored)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> [name </span><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#010409"> inventory </span><span style="color:#A0111F">if</span><span style="color:#010409"> name </span><span style="color:#A0111F">not</span><span style="color:#A0111F"> in</span><span style="color:#010409"> monitored]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(not_monitored_fast([</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">], [</span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">]))    </span><span style="color:#59636E"># [&#39;sw2&#39;]</span></span></code></pre>
+<p>It takes n steps to put the names into the set and n steps to look them up, which is 2n. For 400 switches that is 800 steps instead of 80,200.</p>
+<h2 id="big-o-notation">Big O notation</h2>
+<p>We don’t need the exact count to compare the two functions. <strong>Big O notation</strong> keeps the part that decides how the count grows, and drops the rest. There are two rules.</p>
+<p><strong>Keep only the term that grows fastest.</strong> The first function takes n × (n + 1) / 2 steps, which is the same as n²/2 + n/2. Let’s see how much each term adds:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Switches</th>
+<th>n²/2</th>
+<th>n/2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100</td>
+<td>5,000</td>
+<td>50</td>
+</tr>
+<tr>
+<td>10,000</td>
+<td>50,000,000</td>
+<td>5,000</td>
+</tr>
+</tbody>
+</table></div>
+<p>At 10,000 switches, the second term is one ten-thousandth of the first. We can leave it out.</p>
+<p><strong>Drop the constant factor.</strong> Half of n² still grows 4 times when n doubles, just as n² does. So the first function is <strong>O(n²)</strong>, which you read as “O of n squared”. The second one takes 2n steps, so it is <strong>O(n)</strong>. An operation that takes the same time for any size, such as a lookup in a set, is <strong>O(1)</strong>.</p>
+<p>If there are two inputs of different sizes, give each its own letter. With n switches in the inventory and m names in monitoring, the first function is O(n × m) and the second is O(n + m).</p>
+<p>Because the constant is gone, Big O doesn’t tell you how long something takes. For ten switches, an O(n²) function can be faster than an O(n) one, since building a set also takes time. What it does tell you is which one will be faster once n is large enough.</p>
+<h2 id="the-growth-rates-you-will-meet">The growth rates you will meet</h2>
+<p>Most code falls into one of six groups:</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 412" role="img" aria-labelledby="cg-title cg-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="cg-title">How the number of steps grows for six kinds of cost</title>
+<desc id="cg-desc">A chart with the size of the input from 0 to 100 across and the number of steps from 0 to 400 upwards. The curve for two to the power of n leaves the top of the chart before an input of 9, n squared at 20, and n log n at about 66. The line for n reaches 100 steps at an input of 100. Log n reaches about 7 steps, and the constant stays at 1.</desc>
+<line x1="64" y1="276.0" x2="560" y2="276.0" stroke="var(--line)"/>
+<line x1="64" y1="196.0" x2="560" y2="196.0" stroke="var(--line)"/>
+<line x1="64" y1="116.0" x2="560" y2="116.0" stroke="var(--line)"/>
+<line x1="64" y1="36.0" x2="560" y2="36.0" stroke="var(--line)"/>
+<text class="d-s" x="54" y="360.0" text-anchor="end">0</text>
+<text class="d-s" x="54" y="280.0" text-anchor="end">100</text>
+<text class="d-s" x="54" y="200.0" text-anchor="end">200</text>
+<text class="d-s" x="54" y="120.0" text-anchor="end">300</text>
+<text class="d-s" x="54" y="40.0" text-anchor="end">400</text>
+<text class="d-s" x="64.0" y="376" text-anchor="middle">0</text>
+<text class="d-s" x="163.2" y="376" text-anchor="middle">20</text>
+<text class="d-s" x="262.4" y="376" text-anchor="middle">40</text>
+<text class="d-s" x="361.6" y="376" text-anchor="middle">60</text>
+<text class="d-s" x="460.8" y="376" text-anchor="middle">80</text>
+<text class="d-s" x="560.0" y="376" text-anchor="middle">100</text>
+<path class="d-msg" d="M64,36 V356 H560"/>
+<path class="d-lag" d="M64.0,355.2 L66.5,354.9 L69.0,354.4 L71.4,353.7 L73.9,352.8 L76.4,351.5 L78.9,349.6 L81.4,346.9 L83.8,343.2 L86.3,337.9 L88.8,330.4 L91.3,319.8 L93.8,304.8 L96.2,283.6 L98.7,253.6 L101.2,211.2 L103.7,151.2 L106.2,66.4 L106.9,36.0"/>
+<path class="d-lag" d="M64.0,356.0 L66.5,355.8 L69.0,355.2 L71.4,354.2 L73.9,352.8 L76.4,351.0 L78.9,348.8 L81.4,346.2 L83.8,343.2 L86.3,339.8 L88.8,336.0 L91.3,331.8 L93.8,327.2 L96.2,322.2 L98.7,316.8 L101.2,311.0 L103.7,304.8 L106.2,298.2 L108.6,291.2 L111.1,283.8 L113.6,276.0 L116.1,267.8 L118.6,259.2 L121.0,250.2 L123.5,240.8 L126.0,231.0 L128.5,220.8 L131.0,210.2 L133.4,199.2 L135.9,187.8 L138.4,176.0 L140.9,163.8 L143.4,151.2 L145.8,138.2 L148.3,124.8 L150.8,111.0 L153.3,96.8 L155.8,82.2 L158.2,67.2 L160.7,51.8 L163.2,36.0 L163.2,36.0"/>
+<path class="d-lag" d="M69.0,356.0 L71.4,355.3 L73.9,354.4 L76.4,353.4 L78.9,352.2 L81.4,350.9 L83.8,349.6 L86.3,348.2 L88.8,346.7 L91.3,345.2 L93.8,343.6 L96.2,342.0 L98.7,340.3 L101.2,338.6 L103.7,336.8 L106.2,335.0 L108.6,333.2 L111.1,331.3 L113.6,329.4 L116.1,327.5 L118.6,325.6 L121.0,323.6 L123.5,321.6 L126.0,319.6 L128.5,317.5 L131.0,315.4 L133.4,313.4 L135.9,311.2 L138.4,309.1 L140.9,307.0 L143.4,304.8 L145.8,302.6 L148.3,300.4 L150.8,298.2 L153.3,296.0 L155.8,293.7 L158.2,291.4 L160.7,289.1 L163.2,286.8 L165.7,284.5 L168.2,282.2 L170.6,279.9 L173.1,277.5 L175.6,275.1 L178.1,272.8 L180.6,270.4 L183.0,268.0 L185.5,265.6 L188.0,263.1 L190.5,260.7 L193.0,258.2 L195.4,255.8 L197.9,253.3 L200.4,250.8 L202.9,248.3 L205.4,245.8 L207.8,243.3 L210.3,240.8 L212.8,238.2 L215.3,235.7 L217.8,233.1 L220.2,230.6 L222.7,228.0 L225.2,225.4 L227.7,222.8 L230.2,220.2 L232.6,217.6 L235.1,215.0 L237.6,212.4 L240.1,209.7 L242.6,207.1 L245.0,204.5 L247.5,201.8 L250.0,199.1 L252.5,196.5 L255.0,193.8 L257.4,191.1 L259.9,188.4 L262.4,185.7 L264.9,183.0 L267.4,180.3 L269.8,177.5 L272.3,174.8 L274.8,172.1 L277.3,169.3 L279.8,166.6 L282.2,163.8 L284.7,161.1 L287.2,158.3 L289.7,155.5 L292.2,152.7 L294.6,149.9 L297.1,147.1 L299.6,144.3 L302.1,141.5 L304.6,138.7 L307.0,135.9 L309.5,133.1 L312.0,130.2 L314.5,127.4 L317.0,124.6 L319.4,121.7 L321.9,118.9 L324.4,116.0 L326.9,113.1 L329.4,110.3 L331.8,107.4 L334.3,104.5 L336.8,101.6 L339.3,98.7 L341.8,95.8 L344.2,92.9 L346.7,90.0 L349.2,87.1 L351.7,84.2 L354.2,81.3 L356.6,78.3 L359.1,75.4 L361.6,72.5 L364.1,69.5 L366.6,66.6 L369.0,63.6 L371.5,60.7 L374.0,57.7 L376.5,54.7 L379.0,51.8 L381.4,48.8 L383.9,45.8 L386.4,42.8 L388.9,39.8 L391.4,36.9 L392.1,36.0"/>
+<path class="d-lag" d="M64.0,356.0 L66.5,355.6 L69.0,355.2 L71.4,354.8 L73.9,354.4 L76.4,354.0 L78.9,353.6 L81.4,353.2 L83.8,352.8 L86.3,352.4 L88.8,352.0 L91.3,351.6 L93.8,351.2 L96.2,350.8 L98.7,350.4 L101.2,350.0 L103.7,349.6 L106.2,349.2 L108.6,348.8 L111.1,348.4 L113.6,348.0 L116.1,347.6 L118.6,347.2 L121.0,346.8 L123.5,346.4 L126.0,346.0 L128.5,345.6 L131.0,345.2 L133.4,344.8 L135.9,344.4 L138.4,344.0 L140.9,343.6 L143.4,343.2 L145.8,342.8 L148.3,342.4 L150.8,342.0 L153.3,341.6 L155.8,341.2 L158.2,340.8 L160.7,340.4 L163.2,340.0 L165.7,339.6 L168.2,339.2 L170.6,338.8 L173.1,338.4 L175.6,338.0 L178.1,337.6 L180.6,337.2 L183.0,336.8 L185.5,336.4 L188.0,336.0 L190.5,335.6 L193.0,335.2 L195.4,334.8 L197.9,334.4 L200.4,334.0 L202.9,333.6 L205.4,333.2 L207.8,332.8 L210.3,332.4 L212.8,332.0 L215.3,331.6 L217.8,331.2 L220.2,330.8 L222.7,330.4 L225.2,330.0 L227.7,329.6 L230.2,329.2 L232.6,328.8 L235.1,328.4 L237.6,328.0 L240.1,327.6 L242.6,327.2 L245.0,326.8 L247.5,326.4 L250.0,326.0 L252.5,325.6 L255.0,325.2 L257.4,324.8 L259.9,324.4 L262.4,324.0 L264.9,323.6 L267.4,323.2 L269.8,322.8 L272.3,322.4 L274.8,322.0 L277.3,321.6 L279.8,321.2 L282.2,320.8 L284.7,320.4 L287.2,320.0 L289.7,319.6 L292.2,319.2 L294.6,318.8 L297.1,318.4 L299.6,318.0 L302.1,317.6 L304.6,317.2 L307.0,316.8 L309.5,316.4 L312.0,316.0 L314.5,315.6 L317.0,315.2 L319.4,314.8 L321.9,314.4 L324.4,314.0 L326.9,313.6 L329.4,313.2 L331.8,312.8 L334.3,312.4 L336.8,312.0 L339.3,311.6 L341.8,311.2 L344.2,310.8 L346.7,310.4 L349.2,310.0 L351.7,309.6 L354.2,309.2 L356.6,308.8 L359.1,308.4 L361.6,308.0 L364.1,307.6 L366.6,307.2 L369.0,306.8 L371.5,306.4 L374.0,306.0 L376.5,305.6 L379.0,305.2 L381.4,304.8 L383.9,304.4 L386.4,304.0 L388.9,303.6 L391.4,303.2 L393.8,302.8 L396.3,302.4 L398.8,302.0 L401.3,301.6 L403.8,301.2 L406.2,300.8 L408.7,300.4 L411.2,300.0 L413.7,299.6 L416.2,299.2 L418.6,298.8 L421.1,298.4 L423.6,298.0 L426.1,297.6 L428.6,297.2 L431.0,296.8 L433.5,296.4 L436.0,296.0 L438.5,295.6 L441.0,295.2 L443.4,294.8 L445.9,294.4 L448.4,294.0 L450.9,293.6 L453.4,293.2 L455.8,292.8 L458.3,292.4 L460.8,292.0 L463.3,291.6 L465.8,291.2 L468.2,290.8 L470.7,290.4 L473.2,290.0 L475.7,289.6 L478.2,289.2 L480.6,288.8 L483.1,288.4 L485.6,288.0 L488.1,287.6 L490.6,287.2 L493.0,286.8 L495.5,286.4 L498.0,286.0 L500.5,285.6 L503.0,285.2 L505.4,284.8 L507.9,284.4 L510.4,284.0 L512.9,283.6 L515.4,283.2 L517.8,282.8 L520.3,282.4 L522.8,282.0 L525.3,281.6 L527.8,281.2 L530.2,280.8 L532.7,280.4 L535.2,280.0 L537.7,279.6 L540.2,279.2 L542.6,278.8 L545.1,278.4 L547.6,278.0 L550.1,277.6 L552.6,277.2 L555.0,276.8 L557.5,276.4 L560.0,276.0"/>
+<path class="d-lag" d="M69.0,356.0 L71.4,355.5 L73.9,355.2 L76.4,354.9 L78.9,354.7 L81.4,354.6 L83.8,354.4 L86.3,354.3 L88.8,354.1 L91.3,354.0 L93.8,353.9 L96.2,353.8 L98.7,353.8 L101.2,353.7 L103.7,353.6 L106.2,353.5 L108.6,353.5 L111.1,353.4 L113.6,353.3 L116.1,353.3 L118.6,353.2 L121.0,353.2 L123.5,353.1 L126.0,353.1 L128.5,353.0 L131.0,353.0 L133.4,353.0 L135.9,352.9 L138.4,352.9 L140.9,352.8 L143.4,352.8 L145.8,352.8 L148.3,352.7 L150.8,352.7 L153.3,352.7 L155.8,352.6 L158.2,352.6 L160.7,352.6 L163.2,352.5 L165.7,352.5 L168.2,352.5 L170.6,352.5 L173.1,352.4 L175.6,352.4 L178.1,352.4 L180.6,352.4 L183.0,352.3 L185.5,352.3 L188.0,352.3 L190.5,352.3 L193.0,352.2 L195.4,352.2 L197.9,352.2 L200.4,352.2 L202.9,352.2 L205.4,352.1 L207.8,352.1 L210.3,352.1 L212.8,352.1 L215.3,352.1 L217.8,352.0 L220.2,352.0 L222.7,352.0 L225.2,352.0 L227.7,352.0 L230.2,351.9 L232.6,351.9 L235.1,351.9 L237.6,351.9 L240.1,351.9 L242.6,351.9 L245.0,351.8 L247.5,351.8 L250.0,351.8 L252.5,351.8 L255.0,351.8 L257.4,351.8 L259.9,351.8 L262.4,351.7 L264.9,351.7 L267.4,351.7 L269.8,351.7 L272.3,351.7 L274.8,351.7 L277.3,351.7 L279.8,351.6 L282.2,351.6 L284.7,351.6 L287.2,351.6 L289.7,351.6 L292.2,351.6 L294.6,351.6 L297.1,351.6 L299.6,351.5 L302.1,351.5 L304.6,351.5 L307.0,351.5 L309.5,351.5 L312.0,351.5 L314.5,351.5 L317.0,351.5 L319.4,351.5 L321.9,351.4 L324.4,351.4 L326.9,351.4 L329.4,351.4 L331.8,351.4 L334.3,351.4 L336.8,351.4 L339.3,351.4 L341.8,351.4 L344.2,351.3 L346.7,351.3 L349.2,351.3 L351.7,351.3 L354.2,351.3 L356.6,351.3 L359.1,351.3 L361.6,351.3 L364.1,351.3 L366.6,351.3 L369.0,351.2 L371.5,351.2 L374.0,351.2 L376.5,351.2 L379.0,351.2 L381.4,351.2 L383.9,351.2 L386.4,351.2 L388.9,351.2 L391.4,351.2 L393.8,351.2 L396.3,351.1 L398.8,351.1 L401.3,351.1 L403.8,351.1 L406.2,351.1 L408.7,351.1 L411.2,351.1 L413.7,351.1 L416.2,351.1 L418.6,351.1 L421.1,351.1 L423.6,351.1 L426.1,351.0 L428.6,351.0 L431.0,351.0 L433.5,351.0 L436.0,351.0 L438.5,351.0 L441.0,351.0 L443.4,351.0 L445.9,351.0 L448.4,351.0 L450.9,351.0 L453.4,351.0 L455.8,351.0 L458.3,350.9 L460.8,350.9 L463.3,350.9 L465.8,350.9 L468.2,350.9 L470.7,350.9 L473.2,350.9 L475.7,350.9 L478.2,350.9 L480.6,350.9 L483.1,350.9 L485.6,350.9 L488.1,350.9 L490.6,350.9 L493.0,350.9 L495.5,350.8 L498.0,350.8 L500.5,350.8 L503.0,350.8 L505.4,350.8 L507.9,350.8 L510.4,350.8 L512.9,350.8 L515.4,350.8 L517.8,350.8 L520.3,350.8 L522.8,350.8 L525.3,350.8 L527.8,350.8 L530.2,350.8 L532.7,350.8 L535.2,350.7 L537.7,350.7 L540.2,350.7 L542.6,350.7 L545.1,350.7 L547.6,350.7 L550.1,350.7 L552.6,350.7 L555.0,350.7 L557.5,350.7 L560.0,350.7"/>
+<path class="d-lag" d="M69.0,355.2 L71.4,355.2 L73.9,355.2 L76.4,355.2 L78.9,355.2 L81.4,355.2 L83.8,355.2 L86.3,355.2 L88.8,355.2 L91.3,355.2 L93.8,355.2 L96.2,355.2 L98.7,355.2 L101.2,355.2 L103.7,355.2 L106.2,355.2 L108.6,355.2 L111.1,355.2 L113.6,355.2 L116.1,355.2 L118.6,355.2 L121.0,355.2 L123.5,355.2 L126.0,355.2 L128.5,355.2 L131.0,355.2 L133.4,355.2 L135.9,355.2 L138.4,355.2 L140.9,355.2 L143.4,355.2 L145.8,355.2 L148.3,355.2 L150.8,355.2 L153.3,355.2 L155.8,355.2 L158.2,355.2 L160.7,355.2 L163.2,355.2 L165.7,355.2 L168.2,355.2 L170.6,355.2 L173.1,355.2 L175.6,355.2 L178.1,355.2 L180.6,355.2 L183.0,355.2 L185.5,355.2 L188.0,355.2 L190.5,355.2 L193.0,355.2 L195.4,355.2 L197.9,355.2 L200.4,355.2 L202.9,355.2 L205.4,355.2 L207.8,355.2 L210.3,355.2 L212.8,355.2 L215.3,355.2 L217.8,355.2 L220.2,355.2 L222.7,355.2 L225.2,355.2 L227.7,355.2 L230.2,355.2 L232.6,355.2 L235.1,355.2 L237.6,355.2 L240.1,355.2 L242.6,355.2 L245.0,355.2 L247.5,355.2 L250.0,355.2 L252.5,355.2 L255.0,355.2 L257.4,355.2 L259.9,355.2 L262.4,355.2 L264.9,355.2 L267.4,355.2 L269.8,355.2 L272.3,355.2 L274.8,355.2 L277.3,355.2 L279.8,355.2 L282.2,355.2 L284.7,355.2 L287.2,355.2 L289.7,355.2 L292.2,355.2 L294.6,355.2 L297.1,355.2 L299.6,355.2 L302.1,355.2 L304.6,355.2 L307.0,355.2 L309.5,355.2 L312.0,355.2 L314.5,355.2 L317.0,355.2 L319.4,355.2 L321.9,355.2 L324.4,355.2 L326.9,355.2 L329.4,355.2 L331.8,355.2 L334.3,355.2 L336.8,355.2 L339.3,355.2 L341.8,355.2 L344.2,355.2 L346.7,355.2 L349.2,355.2 L351.7,355.2 L354.2,355.2 L356.6,355.2 L359.1,355.2 L361.6,355.2 L364.1,355.2 L366.6,355.2 L369.0,355.2 L371.5,355.2 L374.0,355.2 L376.5,355.2 L379.0,355.2 L381.4,355.2 L383.9,355.2 L386.4,355.2 L388.9,355.2 L391.4,355.2 L393.8,355.2 L396.3,355.2 L398.8,355.2 L401.3,355.2 L403.8,355.2 L406.2,355.2 L408.7,355.2 L411.2,355.2 L413.7,355.2 L416.2,355.2 L418.6,355.2 L421.1,355.2 L423.6,355.2 L426.1,355.2 L428.6,355.2 L431.0,355.2 L433.5,355.2 L436.0,355.2 L438.5,355.2 L441.0,355.2 L443.4,355.2 L445.9,355.2 L448.4,355.2 L450.9,355.2 L453.4,355.2 L455.8,355.2 L458.3,355.2 L460.8,355.2 L463.3,355.2 L465.8,355.2 L468.2,355.2 L470.7,355.2 L473.2,355.2 L475.7,355.2 L478.2,355.2 L480.6,355.2 L483.1,355.2 L485.6,355.2 L488.1,355.2 L490.6,355.2 L493.0,355.2 L495.5,355.2 L498.0,355.2 L500.5,355.2 L503.0,355.2 L505.4,355.2 L507.9,355.2 L510.4,355.2 L512.9,355.2 L515.4,355.2 L517.8,355.2 L520.3,355.2 L522.8,355.2 L525.3,355.2 L527.8,355.2 L530.2,355.2 L532.7,355.2 L535.2,355.2 L537.7,355.2 L540.2,355.2 L542.6,355.2 L545.1,355.2 L547.6,355.2 L550.1,355.2 L552.6,355.2 L555.0,355.2 L557.5,355.2 L560.0,355.2"/>
+<text class="d-t" x="106.7" y="24" text-anchor="middle">O(2ⁿ)</text>
+<text class="d-t" x="163.2" y="24" text-anchor="middle">O(n²)</text>
+<text class="d-t" x="391.4" y="24" text-anchor="middle">O(n log n)</text>
+<text class="d-t" x="572" y="281.0" text-anchor="start">O(n)</text>
+<text class="d-t" x="572" y="344.7" text-anchor="start">O(log n)</text>
+<text class="d-t" x="572" y="364.2" text-anchor="start">O(1)</text>
+<text class="d-s" x="24" y="24" text-anchor="start">Steps</text>
+<text class="d-s" x="312.0" y="404" text-anchor="middle">Size of the input, n</text>
+</svg>
+</div><figcaption><p><strong>Steps for an input of up to 100.</strong> Follow the bottom of the chart to 20 and look up: n² has already reached 400 steps, while n is at 20. The lines for log n and 1 stay so low that they almost touch the axis.</p></figcaption></figure>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Complexity</th>
+<th>If n doubles</th>
+<th>Steps for n = 1,000</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O(1), constant</td>
+<td>no change</td>
+<td>1</td>
+<td>look up a MAC address in a dictionary</td>
+</tr>
+<tr>
+<td>O(log n), logarithmic</td>
+<td>one more step</td>
+<td>10</td>
+<td>find an address in a sorted list of ranges</td>
+</tr>
+<tr>
+<td>O(n), linear</td>
+<td>2 times</td>
+<td>1,000</td>
+<td>read every line of a log</td>
+</tr>
+<tr>
+<td>O(n log n)</td>
+<td>a little over 2 times</td>
+<td>10,000</td>
+<td>sort interfaces by name</td>
+</tr>
+<tr>
+<td>O(n²), quadratic</td>
+<td>4 times</td>
+<td>1,000,000</td>
+<td>compare every prefix with every other</td>
+</tr>
+<tr>
+<td>O(2ⁿ), exponential</td>
+<td>the old number, squared</td>
+<td>a number with 302 digits</td>
+<td>try every combination of failed links</td>
+</tr>
+</tbody>
+</table></div>
+<p>We have seen O(1), O(n) and O(n²) in the example. The other three need a few words.</p>
+<h3 id="olog-n-halve-what-is-left">O(log n): halve what is left</h3>
+<p>If a list is sorted, you don’t have to read it from the start. Look at the item in the middle. If it is too high, the answer must be in the lower half, so the upper half is out after one comparison. Then do the same with the half that is left. This is a <strong>binary search</strong>.</p>
+<p>A list of 1,000 items is down to one after 10 halvings, and a list of a million after 20. That number is the <strong>logarithm</strong> of n to the base 2, written log n.</p>
+<p>Python has this search in the module <code>bisect</code>. Here it finds the site of an address from the first address of each site’s range:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> bisect </span><span style="color:#A0111F">import</span><span style="color:#010409"> bisect_right</span></span>
+<span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> ipaddress </span><span style="color:#A0111F">import</span><span style="color:#010409"> ip_address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sites </span><span style="color:#A0111F">=</span><span style="color:#010409"> [(</span><span style="color:#032563">&quot;10.1.0.0&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Dublin&quot;</span><span style="color:#010409">), (</span><span style="color:#032563">&quot;10.4.0.0&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Cork&quot;</span><span style="color:#010409">), (</span><span style="color:#032563">&quot;10.6.0.0&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Galway&quot;</span><span style="color:#010409">)]</span></span>
+<span class="line"><span style="color:#010409">starts </span><span style="color:#A0111F">=</span><span style="color:#010409"> [ip_address(start) </span><span style="color:#A0111F">for</span><span style="color:#010409"> start, site </span><span style="color:#A0111F">in</span><span style="color:#010409"> sites]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">position </span><span style="color:#A0111F">=</span><span style="color:#010409"> bisect_right(starts, ip_address(</span><span style="color:#032563">&quot;10.4.7.20&quot;</span><span style="color:#010409">)) </span><span style="color:#A0111F">-</span><span style="color:#023B95"> 1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sites[position][</span><span style="color:#023B95">1</span><span style="color:#010409">])    </span><span style="color:#59636E"># Cork</span></span></code></pre>
+<p><code>bisect_right</code> returns the position where the address would go to keep the list sorted. The range that contains it starts one position before that.<sup><a href="#user-content-fn-gap" id="user-content-fnref-gap" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<p>A dictionary would be no help here, because 10.4.7.20 isn’t one of the keys. That is when a binary search is useful: you want the nearest value, and not an exact match.</p>
+<h3 id="on-log-n-sorting">O(n log n): sorting</h3>
+<p><code>sorted</code> is O(n log n). For 1,000 items, that is 1,000 × 10, so about 10,000 steps. It grows only a little faster than O(n), which is why it often pays to sort the data first if that saves you a loop inside a loop. We will do that <a href="#make-a-slow-script-faster">further down</a>.</p>
+<h3 id="on-every-pair">O(n²): every pair</h3>
+<p>A full mesh of BGP sessions grows this way. In a full mesh of iBGP, every router has a session with every other one, which makes n × (n − 1) / 2 sessions. Ten routers need 45, and 100 routers need 4,950. Route reflectors exist because of that growth. Code that compares every item with every other does the same number of comparisons.</p>
+<h3 id="o2ⁿ-every-combination">O(2ⁿ): every combination</h3>
+<p>Suppose we want to test a network against every possible combination of failed links. Each link is either up or down, so every link we add doubles the number of combinations:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> links </span><span style="color:#A0111F">in</span><span style="color:#010409"> (</span><span style="color:#023B95">3</span><span style="color:#010409">, </span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(links, </span><span style="color:#023B95">2</span><span style="color:#A0111F"> **</span><span style="color:#010409"> links)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>3 8</span></span>
+<span class="line"><span>10 1024</span></span>
+<span class="line"><span>20 1048576</span></span>
+<span class="line"><span>30 1073741824</span></span></code></pre>
+<p>If each test takes a millisecond, 20 links need about 17 minutes and 30 links need 12 days. A faster computer adds only a few links, so you have to ask for less. To test all failures of one or two links at the same time, 30 links need only 465 tests.</p>
+<h2 id="work-out-the-cost-of-your-own-code">Work out the cost of your own code</h2>
+<p>You can do this on paper, in four steps:</p>
+<ol>
+<li>Name the size of each input.</li>
+<li>Write down what each line costs when it runs once.</li>
+<li>Multiply that by how often the line runs.</li>
+<li>Add the results, and keep the term that grows fastest.</li>
+</ol>
+<p>Let’s do it for a function that joins an ARP table with a MAC address table, to find the port of each IP address:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> locate</span><span style="color:#010409">(arp, mac_table):</span></span>
+<span class="line"><span style="color:#010409">    port_of </span><span style="color:#A0111F">=</span><span style="color:#010409"> {}</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> mac, port </span><span style="color:#A0111F">in</span><span style="color:#010409"> mac_table:</span></span>
+<span class="line"><span style="color:#010409">        port_of[mac] </span><span style="color:#A0111F">=</span><span style="color:#010409"> port</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">    rows </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> ip, mac </span><span style="color:#A0111F">in</span><span style="color:#010409"> arp:</span></span>
+<span class="line"><span style="color:#010409">        rows.append((ip, port_of.get(mac)))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#512598"> sorted</span><span style="color:#010409">(rows, </span><span style="color:#702C00">key</span><span style="color:#A0111F">=lambda</span><span style="color:#010409"> row: ip_address(row[</span><span style="color:#023B95">0</span><span style="color:#010409">]))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">arp </span><span style="color:#A0111F">=</span><span style="color:#010409"> [(</span><span style="color:#032563">&quot;10.1.20.11&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;0050.56aa.0002&quot;</span><span style="color:#010409">), (</span><span style="color:#032563">&quot;10.1.20.5&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;0050.56aa.0001&quot;</span><span style="color:#010409">)]</span></span>
+<span class="line"><span style="color:#010409">mac_table </span><span style="color:#A0111F">=</span><span style="color:#010409"> [(</span><span style="color:#032563">&quot;0050.56aa.0001&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">), (</span><span style="color:#032563">&quot;0050.56aa.0002&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">)]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(locate(arp, mac_table))</span></span>
+<span class="line"><span style="color:#59636E"># [(&#39;10.1.20.5&#39;, &#39;Gi1/0/1&#39;), (&#39;10.1.20.11&#39;, &#39;Gi1/0/2&#39;)]</span></span></code></pre>
+<p>We name the entries in the ARP table a, and those in the MAC address table m:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Line</th>
+<th>Cost of one run</th>
+<th>Runs</th>
+<th>Together</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>port_of[mac] = port</code></td>
+<td>O(1)</td>
+<td>m times</td>
+<td>O(m)</td>
+</tr>
+<tr>
+<td><code>rows.append(...)</code> with <code>port_of.get(mac)</code></td>
+<td>O(1)</td>
+<td>a times</td>
+<td>O(a)</td>
+</tr>
+<tr>
+<td><code>sorted(rows, ...)</code></td>
+<td>O(a log a)</td>
+<td>once</td>
+<td>O(a log a)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The sum is O(m + a + a log a). The term a grows more slowly than a log a, so it goes, and the function is <strong>O(m + a log a)</strong>. We keep m, because we don’t know which of the two tables is larger.</p>
+<p>Notice that the two loops stand one after the other, so their costs are added. You multiply only when one runs inside the other.</p>
+<h3 id="operations-that-hide-a-loop">Operations that hide a loop</h3>
+<p>Step 2 is where most mistakes happen, because a short expression can go through a whole list. These are the ones to look for inside a loop:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Cost</th>
+<th>What to use instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x in some_list</code></td>
+<td>O(n)</td>
+<td>a set, if you ask more than once</td>
+</tr>
+<tr>
+<td><code>some_list.pop(0)</code>, <code>some_list.insert(0, x)</code></td>
+<td>O(n), because every later item moves by one place</td>
+<td><code>popleft</code> and <code>appendleft</code> of a <code>deque</code></td>
+</tr>
+<tr>
+<td><code>some_list.count(x)</code></td>
+<td>O(n)</td>
+<td>a <code>Counter</code>, built once</td>
+</tr>
+<tr>
+<td><code>min(some_list)</code>, <code>max(some_list)</code>, <code>sum(some_list)</code></td>
+<td>O(n)</td>
+<td>calculate it once, before the loop</td>
+</tr>
+<tr>
+<td><code>some_list[1:]</code>, <code>first + second</code></td>
+<td>O(number of items copied)</td>
+<td>a position in the list, or <code>extend</code></td>
+</tr>
+<tr>
+<td><code>sorted(some_list)</code></td>
+<td>O(n log n)</td>
+<td>sort once, before the loop</td>
+</tr>
+</tbody>
+</table></div>
+<p>These cost O(1): <code>append</code>, <code>pop()</code> without a number, <code>len</code>, reading <code>some_list[5]</code>, and reading, adding or finding a key in a dictionary or a set.<sup><a href="#user-content-fn-average" id="user-content-fnref-average" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<p>Your own functions count too. If a loop calls <code>find_interface(name)</code> and that function goes through all interfaces, you have a loop inside a loop, even though you see only one of them on the screen.</p>
+<h3 id="two-loops-that-arent-on">Two loops that aren’t O(n²)</h3>
+<p>A loop inside a loop is a reason to look closer. It doesn’t always mean n²:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">devices </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw1&quot;</span><span style="color:#010409">: [</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/3&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw2&quot;</span><span style="color:#010409">: [</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">    &quot;r1&quot;</span><span style="color:#010409">: [</span><span style="color:#032563">&quot;Gi0/0&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">steps </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name, interfaces </span><span style="color:#A0111F">in</span><span style="color:#010409"> devices.items():</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> interface </span><span style="color:#A0111F">in</span><span style="color:#010409"> interfaces:</span></span>
+<span class="line"><span style="color:#010409">        steps </span><span style="color:#A0111F">+=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(steps)    </span><span style="color:#59636E"># 6</span></span></code></pre>
+<p>The inner loop goes through different interfaces each time. Every interface is read once, so the cost is O(total number of interfaces). In <code>not_monitored</code>, the inner loop went through the same list again for every switch, and that is what made it n².</p>
+<h2 id="space-complexity">Space complexity</h2>
+<p>For memory we ask a similar question: how much does the code have to hold at the same time, at the worst moment? We count what it creates itself, and leave out the input that it was given.<sup><a href="#user-content-fn-space" id="user-content-fnref-space" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup></p>
+<p>A log file shows the difference. Both functions below count the messages that report an interface going down. The first one collects all messages in a list, and the second one looks at a message and then lets it go:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> log</span><span style="color:#010409">(count):</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> number </span><span style="color:#A0111F">in</span><span style="color:#512598"> range</span><span style="color:#010409">(count):</span></span>
+<span class="line"><span style="color:#A0111F">        yield</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;%LINK-3-UPDOWN: Interface Gi1/0/</span><span style="color:#A0111F">{</span><span style="color:#010409">number </span><span style="color:#A0111F">%</span><span style="color:#023B95"> 48</span><span style="color:#A0111F"> +</span><span style="color:#023B95"> 1</span><span style="color:#A0111F">}</span><span style="color:#032563">, changed state to down&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> count_with_list</span><span style="color:#010409">(messages):</span></span>
+<span class="line"><span style="color:#010409">    kept </span><span style="color:#A0111F">=</span><span style="color:#023B95"> list</span><span style="color:#010409">(messages)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#512598"> sum</span><span style="color:#010409">(</span><span style="color:#032563">&quot;down&quot;</span><span style="color:#A0111F"> in</span><span style="color:#010409"> message </span><span style="color:#A0111F">for</span><span style="color:#010409"> message </span><span style="color:#A0111F">in</span><span style="color:#010409"> kept)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> count_one_by_one</span><span style="color:#010409">(messages):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#512598"> sum</span><span style="color:#010409">(</span><span style="color:#032563">&quot;down&quot;</span><span style="color:#A0111F"> in</span><span style="color:#010409"> message </span><span style="color:#A0111F">for</span><span style="color:#010409"> message </span><span style="color:#A0111F">in</span><span style="color:#010409"> messages)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(count_with_list(log(</span><span style="color:#023B95">1000</span><span style="color:#010409">)), count_one_by_one(log(</span><span style="color:#023B95">1000</span><span style="color:#010409">)))    </span><span style="color:#59636E"># 1000 1000</span></span></code></pre>
+<p><code>log</code> stands in for a large file. A function with <code>yield</code> is a <strong>generator</strong>: it hands out one value, waits until the loop asks for the next one, and never holds them all.</p>
+<p>The module <code>tracemalloc</code> tells us the peak, which is the largest amount of memory that Python held at any moment:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> tracemalloc</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> peak_kilobytes</span><span style="color:#010409">(function, count):</span></span>
+<span class="line"><span style="color:#010409">    tracemalloc.start()</span></span>
+<span class="line"><span style="color:#010409">    function(log(count))</span></span>
+<span class="line"><span style="color:#010409">    peak </span><span style="color:#A0111F">=</span><span style="color:#010409"> tracemalloc.get_traced_memory()[</span><span style="color:#023B95">1</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">    tracemalloc.stop()</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#512598"> round</span><span style="color:#010409">(peak </span><span style="color:#A0111F">/</span><span style="color:#023B95"> 1000</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> count </span><span style="color:#A0111F">in</span><span style="color:#010409"> (</span><span style="color:#023B95">5000</span><span style="color:#010409">, </span><span style="color:#023B95">10000</span><span style="color:#010409">, </span><span style="color:#023B95">20000</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(count, peak_kilobytes(count_with_list, count), peak_kilobytes(count_one_by_one, count))</span></span></code></pre>
+<p>It prints the number of messages, then the kilobytes for each function:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>5000 532 1</span></span>
+<span class="line"><span>10000 1064 1</span></span>
+<span class="line"><span>20000 2130 1</span></span></code></pre>
+<p>The list doubles with the log, so the first function needs O(n) space. The second one needs O(1). Both take O(n) time, because both read every message.</p>
+<p>Reading a file works the same way. <code>file.read()</code> and <code>file.readlines()</code> hold the whole file, while <code>for line in file</code> holds a line at a time. With a log of several gigabytes, the first two can use up the memory of the server that your script runs on.</p>
+<h3 id="trade-memory-for-time">Trade memory for time</h3>
+<p><code>not_monitored_fast</code> is faster because it builds a set, and the set needs O(m) space for the m names in monitoring. A dictionary that you use as an index is the same trade. For the data of a network, it is nearly always a good one: a set of 100,000 names takes about 4 megabytes on top of the names themselves.</p>
+<p>It stops being good when the data doesn’t fit in memory, or when you ask only one question. A single search through a list is O(n), and building a set for it is O(n) as well, so the set gains nothing.</p>
+<h2 id="check-it-with-the-doubling-test">Check it with the doubling test</h2>
+<p>It is easy to miss a hidden loop, so check your answer by measuring. Run the code, double the input, and compare the times:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> time </span><span style="color:#A0111F">import</span><span style="color:#010409"> perf_counter</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> seconds</span><span style="color:#010409">(function, </span><span style="color:#A0111F">*</span><span style="color:#010409">inputs):</span></span>
+<span class="line"><span style="color:#010409">    start </span><span style="color:#A0111F">=</span><span style="color:#010409"> perf_counter()</span></span>
+<span class="line"><span style="color:#010409">    function(</span><span style="color:#A0111F">*</span><span style="color:#010409">inputs)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> perf_counter() </span><span style="color:#A0111F">-</span><span style="color:#010409"> start</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> function </span><span style="color:#A0111F">in</span><span style="color:#010409"> (not_monitored, not_monitored_fast):</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> n </span><span style="color:#A0111F">in</span><span style="color:#010409"> (</span><span style="color:#023B95">1000</span><span style="color:#010409">, </span><span style="color:#023B95">2000</span><span style="color:#010409">, </span><span style="color:#023B95">4000</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">        names </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;sw</span><span style="color:#A0111F">{</span><span style="color:#010409">number</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#A0111F"> for</span><span style="color:#010409"> number </span><span style="color:#A0111F">in</span><span style="color:#512598"> range</span><span style="color:#010409">(n)]</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(function.</span><span style="color:#023B95">__name__</span><span style="color:#010409">, n, </span><span style="color:#512598">round</span><span style="color:#010409">(seconds(function, names, names) </span><span style="color:#A0111F">*</span><span style="color:#023B95"> 1000</span><span style="color:#010409">, </span><span style="color:#023B95">2</span><span style="color:#010409">))</span></span></code></pre>
+<p>These are the milliseconds on one computer:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>not_monitored 1000 2.83</span></span>
+<span class="line"><span>not_monitored 2000 10.17</span></span>
+<span class="line"><span>not_monitored 4000 42.63</span></span>
+<span class="line"><span>not_monitored_fast 1000 0.05</span></span>
+<span class="line"><span>not_monitored_fast 2000 0.19</span></span>
+<span class="line"><span>not_monitored_fast 4000 0.2</span></span></code></pre>
+<p>Each row of <code>not_monitored</code> takes about 4 times as long as the one before, which fits O(n²). To read your own results:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>When n doubles, the time</th>
+<th>Probable complexity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stays the same</td>
+<td>O(1) or O(log n)</td>
+</tr>
+<tr>
+<td>doubles</td>
+<td>O(n) or O(n log n), which look almost alike</td>
+</tr>
+<tr>
+<td>is 4 times as long</td>
+<td>O(n²)</td>
+</tr>
+<tr>
+<td>is 8 times as long</td>
+<td>O(n³), such as three loops inside each other</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three things can spoil the test. Times below a millisecond vary a lot from run to run, as you can see with <code>not_monitored_fast</code>, so use a larger input there. Create the test data before you start the clock. And use data that makes the code work hard, because a search for the first name in a list looks like O(1).</p>
+<p>To test a function of your own, press Edit on the example above and put it in place of these two.</p>
+<h2 id="make-a-slow-script-faster">Make a slow script faster</h2>
+<p>Let’s use all of this on one problem. We have a list of prefixes from several teams and want to know whether any of them overlap. The direct way is to compare every pair:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> ipaddress </span><span style="color:#A0111F">import</span><span style="color:#010409"> ip_network</span></span>
+<span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> itertools </span><span style="color:#A0111F">import</span><span style="color:#010409"> combinations</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> overlaps_all_pairs</span><span style="color:#010409">(prefixes):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> [(a, b) </span><span style="color:#A0111F">for</span><span style="color:#010409"> a, b </span><span style="color:#A0111F">in</span><span style="color:#010409"> combinations(prefixes, </span><span style="color:#023B95">2</span><span style="color:#010409">) </span><span style="color:#A0111F">if</span><span style="color:#010409"> a.overlaps(b)]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">plan </span><span style="color:#A0111F">=</span><span style="color:#010409"> [ip_network(p) </span><span style="color:#A0111F">for</span><span style="color:#010409"> p </span><span style="color:#A0111F">in</span><span style="color:#010409"> (</span><span style="color:#032563">&quot;10.2.0.0/16&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.1.0.0/16&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.3.0.0/24&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.1.40.0/24&quot;</span><span style="color:#010409">)]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> a, b </span><span style="color:#A0111F">in</span><span style="color:#010409"> overlaps_all_pairs(plan):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(a, </span><span style="color:#032563">&quot;overlaps&quot;</span><span style="color:#010409">, b)    </span><span style="color:#59636E"># 10.1.0.0/16 overlaps 10.1.40.0/24</span></span></code></pre>
+<p><code>combinations(prefixes, 2)</code> gives every pair once, so this is O(n²), like the iBGP full mesh.</p>
+<p>To do better, look for work that isn’t needed. Two prefixes can’t overlap halfway: either one contains the other, or they have nothing in common. If we sort them by address, a prefix is followed directly by the prefixes inside it. So if there is an overlap anywhere in the list, there is also one between two neighbours, and we only have to compare each prefix with the next one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> overlaps_neighbours</span><span style="color:#010409">(prefixes):</span></span>
+<span class="line"><span style="color:#010409">    ordered </span><span style="color:#A0111F">=</span><span style="color:#512598"> sorted</span><span style="color:#010409">(prefixes)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> [(a, b) </span><span style="color:#A0111F">for</span><span style="color:#010409"> a, b </span><span style="color:#A0111F">in</span><span style="color:#512598"> zip</span><span style="color:#010409">(ordered, ordered[</span><span style="color:#023B95">1</span><span style="color:#010409">:]) </span><span style="color:#A0111F">if</span><span style="color:#010409"> a.overlaps(b)]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> a, b </span><span style="color:#A0111F">in</span><span style="color:#010409"> overlaps_neighbours(plan):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(a, </span><span style="color:#032563">&quot;overlaps&quot;</span><span style="color:#010409">, b)    </span><span style="color:#59636E"># 10.1.0.0/16 overlaps 10.1.40.0/24</span></span></code></pre>
+<p><code>zip(ordered, ordered[1:])</code> pairs each item with the one after it. Now we go through the four steps. The input has n prefixes. Sorting them is O(n log n), and the comparisons are O(n), so together it is <strong>O(n log n)</strong>. The sorted copy makes the space O(n).</p>
+<p>The doubling test agrees with both answers:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> function </span><span style="color:#A0111F">in</span><span style="color:#010409"> (overlaps_all_pairs, overlaps_neighbours):</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> n </span><span style="color:#A0111F">in</span><span style="color:#010409"> (</span><span style="color:#023B95">250</span><span style="color:#010409">, </span><span style="color:#023B95">500</span><span style="color:#010409">, </span><span style="color:#023B95">1000</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">        prefixes </span><span style="color:#A0111F">=</span><span style="color:#010409"> [ip_network(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;10.</span><span style="color:#A0111F">{</span><span style="color:#010409">i </span><span style="color:#A0111F">//</span><span style="color:#023B95"> 256</span><span style="color:#A0111F">}</span><span style="color:#032563">.</span><span style="color:#A0111F">{</span><span style="color:#010409">i </span><span style="color:#A0111F">%</span><span style="color:#023B95"> 256</span><span style="color:#A0111F">}</span><span style="color:#032563">.0/24&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">for</span><span style="color:#010409"> i </span><span style="color:#A0111F">in</span><span style="color:#512598"> range</span><span style="color:#010409">(n)]</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(function.</span><span style="color:#023B95">__name__</span><span style="color:#010409">, n, </span><span style="color:#512598">round</span><span style="color:#010409">(seconds(function, prefixes) </span><span style="color:#A0111F">*</span><span style="color:#023B95"> 1000</span><span style="color:#010409">, </span><span style="color:#023B95">1</span><span style="color:#010409">))</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>overlaps_all_pairs 250 15.4</span></span>
+<span class="line"><span>overlaps_all_pairs 500 59.4</span></span>
+<span class="line"><span>overlaps_all_pairs 1000 243.4</span></span>
+<span class="line"><span>overlaps_neighbours 250 0.4</span></span>
+<span class="line"><span>overlaps_neighbours 500 0.7</span></span>
+<span class="line"><span>overlaps_neighbours 1000 1.6</span></span></code></pre>
+<p>The faster function answers a smaller question. It always finds out whether there is an overlap, but it doesn’t list every pair. If 10.0.0.0/8 contains two separate prefixes, it reports only the first. That is enough to refuse a plan. If you need the complete list, you need a different function.</p>
+<h2 id="when-it-matters-in-network-automation">When it matters in network automation</h2>
+<p>Before you make code faster, find out where the time goes. In a script that talks to devices, most of it is usually spent waiting for answers.</p>
+<p><strong>Count the requests first.</strong> Suppose a script asks an API for one interface at a time, on 200 switches with 48 ports, and each request takes 50 milliseconds. That is 9,600 requests and 8 minutes. If the API can return all interfaces of a switch at once, 200 requests take 10 seconds. The method is the same as before, with a request as the step. A request inside a loop deserves the same attention as a loop inside a loop.</p>
+<p><strong>Then look at how large n can become.</strong> A loop inside a loop over the 48 ports of a switch takes 2,304 steps. Nobody will notice, so keep the version that is easiest to read. Over the MAC addresses, routes or log messages of a whole network, n can reach 100,000, and n² is then 10,000,000,000 steps.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What n counts</th>
+<th>O(n²) is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ports of a switch, VLANs on a trunk</td>
+<td>fine</td>
+</tr>
+<tr>
+<td>Devices in a network</td>
+<td>fine for hundreds, noticeable for tens of thousands</td>
+</tr>
+<tr>
+<td>MAC addresses, routes, log messages</td>
+<td>too slow</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="practise">Practise</h2>
+<p>Work out the time complexity of each function before you read on. Each one hides something from this page.</p>
+<p><strong>1.</strong> Interface names that appear more than once in a list of n names.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> repeated</span><span style="color:#010409">(names):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> [name </span><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#010409"> names </span><span style="color:#A0111F">if</span><span style="color:#010409"> names.count(name) </span><span style="color:#A0111F">&gt;</span><span style="color:#023B95"> 1</span><span style="color:#010409">]</span></span></code></pre>
+<p><strong>2.</strong> Interfaces that are down, in d devices with p ports in total.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> down</span><span style="color:#010409">(devices):</span></span>
+<span class="line"><span style="color:#010409">    result </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> device </span><span style="color:#A0111F">in</span><span style="color:#010409"> devices:</span></span>
+<span class="line"><span style="color:#A0111F">        for</span><span style="color:#010409"> port </span><span style="color:#A0111F">in</span><span style="color:#010409"> device[</span><span style="color:#032563">&quot;ports&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#A0111F">            if</span><span style="color:#A0111F"> not</span><span style="color:#010409"> port[</span><span style="color:#032563">&quot;up&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#010409">                result.append(port[</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> result</span></span></code></pre>
+<p><strong>3.</strong> Work through a queue of n devices.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> work_through</span><span style="color:#010409">(queue):</span></span>
+<span class="line"><span style="color:#A0111F">    while</span><span style="color:#010409"> queue:</span></span>
+<span class="line"><span style="color:#010409">        device </span><span style="color:#A0111F">=</span><span style="color:#010409"> queue.pop(</span><span style="color:#023B95">0</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(device)</span></span></code></pre>
+<h3 id="answers">Answers</h3>
+<ol>
+<li><strong>O(n²)</strong>. <code>count</code> goes through the whole list for every name. Count all names once with <code>Counter(names)</code>, and the function becomes O(n).</li>
+<li><strong>O(d + p)</strong>. Every device and every port is read once. The inner loop never goes back to a port it has seen.</li>
+<li><strong>O(n²)</strong>. After each <code>pop(0)</code>, all remaining items move by one place. Change the queue to a <code>deque</code> and use <code>popleft()</code>, and it becomes O(n).</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://docs.python.org/3.14/builtins/time-complexity.html">Time complexity of operations on built-in types</a> in the Python documentation, for the costs of list, dictionary and set operations.</li>
+<li>The Python documentation on <a href="https://docs.python.org/3/library/bisect.html">bisect</a>, <a href="https://docs.python.org/3/library/tracemalloc.html">tracemalloc</a> and <a href="https://docs.python.org/3/library/time.html#time.perf_counter">time.perf_counter</a>.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4456">RFC 4456</a>, section 1, gives n × (n − 1) / 2 sessions for a full mesh of iBGP and introduces route reflection.</li>
+<li>Every example on this page runs on Python 3.13. The times and the memory come from one computer and will differ on yours.</li>
+</ul>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-gap">
+<p>This assumes that the ranges have no gaps between them. If yours do, also check that the address isn’t beyond the end of the range you found. <a href="#user-content-fnref-gap" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-average">
+<p>For <code>append</code>, this is the average over many calls. Now and then the list has to move to a larger piece of memory, and that one call is O(n). A lookup in a dictionary or set can also take O(n) in the worst case, if many keys have the same hash. That is rare enough that people use the average. <a href="#user-content-fnref-average" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-space">
+<p>This is also called auxiliary space. Some books include the input as well, so check which one is meant when you compare numbers. <a href="#user-content-fnref-space" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section><p class="byline">Written by <a href="/about/">Rogerio Palmares</a>, a network and security engineer in Dublin. Corrections and questions are welcome on <a href="https://www.linkedin.com/in/rogeriopalmares/">LinkedIn</a>.</p></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/notes/">More to read<strong>All articles</strong></a><p class="next-before">Read first: <a href="/protocols/python/">Python</a></p></div></nav><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.Di_0XIRD.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

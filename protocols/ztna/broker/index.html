@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Broker and connector (ZTNA deep dive) | Rogerio Palmares</title><meta name="description" content="Outbound connections from agent and connector, synthetic addresses, the policy decision, connector selection, the connection to the application and its source address, and agentless access."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/ztna/broker/"><meta property="og:title" content="Broker and connector (ZTNA deep dive)"><meta property="og:description" content="Outbound connections from agent and connector, synthetic addresses, the policy decision, connector selection, the connection to the application and its source address, and agentless access."><meta property="og:url" content="https://rogeriopalmares.com/protocols/ztna/broker/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Broker and connector (ZTNA deep dive)","headline":"Broker and connector (ZTNA deep dive)","description":"Outbound connections from agent and connector, synthetic addresses, the policy decision, connector selection, the connection to the application and its source address, and agentless access.","url":"https://rogeriopalmares.com/protocols/ztna/broker/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in ZTNA"><p><a href="/protocols/ztna/">ZTNA</a> deep dive, chapter 4 of 8</p><ol role="list"><li><a href="/protocols/ztna/overview/" aria-label="Chapter 1: How ZTNA works" title="How ZTNA works"><span></span></a></li><li><a href="/protocols/ztna/zero-trust/" aria-label="Chapter 2: Zero trust and NIST SP 800-207" title="Zero trust and NIST SP 800-207"><span></span></a></li><li><a href="/protocols/ztna/identity/" aria-label="Chapter 3: Identity and device posture" title="Identity and device posture"><span></span></a></li><li><a href="/protocols/ztna/broker/" aria-label="Chapter 4: Broker and connector" title="Broker and connector" aria-current="page"><span></span></a></li><li><a href="/protocols/ztna/firewall/" aria-label="Chapter 5: Access proxy on a firewall" title="Access proxy on a firewall"><span></span></a></li><li><a href="/protocols/ztna/products/" aria-label="Chapter 6: Four products compared" title="Four products compared"><span></span></a></li><li><a href="/protocols/ztna/sessions/" aria-label="Chapter 7: Checks during a session, and logs" title="Checks during a session, and logs"><span></span></a></li><li><a href="/protocols/ztna/design/" aria-label="Chapter 8: Limits and troubleshooting" title="Limits and troubleshooting"><span></span></a></li></ol></nav><h1 class="big">Broker and connector</h1><p class="lede">After this chapter you can follow a request through the broker model step by step, from the DNS question on the user's computer to the TCP connection at the server.</p><p class="needs">Builds on <a href="/protocols/ztna/overview/">1. How ZTNA works</a> and <a href="/protocols/ztna/identity/">3. Identity and device posture</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#both-sides-dial-out">Both sides dial out</a></li><li><a href="#the-steps-of-one-session">The steps of one session</a></li><li><a href="#applications-defined-by-range">Applications defined by range</a></li><li><a href="#access-without-an-agent">Access without an agent</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p>In the broker model, neither the user nor the application connects to the other. Both halves of the session end at a broker in the vendor’s cloud, and the broker joins them only after the policy has allowed the request.</p>
+<h2 id="both-sides-dial-out">Both sides dial out</h2>
+<p>The connector opens its connection to the broker when it starts, and keeps it open. It waits there for work. When a user is allowed in, the traffic for that user reaches the connector through a connection that the connector itself opened.</p>
+<p>Zscaler states the result plainly: because the connections are outbound only, its App Connectors never accept a connection that was started from the internet.<sup><a href="#user-content-fn-zpa" id="user-content-fnref-zpa" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup> A port scan of your public addresses therefore doesn’t find the connector, and doesn’t find the application behind it.</p>
+<p>The edge firewall still has to let the connector out, and the protocol depends on the product:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Connector</th>
+<th>Connects to the vendor with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HPE SSE Connector</td>
+<td>UDP 443 and TCP 443. A firewall that filters by content has to allow WireGuard on the UDP connection<sup><a href="#user-content-fn-ports" id="user-content-fnref-ports" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></td>
+</tr>
+<tr>
+<td>Prisma Access ZTNA Connector</td>
+<td>IPsec, with IKE on UDP 500 and 4500, and TCP 443 for its controller<sup><a href="#user-content-fn-panports" id="user-content-fnref-panports" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup></td>
+</tr>
+<tr>
+<td>Cloudflare Tunnel (<code>cloudflared</code>)</td>
+<td>TCP or UDP 7844<sup><a href="#user-content-fn-cf" id="user-content-fnref-cf" data-footnote-ref="true" aria-describedby="footnote-label">4</a></sup></td>
+</tr>
+</tbody>
+</table></div>
+<p>So “ZTNA only needs outbound 443” isn’t true for every product. Ask for this list before the connector is installed, because a data centre firewall often filters outbound traffic too.</p>
+<h2 id="the-steps-of-one-session">The steps of one session</h2>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 500" role="img" aria-labelledby="zs-title zs-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zs-title">ZTNA message sequence</title>
+<desc id="zs-desc">Nine steps: sign in to the identity provider, receive a token, open a control channel to the broker, receive a synthetic address for the name, request the app, policy decision, broker instructs the connector, connector opens TCP to the app, and application data flows through the joined session.</desc>
+<defs>
+<marker id="zs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zs-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node-hi" x="14" y="14" width="112" height="42" rx="6"/><text class="d-t" x="70" y="40" text-anchor="middle">Agent</text>
+<rect class="d-node" x="146" y="14" width="108" height="42" rx="6"/><text class="d-t" x="200" y="40" text-anchor="middle">IdP</text>
+<rect class="d-node" x="280" y="14" width="120" height="42" rx="6"/><text class="d-t" x="340" y="40" text-anchor="middle">Broker</text>
+<rect class="d-node" x="426" y="14" width="128" height="42" rx="6"/><text class="d-t" x="490" y="40" text-anchor="middle">App connector</text>
+<rect class="d-node" x="590" y="14" width="100" height="42" rx="6"/><text class="d-t" x="640" y="40" text-anchor="middle">App</text>
+<line class="d-lifeline" x1="70" y1="56" x2="70" y2="486"/>
+<line class="d-lifeline" x1="200" y1="56" x2="200" y2="486"/>
+<line class="d-lifeline" x1="340" y1="56" x2="340" y2="486"/>
+<line class="d-lifeline" x1="490" y1="56" x2="490" y2="486"/>
+<line class="d-lifeline" x1="640" y1="56" x2="640" y2="486"/>
+<line class="d-msg" x1="70" y1="92" x2="198" y2="92" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="78" r="8"/><text class="d-num" x="84" y="82" text-anchor="middle">1</text>
+<text class="d-s" x="140" y="84" text-anchor="middle">sign in, MFA</text>
+<text class="d-xs" x="140" y="106" text-anchor="middle">for example SAML</text>
+<line class="d-msg" x1="200" y1="132" x2="72" y2="132" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="214" cy="132" r="8"/><text class="d-num" x="214" y="136" text-anchor="middle">2</text>
+<text class="d-s" x="132" y="124" text-anchor="middle">assertion or token</text>
+<line class="d-msg" x1="70" y1="170" x2="338" y2="170" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="156" r="8"/><text class="d-num" x="84" y="160" text-anchor="middle">3</text>
+<text class="d-s" x="250" y="162" text-anchor="middle">control channel, posture</text>
+<text class="d-xs" x="250" y="184" text-anchor="middle">outbound tunnel</text>
+<line class="d-zone-line" x1="10" y1="200" x2="710" y2="200"/>
+<text class="d-xs" x="706" y="194" text-anchor="end">once per sign-in</text>
+<text class="d-xs" x="706" y="214" text-anchor="end">per application</text>
+<path class="d-msg" d="M70,232 H104 V252 H72" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="222" r="8"/><text class="d-num" x="84" y="226" text-anchor="middle">4</text>
+<text class="d-s" x="114" y="240">name gets a synthetic address</text>
+<text class="d-xs d-mono" x="114" y="256">app.example.internal → 100.64.7.21</text>
+<line class="d-msg" x1="70" y1="288" x2="338" y2="288" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="84" cy="274" r="8"/><text class="d-num" x="84" y="278" text-anchor="middle">5</text>
+<text class="d-s" x="250" y="280" text-anchor="middle">request app.example.internal:443</text>
+<path class="d-msg" d="M340,318 H374 V338 H342" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="354" cy="308" r="8"/><text class="d-num" x="354" y="312" text-anchor="middle">6</text>
+<text class="d-s" x="384" y="326">policy decision</text>
+<text class="d-xs" x="384" y="342">user, group, posture, location</text>
+<line class="d-msg" x1="340" y1="376" x2="488" y2="376" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="354" cy="362" r="8"/><text class="d-num" x="354" y="366" text-anchor="middle">7</text>
+<text class="d-s" x="420" y="368" text-anchor="middle">set up session</text>
+<text class="d-xs" x="415" y="390" text-anchor="middle">over its outbound tunnel</text>
+<line class="d-msg" x1="490" y1="416" x2="638" y2="416" marker-end="url(#zs-a)"/>
+<circle class="d-badge" cx="504" cy="402" r="8"/><text class="d-num" x="504" y="406" text-anchor="middle">8</text>
+<text class="d-s" x="570" y="408" text-anchor="middle">TCP handshake</text>
+<text class="d-xs" x="565" y="430" text-anchor="middle">source: connector IP</text>
+<line class="d-under" x1="72" y1="464" x2="638" y2="464"/><line class="d-msg-hi" x1="72" y1="464" x2="638" y2="464" marker-start="url(#zs-ah)" marker-end="url(#zs-ah)"/>
+<circle class="d-badge" cx="340" cy="464" r="3.5"/><circle class="d-badge" cx="490" cy="464" r="3.5"/>
+<circle class="d-badge" cx="96" cy="450" r="8"/><text class="d-num" x="96" y="454" text-anchor="middle">9</text>
+<text class="d-s d-hi" x="214" y="456" text-anchor="middle">application data, this app only</text>
+</svg>
+</div><figcaption><p><strong>One session, message by message.</strong> Steps 1 to 3 happen when Anna signs in. Steps 4 to 9 happen when she opens an application. The yellow line is the joined session.</p></figcaption></figure>
+<h3 id="1-to-3-sign-in-and-connect">1 to 3: sign in and connect</h3>
+<p>Anna signs in at the identity provider, and the agent opens its tunnel to the broker. The agent reports the posture of the computer, as in <a href="/protocols/ztna/identity/">chapter 3</a>. No application traffic has been sent yet.</p>
+<h3 id="4-the-name-gets-a-synthetic-address">4: the name gets a synthetic address</h3>
+<p>The browser needs an IP address for <code>app.example.internal</code>. If it got the real one, 10.0.20.15, the computer would send the packets to its ordinary default gateway, which has no way to reach that address.</p>
+<p>So the ZTNA service answers the DNS question with a <strong>synthetic address</strong>, an address that stands for this application and exists on no server. In HPE’s design, the agent makes the PoP the computer’s DNS server. The PoP answers with an address from the carrier-grade NAT range, 100.64.0.0/10, that is unique to this user.<sup><a href="#user-content-fn-cgnat" id="user-content-fnref-cgnat" data-footnote-ref="true" aria-describedby="footnote-label">5</a></sup> In the drawing it is 100.64.7.21.</p>
+<p>A lookup on Anna’s computer then shows something like this:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>app.example.internal   100.64.7.21     with the agent connected</span></span>
+<span class="line"><span>app.example.internal   10.0.20.15      on a server in the data centre</span></span></code></pre>
+<p>This is a quick test when an application doesn’t open. If Anna’s computer gets the real address or no address at all, the request never entered the ZTNA service.</p>
+<h3 id="5-and-6-the-request-and-the-decision">5 and 6: the request and the decision</h3>
+<p>The browser opens a connection to 100.64.7.21, port 443. The agent sends it to the broker, and the broker knows from the address which application is meant. It compares the user, the device and the application with the policy. Without a rule that allows the request, it ends here.</p>
+<p>The result for the user is that an application they may not use looks like one that doesn’t exist. Zscaler describes it in those words.<sup><a href="#user-content-fn-dark" id="user-content-fnref-dark" data-footnote-ref="true" aria-describedby="footnote-label">6</a></sup></p>
+<h3 id="7-the-broker-chooses-a-connector">7: the broker chooses a connector</h3>
+<p>Several connectors can reach the same application. Zscaler sends the user to the nearest one that can provide access to it, and Prisma Access sends each session to the nearest group of connectors. The broker instructs the connector through the connection that is already open.</p>
+<h3 id="8-the-connector-opens-the-real-connection">8: the connector opens the real connection</h3>
+<p>The connector looks up <code>app.example.internal</code> in the DNS of the private network, gets 10.0.20.15, and opens an ordinary TCP connection to it. If the lookup or the connection fails, the policy was fine and the fault is between the connector and the server.</p>
+<p>The server sees the address of the connector as the source, because it is the connector that connects. Palo Alto Networks documents this for its ZTNA Connector: the application sees the connector’s internal address as the source of all user traffic.<sup><a href="#user-content-fn-snat" id="user-content-fnref-snat" data-footnote-ref="true" aria-describedby="footnote-label">7</a></sup> With <code>cloudflared</code> it is the <a href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared">address of the machine that it runs on</a>.</p>
+<h3 id="9-data">9: data</h3>
+<p>The broker copies data between the two halves. Zscaler calls the channel for one user and one application a <strong>microtunnel</strong>. It is carried inside the tunnel that already exists between the parties, and it exists only for that application’s traffic.</p>
+<h2 id="applications-defined-by-range">Applications defined by range</h2>
+<p>An application doesn’t have to be a name. Products also accept wildcards such as <code>*.example.internal</code> and IP ranges, because nobody knows every application on the first day.</p>
+<p>Ranges change the steps above. For an IP range, the HPE agent adds a route for the range to the computer’s routing table, so packets to the real addresses go to the PoP. There is no synthetic address, and the computer does have a route towards the private network.</p>
+<p>They also widen the access. A policy that allows 10.0.0.0/8 on all ports gives back most of what the VPN gave, although it is now logged for each user. HPE recommends defining each application by its DNS name whenever that is possible, and using ranges or wildcards only when it isn’t. A common way to start is with a wildcard, and to replace it with single applications as the logs show which ones people use.</p>
+<h2 id="access-without-an-agent">Access without an agent</h2>
+<p>A browser can use a web application without an agent, because the service can work as a reverse proxy. In HPE’s design, the public name of the application leads to the PoP. The PoP ends the TLS connection there, sends the user to the identity provider, evaluates the policy, and passes the request to a connector as before.</p>
+<p>Without an agent there is nothing to read the posture. This suits web applications, and products also offer SSH and remote desktop in the browser. Other protocols need the agent.</p>
+<div class="ask"><p><strong>The application’s log shows the same source address for every remote user. What is the likely reason?</strong></p><p class="ask-options"><button type="button" class="button-2" data-ok="true">The connector opens all the connections</button><button type="button" class="button-2">The synthetic addresses overlap</button><button type="button" class="button-2">All users share one microtunnel</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">The connector opens all the connections.</strong> The server only sees the second half of each session, and that half starts at the connector. To find the user, look for the time and the application in the log of the ZTNA service.</p></div>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-zpa">
+<p><a href="https://help.zscaler.com/downloads/zpa/reference-architecture/zero-trust-access-private-apps-aws-zscaler-private-access/Zero-Trust-Access-to-Private-Apps-in-AWS-with-Zscaler-Private-Access.pdf">Zero Trust Access to Private Apps in AWS with Zscaler Private Access</a>, a Zscaler reference architecture. Connector selection and microtunnels are from the same document. <a href="#user-content-fnref-zpa" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-ports">
+<p><a href="https://docs.axissecurity.com/docs/firewall-rules-for-connector-connectivity">Firewall rules for connector connectivity</a>, HPE Aruba Networking SSE. <a href="#user-content-fnref-ports" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-panports">
+<p><a href="https://docs.paloaltonetworks.com/prisma-access/administration/ztna-connector-in-prisma-access/ztna-connector-requirements-and-guidelines">ZTNA Connector requirements and guidelines</a>, Palo Alto Networks. It also lists DNS and NTP. <a href="#user-content-fnref-panports" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-cf">
+<p><a href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-with-firewall/">Tunnel with firewall</a>, Cloudflare. HTTP/2 uses TCP and QUIC uses UDP. <a href="#user-content-fnref-cf" data-footnote-backref aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-cgnat">
+<p><a href="https://airheads.hpe.com/blogs/gobo/2024/10/25/ztna-packet-handling-in-hpe-aruba-networking-sse">ZTNA Packet Handling in HPE Aruba Networking SSE</a>. HPE names the range and RFC 6598 defines it as 100.64.0.0/10. Step 8, ranges and agentless access are from the same page. <a href="#user-content-fnref-cgnat" data-footnote-backref aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-dark">
+<p><a href="https://help.zscaler.com/downloads/zpa/reference-architecture/universal-ztna-zscaler-private-access-private-service-edge/Universal-ZTNA-with-Zscaler-Private-Access-Private-Service-Edge.pdf">Universal ZTNA with ZPA Private Service Edge</a>, Zscaler: “it is as if the resource does not exist on the internet”. <a href="#user-content-fnref-dark" data-footnote-backref aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-snat">
+<p>ZTNA Connector requirements and guidelines, for applications defined by name or by IP subnet. <a href="#user-content-fnref-snat" data-footnote-backref aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/ztna/firewall/">Next chapter<strong>Access proxy on a firewall</strong></a><p class="next-before">Previous chapter: <a href="/protocols/ztna/identity/">3. Identity and device posture</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

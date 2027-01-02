@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Class methods and static methods (Python OOP deep dive) | Rogerio Palmares</title><meta name="description" content="Regular, class and static methods, @classmethod and cls, alternative constructors, datetime.fromtimestamp, @staticmethod."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python-oop/class-and-static-methods/"><meta property="og:title" content="Class methods and static methods (Python OOP deep dive)"><meta property="og:description" content="Regular, class and static methods, @classmethod and cls, alternative constructors, datetime.fromtimestamp, @staticmethod."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python-oop/class-and-static-methods/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Class methods and static methods (Python OOP deep dive)","headline":"Class methods and static methods (Python OOP deep dive)","description":"Regular, class and static methods, @classmethod and cls, alternative constructors, datetime.fromtimestamp, @staticmethod.","url":"https://rogeriopalmares.com/protocols/python-oop/class-and-static-methods/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python OOP"><p><a href="/protocols/python-oop/">Python OOP</a> deep dive, chapter 3 of 8</p><ol role="list"><li><a href="/protocols/python-oop/classes-and-objects/" aria-label="Chapter 1: Classes and objects" title="Classes and objects"><span></span></a></li><li><a href="/protocols/python-oop/class-variables/" aria-label="Chapter 2: Class variables" title="Class variables"><span></span></a></li><li><a href="/protocols/python-oop/class-and-static-methods/" aria-label="Chapter 3: Class methods and static methods" title="Class methods and static methods" aria-current="page"><span></span></a></li><li><a href="/protocols/python-oop/inheritance/" aria-label="Chapter 4: Inheritance" title="Inheritance"><span></span></a></li><li><a href="/protocols/python-oop/composition/" aria-label="Chapter 5: Composition and duck typing" title="Composition and duck typing"><span></span></a></li><li><a href="/protocols/python-oop/special-methods/" aria-label="Chapter 6: Special methods" title="Special methods"><span></span></a></li><li><a href="/protocols/python-oop/properties/" aria-label="Chapter 7: Properties" title="Properties"><span></span></a></li><li><a href="/protocols/python-oop/when-to-use-classes/" aria-label="Chapter 8: When to use a class" title="When to use a class"><span></span></a></li></ol></nav><h1 class="big">Class methods and static methods</h1><p class="lede">After this chapter you can create objects from a line of output or a dictionary, and you know which of the three kinds of method a function in a class should be.</p><p class="needs">Builds on <a href="/protocols/python-oop/classes-and-objects/">1. Classes and objects</a> and <a href="/protocols/python-oop/class-variables/">2. Class variables</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#a-class-method-changes-the-class">A class method changes the class</a></li><li><a href="#alternative-constructors">Alternative constructors</a></li><li><a href="#static-methods">Static methods</a></li><li><a href="#which-kind-to-choose">Which kind to choose</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>The methods so far work on one object and receive it as <code>self</code>. Python has two more kinds. A <strong>class method</strong> works on the class and receives the class. A <strong>static method</strong> receives neither, because it only belongs with the class by topic.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Python passes</th>
+<th>Written with</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Regular method</td>
+<td>the object, <code>self</code></td>
+<td>nothing extra</td>
+<td>work on one switch</td>
+</tr>
+<tr>
+<td>Class method</td>
+<td>the class, <code>cls</code></td>
+<td><code>@classmethod</code></td>
+<td>class variables, other ways to create an object</td>
+</tr>
+<tr>
+<td>Static method</td>
+<td>nothing</td>
+<td><code>@staticmethod</code></td>
+<td>a helper that needs neither</td>
+</tr>
+</tbody>
+</table></div>
+<p>The line with <code>@</code> above a function is a <strong>decorator</strong>. It changes how the function below it behaves. Here it changes what Python passes as the first argument.</p>
+<h2 id="a-class-method-changes-the-class">A class method changes the class</h2>
+<p>The <a href="/protocols/python-oop/class-variables/">last chapter</a> changed the management VLAN of all switches with <code>Switch.management_vlan = 100</code>. A class method does the same, and it can check the value first:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    management_vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 99</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">classmethod</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> set_management_vlan</span><span style="color:#010409">(cls, vlan):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Change the management VLAN of all switches.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#023B95"> 1</span><span style="color:#A0111F"> &lt;=</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">&lt;=</span><span style="color:#023B95"> 4094</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">            raise</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">vlan</span><span style="color:#A0111F">}</span><span style="color:#032563"> is not a VLAN number&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#023B95">        cls</span><span style="color:#010409">.management_vlan </span><span style="color:#A0111F">=</span><span style="color:#010409"> vlan</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">Switch.set_management_vlan(</span><span style="color:#023B95">100</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.management_vlan, sw2.management_vlan)    </span><span style="color:#59636E"># 100 100</span></span></code></pre>
+<p>We call the method on the class, and Python passes the class as the first argument. So inside the method, <code>cls</code> is <code>Switch</code>, and the last line of it means <code>Switch.management_vlan = vlan</code>. The name is a convention, like <code>self</code>. It can’t be <code>class</code>, because that word already has a meaning in Python.</p>
+<p>You can also call a class method on an object. Python then ignores the object and passes its class:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">sw1.set_management_vlan(</span><span style="color:#023B95">110</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.management_vlan)    </span><span style="color:#59636E"># 110</span></span></code></pre>
+<p>This is correct but confusing to read, because it looks as if only sw1 changes. Write the name of the class in the call.</p>
+<h2 id="alternative-constructors">Alternative constructors</h2>
+<p>The most common use of a class method is a second way to create an object. The code that creates an object is called a <strong>constructor</strong>, so this is an <strong>alternative constructor</strong>.</p>
+<p><code>__init__</code> should take the values that the object needs. But the data often arrives in another form, such as a line of a show command:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">line </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;GigabitEthernet0/1  10.0.13.1  YES NVRAM  up  down&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(fields)</span></span>
+<span class="line"><span style="color:#59636E"># [&#39;GigabitEthernet0/1&#39;, &#39;10.0.13.1&#39;, &#39;YES&#39;, &#39;NVRAM&#39;, &#39;up&#39;, &#39;down&#39;]</span></span></code></pre>
+<p>Every script that uses the class would have to know which field is which. Put that knowledge in the class instead:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Interface</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, name, address, status, protocol):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.status </span><span style="color:#A0111F">=</span><span style="color:#010409"> status</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.protocol </span><span style="color:#A0111F">=</span><span style="color:#010409"> protocol</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">classmethod</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> from_line</span><span style="color:#010409">(cls, line):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Read a line of &#39;show ip interface brief&#39;.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#010409">        fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#010409">        status </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot; &quot;</span><span style="color:#010409">.join(fields[</span><span style="color:#023B95">4</span><span style="color:#010409">:</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> cls</span><span style="color:#010409">(fields[</span><span style="color:#023B95">0</span><span style="color:#010409">], fields[</span><span style="color:#023B95">1</span><span style="color:#010409">], status, fields[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">classmethod</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> from_dict</span><span style="color:#010409">(cls, data):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Read a dictionary with the same names.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> cls</span><span style="color:#010409">(</span><span style="color:#A0111F">**</span><span style="color:#010409">data)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">port </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface.from_line(line)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port.name)        </span><span style="color:#59636E"># GigabitEthernet0/1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port.status)      </span><span style="color:#59636E"># up</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port.protocol)    </span><span style="color:#59636E"># down</span></span></code></pre>
+<p><code>cls(...)</code> is the same as <code>Interface(...)</code>. It creates the object and runs <code>__init__</code>, and <code>return</code> hands the object to the caller. The status is joined from several fields, because <code>administratively down</code> is two words.</p>
+<p>The second constructor takes data from an API or a file. <code>**data</code> hands over the entries of the dictionary as arguments by name:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">record </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Loopback0&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.0.1&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;status&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;up&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;protocol&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;up&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">loopback </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface.from_dict(record)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(loopback.address)    </span><span style="color:#59636E"># 10.255.0.1</span></span></code></pre>
+<p>By convention, the name of an alternative constructor starts with <code>from</code>. <code>__init__</code> stays simple, and each source of data has its own method.</p>
+<h3 id="alternative-constructors-in-python-itself">Alternative constructors in Python itself</h3>
+<p>Python’s own <code>datetime</code> works in the same way. The normal constructor takes a year, a month, a day and so on. Devices and collectors often give you something else: a <strong>timestamp</strong>, the number of seconds since 1 January 1970 in UTC, or a string in ISO 8601 format. There is a class method for each:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> datetime </span><span style="color:#A0111F">import</span><span style="color:#010409"> datetime, timezone</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">normal </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime(</span><span style="color:#023B95">2027</span><span style="color:#010409">, </span><span style="color:#023B95">3</span><span style="color:#010409">, </span><span style="color:#023B95">9</span><span style="color:#010409">, </span><span style="color:#023B95">14</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">, </span><span style="color:#702C00">tzinfo</span><span style="color:#A0111F">=</span><span style="color:#010409">timezone.utc)</span></span>
+<span class="line"><span style="color:#010409">stamp </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime.fromtimestamp(</span><span style="color:#023B95">1804602600</span><span style="color:#010409">, </span><span style="color:#702C00">tz</span><span style="color:#A0111F">=</span><span style="color:#010409">timezone.utc)</span></span>
+<span class="line"><span style="color:#010409">text </span><span style="color:#A0111F">=</span><span style="color:#010409"> datetime.fromisoformat(</span><span style="color:#032563">&quot;2027-03-09T14:30:00+00:00&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(stamp)                      </span><span style="color:#59636E"># 2027-03-09 14:30:00+00:00</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(normal </span><span style="color:#A0111F">==</span><span style="color:#010409"> stamp </span><span style="color:#A0111F">==</span><span style="color:#010409"> text)    </span><span style="color:#59636E"># True</span></span></code></pre>
+<p>All three lines give the same <code>datetime</code>. <code>datetime.now()</code> is a class method too, which creates the object from the clock of the computer.</p>
+<h2 id="static-methods">Static methods</h2>
+<p>The check for a valid VLAN number is useful in other places as well, so we want it as a method of its own. It has a clear connection to switches. But it needs no particular switch and no class variable, only the number:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.vlans </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">1</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">staticmethod</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> is_vlan_number</span><span style="color:#010409">(vlan):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Return True if a VLAN can have this number.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> 1</span><span style="color:#A0111F"> &lt;=</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">&lt;=</span><span style="color:#023B95"> 4094</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> add_vlan</span><span style="color:#010409">(self, vlan):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#023B95"> self</span><span style="color:#010409">.is_vlan_number(vlan):</span></span>
+<span class="line"><span style="color:#A0111F">            raise</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">vlan</span><span style="color:#A0111F">}</span><span style="color:#032563"> is not a VLAN number&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.vlans.append(vlan)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Switch.is_vlan_number(</span><span style="color:#023B95">4094</span><span style="color:#010409">))    </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Switch.is_vlan_number(</span><span style="color:#023B95">4095</span><span style="color:#010409">))    </span><span style="color:#59636E"># False</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw1.add_vlan(</span><span style="color:#023B95">10</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.vlans)    </span><span style="color:#59636E"># [1, 10]</span></span></code></pre>
+<p><code>is_vlan_number</code> has one parameter, and a call passes one value. Python adds nothing. That is why you can call it before a single switch exists, and also through <code>self</code> in another method.</p>
+<p>Without <code>@staticmethod</code>, the call through an object would pass that object as the first argument and fail:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> is_vlan_number</span><span style="color:#010409">(vlan):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> 1</span><span style="color:#A0111F"> &lt;=</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">&lt;=</span><span style="color:#023B95"> 4094</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch()</span></span>
+<span class="line"><span style="color:#010409">sw1.is_vlan_number(</span><span style="color:#023B95">10</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#59636E"># TypeError: Switch.is_vlan_number() takes 1 positional argument but 2 were given</span></span></code></pre>
+<p>A function outside the class would work just as well. Choose a static method when the function makes sense only together with the class, so that a reader finds the two in one place.</p>
+<h2 id="which-kind-to-choose">Which kind to choose</h2>
+<p>Look at what the body of the method uses:</p>
+<ul>
+<li>It reads or changes data of one object, so it says <code>self</code> somewhere. Make it a regular method.</li>
+<li>It uses only the class, to change a class variable or to create an object. Make it a class method.</li>
+<li>It uses neither. Make it a static method, or a function outside the class.</li>
+</ul>
+<p>If <code>self</code> is in the list of parameters and nowhere in the body, that is a sign that the method should be one of the other two.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Give <code>Interface</code> a static method <code>is_up_word(word)</code> that returns True for <code>&quot;up&quot;</code>, and use it in a regular method <code>is_up</code> that checks both the status and the protocol. For the interface from the line above, <code>is_up()</code> is False.</li>
+<li>Write a class method <code>Switch.from_csv</code> that creates a switch from the text <code>&quot;sw1,10.255.0.11&quot;</code>. You need a <code>Switch</code> whose <code>__init__</code> takes a hostname and an address.</li>
+<li>Change <code>from_line</code> so that it stops with a <code>ValueError</code> if the line has fewer than six fields.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation of <a href="https://docs.python.org/3/library/functions.html#classmethod">classmethod</a>, <a href="https://docs.python.org/3/library/functions.html#staticmethod">staticmethod</a> and <a href="https://docs.python.org/3/library/datetime.html#datetime.datetime.fromtimestamp">datetime</a>.</li>
+<li>The range of VLAN numbers, 1 to 4094, is the type <code>vlanid</code> in the <a href="https://github.com/YangModels/yang/blob/main/standard/ieee/published/802.1/ieee802-dot1q-types.yang">YANG module of IEEE 802.1Q</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python-oop/inheritance/">Next chapter<strong>Inheritance</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python-oop/class-variables/">2. Class variables</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

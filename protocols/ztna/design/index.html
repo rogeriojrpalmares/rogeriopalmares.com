@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Limits and troubleshooting (ZTNA deep dive) | Rogerio Palmares</title><meta name="description" content="Applications that start connections from the server, lost source addresses, wildcards, latency and connector redundancy, when to keep a VPN or segmentation, and a table of symptoms with where to look."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/ztna/design/"><meta property="og:title" content="Limits and troubleshooting (ZTNA deep dive)"><meta property="og:description" content="Applications that start connections from the server, lost source addresses, wildcards, latency and connector redundancy, when to keep a VPN or segmentation, and a table of symptoms with where to look."><meta property="og:url" content="https://rogeriopalmares.com/protocols/ztna/design/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Limits and troubleshooting (ZTNA deep dive)","headline":"Limits and troubleshooting (ZTNA deep dive)","description":"Applications that start connections from the server, lost source addresses, wildcards, latency and connector redundancy, when to keep a VPN or segmentation, and a table of symptoms with where to look.","url":"https://rogeriopalmares.com/protocols/ztna/design/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in ZTNA"><p><a href="/protocols/ztna/">ZTNA</a> deep dive, chapter 8 of 8</p><ol role="list"><li><a href="/protocols/ztna/overview/" aria-label="Chapter 1: How ZTNA works" title="How ZTNA works"><span></span></a></li><li><a href="/protocols/ztna/zero-trust/" aria-label="Chapter 2: Zero trust and NIST SP 800-207" title="Zero trust and NIST SP 800-207"><span></span></a></li><li><a href="/protocols/ztna/identity/" aria-label="Chapter 3: Identity and device posture" title="Identity and device posture"><span></span></a></li><li><a href="/protocols/ztna/broker/" aria-label="Chapter 4: Broker and connector" title="Broker and connector"><span></span></a></li><li><a href="/protocols/ztna/firewall/" aria-label="Chapter 5: Access proxy on a firewall" title="Access proxy on a firewall"><span></span></a></li><li><a href="/protocols/ztna/products/" aria-label="Chapter 6: Four products compared" title="Four products compared"><span></span></a></li><li><a href="/protocols/ztna/sessions/" aria-label="Chapter 7: Checks during a session, and logs" title="Checks during a session, and logs"><span></span></a></li><li><a href="/protocols/ztna/design/" aria-label="Chapter 8: Limits and troubleshooting" title="Limits and troubleshooting" aria-current="page"><span></span></a></li></ol></nav><h1 class="big">Limits and troubleshooting</h1><p class="lede">After this chapter you can tell which applications will cause trouble before you move them, and find the failing part when one doesn't open.</p><p class="needs">Builds on <a href="/protocols/ztna/broker/">4. Broker and connector</a>, <a href="/protocols/ztna/firewall/">5. Access proxy on a firewall</a> and <a href="/protocols/ztna/sessions/">7. Checks during a session, and logs</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#applications-that-need-attention">Applications that need attention</a></li><li><a href="#distance-and-redundancy">Distance and redundancy</a></li><li><a href="#close-the-other-ways-in">Close the other ways in</a></li><li><a href="#when-an-application-doesnt-open">When an application doesn’t open</a></li><li><a href="#how-to-move-from-a-vpn">How to move from a VPN</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p>ZTNA works best when the user’s computer starts a connection to an application with a fixed name and port. Most problems come from applications that do it differently, or from something else on the network that relied on the user’s IP address.</p>
+<h2 id="applications-that-need-attention">Applications that need attention</h2>
+<aside class="breaks"><p><strong>Test these first.</strong> Applications in which the server starts the connection: remote assistance, software distribution, VoIP and active FTP. In the basic broker model the server knows no address for the user. Products solve it in different ways, as <a href="/protocols/ztna/products/">chapter 6</a> shows, or don’t solve it.</p></aside>
+<ul>
+<li><strong>Applications that check the source address.</strong> The server sees the connector’s address for every user. Access lists, rate limits and audit logs that use the address stop working as intended. Palo Alto Networks says not to use its ZTNA Connector for applications that don’t tolerate NAT.</li>
+<li><strong>Applications with large UDP packets.</strong> Tunnels take space in each packet. The Prisma Access ZTNA Connector, for example, allows a UDP payload of at most 1,300 bytes, headers included.</li>
+<li><strong>Applications with other names inside.</strong> A web page on <code>app.example.internal</code> may load parts from <code>files.example.internal</code>. Each name needs to be defined and allowed, or the page opens half empty.</li>
+</ul>
+<h2 id="distance-and-redundancy">Distance and redundancy</h2>
+<p>Every session in the broker model goes from the user to the broker and from there to the connector. If the user is in Dublin, the server is in Dublin and the broker is in Frankfurt, each packet crosses that distance twice. Interactive applications suffer first. The remedies are a broker location near both, or a private edge.</p>
+<p>Plan for the failure of three parts:</p>
+<ul>
+<li><strong>A connector.</strong> Install at least two for each group of applications, on different hosts. Palo Alto Networks recommends this too, and allows up to four in a group.</li>
+<li><strong>The broker.</strong> You can’t repair it, so decide beforehand which applications have to work without it, and how.</li>
+<li><strong>The identity provider.</strong> When nobody can sign in, nobody can start to work. Keep a tested way for administrators to reach the network itself.</li>
+</ul>
+<h2 id="close-the-other-ways-in">Close the other ways in</h2>
+<p>A new ZTNA service adds a path to the application. It doesn’t remove the old ones. If the VPN stays as it was, or the server still accepts connections from the whole office, a stolen account or an infected computer can use the old path, and the policy is never asked.</p>
+<p>So for each application, finish with the firewall rule at the server: accept the connectors, or the FortiGate, and the management systems that need access. Everything else is refused.</p>
+<p>ZTNA doesn’t replace the controls on the local network either. A camera or a printer can’t run an agent, and two servers in one rack talk to each other without the broker. <a href="/protocols/dot1x/">802.1X</a> controls what may join the network, and <a href="/notes/microsegmentation-group-tags-vs-acls/">microsegmentation</a> controls what devices may say to each other once they are on it.</p>
+<h2 id="when-an-application-doesnt-open">When an application doesn’t open</h2>
+<p>Work along the path of the request, and use the name lookup to split it in two. If the name gives a synthetic address, the agent and the service are working.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The name gives no address, or the real private one</td>
+<td>the agent is off, or the application isn’t defined for this user</td>
+<td>the agent’s state, then the application’s definition</td>
+</tr>
+<tr>
+<td>The request is denied</td>
+<td>the user’s group or the device’s tags don’t match a policy</td>
+<td>the log of the service: which policy, which tags</td>
+</tr>
+<tr>
+<td>Allowed in the log, but nothing opens</td>
+<td>the connector can’t resolve the name or reach the server</td>
+<td>DNS and a connection test from the connector</td>
+</tr>
+<tr>
+<td>One application fails for everyone, others work</td>
+<td>the server, its firewall or its definition</td>
+<td>the server’s log: does the connector’s address appear?</td>
+</tr>
+<tr>
+<td>Everything fails for everyone</td>
+<td>the broker, the identity provider or the connectors</td>
+<td>the vendor’s status page, then the connectors’ state</td>
+</tr>
+<tr>
+<td>A session ends in the middle of work</td>
+<td>the posture changed</td>
+<td>posture events for that device at that time</td>
+</tr>
+<tr>
+<td>A page opens without some of its parts</td>
+<td>other names on the page aren’t defined</td>
+<td>the browser’s network view</td>
+</tr>
+<tr>
+<td><strong>Invalid ZTNA certificate</strong> in FortiClient</td>
+<td>the serial numbers differ</td>
+<td><a href="/protocols/ztna/firewall/#when-the-certificate-isnt-accepted">chapter 5</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>This table fits names with synthetic addresses. For an application that is defined by an IP range, or published through a FortiGate, the name gives a real address, which is correct there. For the FortiGate it has to be the address of the access proxy.</p>
+<h2 id="how-to-move-from-a-vpn">How to move from a VPN</h2>
+<ol>
+<li>List the applications that people use. The VPN’s own traffic logs are the best source.</li>
+<li>Start with web applications and one group of users. They need the fewest exceptions.</li>
+<li>Define each application by name. Where you begin with a wildcard, set a date on which it goes.</li>
+<li>Run posture checks in a mode that only logs, if the product has one, and look at who would have been denied.</li>
+<li>Turn the checks on, and close the old path for those applications.</li>
+<li>Decide what to do with the applications that are left over. A small VPN for a few people, with narrow rules, is a reasonable result.</li>
+</ol>
+<div class="ask"><p><strong>Anna’s computer resolves the name to 100.64.7.21, and the log says “allowed”. The browser still times out. Where do you look next?</strong></p><p class="ask-options"><button type="button" class="button-2">At Anna’s group in the identity provider</button><button type="button" class="button-2" data-ok="true">At the connector: can it resolve and reach the server?</button><button type="button" class="button-2">At the DNS settings of Anna’s computer</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">At the connector: can it resolve and reach the server?</strong> The synthetic address shows that the request enters the service, and the log shows that the policy allowed it. What remains is the second half of the session, from the connector to the server.</p></div></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/notes/ikev1-main-mode-quick-mode/">That was the last chapter. Next article<strong>IKEv1</strong>Article, 8 min</a><p class="next-before">Previous chapter: <a href="/protocols/ztna/sessions/">7. Checks during a session, and logs</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

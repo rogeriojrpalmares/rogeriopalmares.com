@@ -1,0 +1,1004 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data structures (Python deep dive) | Rogerio Palmares</title><meta name="description" content="Mutable and immutable values, lists, arrays and bytes, tuples, dictionaries and hashing, sets and frozensets, nested data and copies, dataclasses, Counter and defaultdict, stacks and queues, trees and tries, and a topology as a graph."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/data-structures/"><meta property="og:title" content="Data structures (Python deep dive)"><meta property="og:description" content="Mutable and immutable values, lists, arrays and bytes, tuples, dictionaries and hashing, sets and frozensets, nested data and copies, dataclasses, Counter and defaultdict, stacks and queues, trees and tries, and a topology as a graph."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/data-structures/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Data structures (Python deep dive)","headline":"Data structures (Python deep dive)","description":"Mutable and immutable values, lists, arrays and bytes, tuples, dictionaries and hashing, sets and frozensets, nested data and copies, dataclasses, Counter and defaultdict, stacks and queues, trees and tries, and a topology as a graph.","url":"https://rogeriopalmares.com/protocols/python/data-structures/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 7 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures" aria-current="page"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Data structures</h1><p class="lede">After this chapter you can choose the structure that fits the question your script asks, from a list for an access list to a graph for a topology.</p><p class="needs">Builds on <a href="/protocols/python/loops/">4. Loops</a> and <a href="/protocols/python/functions/">5. Functions</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#the-four-structures">The four structures</a></li><li><a href="#what-a-variable-refers-to">What a variable refers to</a></li><li><a href="#lists-when-the-order-matters">Lists: when the order matters</a></li><li><a href="#arrays-and-bytes-many-numbers-of-one-type">Arrays and bytes: many numbers of one type</a></li><li><a href="#tuples-values-that-belong-together">Tuples: values that belong together</a></li><li><a href="#dictionaries-find-a-value-by-its-key">Dictionaries: find a value by its key</a></li><li><a href="#sets-compare-two-groups">Sets: compare two groups</a></li><li><a href="#nested-data">Nested data</a></li><li><a href="#dataclasses-records-with-fixed-fields">Dataclasses: records with fixed fields</a></li><li><a href="#ready-made-structures-in-the-standard-library">Ready-made structures in the standard library</a></li><li><a href="#stacks-and-queues-what-to-handle-next">Stacks and queues: what to handle next</a></li><li><a href="#trees-data-with-levels">Trees: data with levels</a></li><li><a href="#a-topology-as-a-graph">A topology as a graph</a></li><li><a href="#mistakes-that-give-no-error">Mistakes that give no error</a></li><li><a href="#which-structure-to-use">Which structure to use</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A <strong>data structure</strong> is a way to arrange values so that a program can find and compare them again. The one you choose decides how much code you have to write, how fast it runs and which mistakes go unnoticed.</p>
+<h2 id="the-four-structures">The four structures</h2>
+<p>Python has four structures that you will use in almost every script. Later sections add others for special jobs, such as arrays, queues and trees. Here is what one access switch gives us to store:</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 372" role="img" aria-labelledby="pd-title pd-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pd-title">Four data structures with data from one switch</title>
+<desc id="pd-desc">A list holds the lines of an access list at positions 0, 1 and 2. A tuple holds VLAN 10 and a MAC address as one fixed pair. A dictionary leads from each MAC address to a port. A set holds the VLANs 10, 20 and 30 without order.</desc>
+<defs>
+<marker id="pd-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t" x="16" y="24">List</text><text class="d-s" x="54" y="24">lines of an access list, by position</text>
+<text class="d-s d-mono" x="24" y="61">0</text><rect class="d-node" x="44" y="40" width="292" height="32"/><text class="d-s d-mono" x="58" y="61">deny   10.1.20.0/24</text>
+<text class="d-s d-mono" x="24" y="93">1</text><rect class="d-node" x="44" y="72" width="292" height="32"/><text class="d-s d-mono" x="58" y="93">permit 10.1.0.0/16</text>
+<text class="d-s d-mono" x="24" y="125">2</text><rect class="d-node" x="44" y="104" width="292" height="32"/><text class="d-s d-mono" x="58" y="125">permit 10.2.0.0/16</text>
+<text class="d-t" x="384" y="24">Tuple</text><text class="d-s" x="434" y="24">a VLAN and a MAC address, fixed</text>
+<rect class="d-node" x="384" y="72" width="70" height="32"/><text class="d-s d-mono" x="419" y="93" text-anchor="middle">10</text>
+<rect class="d-node" x="454" y="72" width="250" height="32"/><text class="d-s d-mono" x="579" y="93" text-anchor="middle">0050.56aa.0001</text>
+<text class="d-t" x="16" y="204">Dictionary</text><text class="d-s" x="98" y="204">a port for each MAC address</text>
+<g class="d-s d-mono">
+<rect class="d-node-hi" x="16" y="222" width="160" height="32"/><text x="96" y="243" text-anchor="middle">0050.56aa.0001</text>
+<rect class="d-node-hi" x="16" y="268" width="160" height="32"/><text x="96" y="289" text-anchor="middle">0050.56aa.0002</text>
+<rect class="d-node-hi" x="16" y="314" width="160" height="32"/><text x="96" y="335" text-anchor="middle">0050.56aa.0003</text>
+<rect class="d-node" x="236" y="222" width="100" height="32"/><text x="286" y="243" text-anchor="middle">Gi1/0/1</text>
+<rect class="d-node" x="236" y="268" width="100" height="32"/><text x="286" y="289" text-anchor="middle">Gi1/0/2</text>
+<rect class="d-node" x="236" y="314" width="100" height="32"/><text x="286" y="335" text-anchor="middle">Gi1/0/7</text>
+</g>
+<line class="d-msg" x1="177" y1="238" x2="234" y2="238" marker-end="url(#pd-a)"/>
+<line class="d-msg" x1="177" y1="284" x2="234" y2="284" marker-end="url(#pd-a)"/>
+<line class="d-msg" x1="177" y1="330" x2="234" y2="330" marker-end="url(#pd-a)"/>
+<text class="d-t" x="384" y="204">Set</text><text class="d-s" x="418" y="204">VLANs on the switch, in no order</text>
+<rect class="d-node" x="384" y="222" width="320" height="124" rx="62"/>
+<g class="d-t d-mono"><text x="462" y="272" text-anchor="middle">20</text><text x="556" y="316" text-anchor="middle">10</text><text x="626" y="270" text-anchor="middle">30</text></g>
+</svg>
+</div><figcaption><p><strong>Four kinds of data from one switch.</strong> The access list needs its order, the MAC address table needs a key to look things up, and the VLANs need neither. The tuple holds two values that only have a meaning together.</p></figcaption></figure>
+<ul>
+<li>A <strong>list</strong> keeps values in order, and the same value can appear twice.</li>
+<li>A <strong>tuple</strong> is a fixed group of values that belong together. You can’t change it after you have created it.</li>
+<li>A <strong>dictionary</strong> stores each value under a key, and each key exists once.</li>
+<li>A <strong>set</strong> holds values without order, and each value exists once.</li>
+</ul>
+<p>To see why the choice matters, let’s ask on which port a MAC address was learnt. With a list, the script has to go through the entries until one matches:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">table </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#032563">&quot;0050.56aa.0001&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#032563">&quot;0050.56aa.0002&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#032563">&quot;0050.56aa.0003&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/7&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> mac, port </span><span style="color:#A0111F">in</span><span style="color:#010409"> table:</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> mac </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;0050.56aa.0003&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(port)    </span><span style="color:#59636E"># Gi1/0/7</span></span></code></pre>
+<p>With a dictionary that has the MAC address as its key, the question is one line:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">port_of </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;0050.56aa.0001&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;0050.56aa.0002&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;0050.56aa.0003&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Gi1/0/7&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port_of[</span><span style="color:#032563">&quot;0050.56aa.0003&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># Gi1/0/7</span></span></code></pre>
+<p>So before you choose, write down the question that the script will ask of the data. The sections below take the structures one at a time. First we need to know what happens when a script changes one of them.</p>
+<h2 id="what-a-variable-refers-to">What a variable refers to</h2>
+<p>A variable is a name that refers to a value. When you assign one variable to another, Python doesn’t copy the value. Both names then refer to the same one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">standard </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">1500</span><span style="color:#010409">, </span><span style="color:#032563">&quot;speed&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;auto&quot;</span><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">uplink </span><span style="color:#A0111F">=</span><span style="color:#010409"> standard</span></span>
+<span class="line"><span style="color:#010409">uplink[</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 9000</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(standard[</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># 9000</span></span></code></pre>
+<p>We wanted to change the uplink, and the standard settings changed too, because there was only ever one dictionary. To get a second one, ask for a copy:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">standard </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">1500</span><span style="color:#010409">, </span><span style="color:#032563">&quot;speed&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;auto&quot;</span><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">uplink </span><span style="color:#A0111F">=</span><span style="color:#010409"> standard.copy()</span></span>
+<span class="line"><span style="color:#010409">uplink[</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 9000</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(standard[</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># 1500</span></span></code></pre>
+<p>This can only happen with a value that can be changed, which Python calls <strong>mutable</strong>. Lists, dictionaries and sets are mutable. Strings, numbers and tuples are <strong>immutable</strong>: an operation on them gives you a new value and leaves the old one as it was.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">hostname </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;sw1&quot;</span></span>
+<span class="line"><span style="color:#010409">hostname.upper()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(hostname)    </span><span style="color:#59636E"># sw1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname.upper()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(hostname)    </span><span style="color:#59636E"># SW1</span></span></code></pre>
+<p><code>upper()</code> returned a new string both times. The first time, nothing kept it.</p>
+<p>The same rule explains what happens when you pass a list to a function. The function gets the same list, not a copy, so if it removes an item, the item is also gone for whoever called it. A function that returns a new list is easier to trust.</p>
+<h2 id="lists-when-the-order-matters">Lists: when the order matters</h2>
+<p>Use a list when the position of a value means something, or when you only want to go through all of them.</p>
+<h3 id="create-and-change-a-list">Create and change a list</h3>
+<p>Indexes and slices work as they do in a string:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">switches </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw4&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(switches))    </span><span style="color:#59636E"># 4</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(switches[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])     </span><span style="color:#59636E"># sw4</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(switches[</span><span style="color:#023B95">1</span><span style="color:#010409">:</span><span style="color:#023B95">3</span><span style="color:#010409">])    </span><span style="color:#59636E"># [&#39;sw2&#39;, &#39;sw3&#39;]</span></span></code></pre>
+<p>A string can’t be changed, but a list can:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">switches </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">switches.append(</span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">switches.insert(</span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#032563">&quot;core1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">switches.extend([</span><span style="color:#032563">&quot;sw4&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw5&quot;</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(switches)    </span><span style="color:#59636E"># [&#39;core1&#39;, &#39;sw1&#39;, &#39;sw2&#39;, &#39;sw3&#39;, &#39;sw4&#39;, &#39;sw5&#39;]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">switches[</span><span style="color:#023B95">0</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;core2&quot;</span></span>
+<span class="line"><span style="color:#010409">switches.remove(</span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">last </span><span style="color:#A0111F">=</span><span style="color:#010409"> switches.pop()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(last)        </span><span style="color:#59636E"># sw5</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(switches)    </span><span style="color:#59636E"># [&#39;core2&#39;, &#39;sw1&#39;, &#39;sw3&#39;, &#39;sw4&#39;]</span></span></code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>append(x)</code></td>
+<td>adds <code>x</code> at the end</td>
+</tr>
+<tr>
+<td><code>insert(i, x)</code></td>
+<td>puts <code>x</code> at index <code>i</code> and moves the rest along</td>
+</tr>
+<tr>
+<td><code>extend(other)</code></td>
+<td>adds each item of another list at the end</td>
+</tr>
+<tr>
+<td><code>remove(x)</code></td>
+<td>removes the first <code>x</code>, or stops with a <code>ValueError</code> if there is none</td>
+</tr>
+<tr>
+<td><code>pop()</code></td>
+<td>removes the last item and returns it, <code>pop(0)</code> does it with the first</td>
+</tr>
+</tbody>
+</table></div>
+<p>To join two lists, use <code>extend</code> and not <code>append</code>. <code>append([&quot;sw4&quot;, &quot;sw5&quot;])</code> would add one item, which is itself a list.</p>
+<p>These functions and methods answer questions about a list and leave it as it was:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">ids </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">30</span><span style="color:#010409">, </span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#023B95">10</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">20</span><span style="color:#A0111F"> in</span><span style="color:#010409"> ids)             </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(ids.count(</span><span style="color:#023B95">10</span><span style="color:#010409">))         </span><span style="color:#59636E"># 2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(ids.index(</span><span style="color:#023B95">20</span><span style="color:#010409">))         </span><span style="color:#59636E"># 2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">min</span><span style="color:#010409">(ids), </span><span style="color:#512598">max</span><span style="color:#010409">(ids))    </span><span style="color:#59636E"># 10 30</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sorted</span><span style="color:#010409">(ids))           </span><span style="color:#59636E"># [10, 10, 20, 30]</span></span></code></pre>
+<h3 id="an-access-list-is-a-list">An access list is a list</h3>
+<p>A router checks a packet against an access list from the top and stops at the first line that matches. We can write that rule almost word for word:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> ipaddress </span><span style="color:#A0111F">import</span><span style="color:#010409"> ip_address, ip_network</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">acl </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#032563">&quot;deny&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.1.20.0/24&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#032563">&quot;permit&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.1.0.0/16&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> decide</span><span style="color:#010409">(acl, source):</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> action, prefix </span><span style="color:#A0111F">in</span><span style="color:#010409"> acl:</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> ip_address(source) </span><span style="color:#A0111F">in</span><span style="color:#010409"> ip_network(prefix):</span></span>
+<span class="line"><span style="color:#A0111F">            return</span><span style="color:#010409"> action</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#032563"> &quot;deny&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(decide(acl, </span><span style="color:#032563">&quot;10.1.20.5&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># deny</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(decide(acl, </span><span style="color:#032563">&quot;10.1.30.5&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># permit</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(decide(acl, </span><span style="color:#032563">&quot;10.9.0.1&quot;</span><span style="color:#010409">))     </span><span style="color:#59636E"># deny</span></span></code></pre>
+<p><code>return</code> ends the function, so the first match decides and later lines are never read. The last <code>return</code> is the implicit deny at the end of every access list.</p>
+<p>Now add a line for a single computer that should be allowed. <code>append</code> puts it at the end, below the deny that already covers it, so it never has any effect. <code>insert(0, ...)</code> puts it first:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">acl.append((</span><span style="color:#032563">&quot;permit&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.1.20.5/32&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(decide(acl, </span><span style="color:#032563">&quot;10.1.20.5&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># deny</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">acl.insert(</span><span style="color:#023B95">0</span><span style="color:#010409">, (</span><span style="color:#032563">&quot;permit&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.1.20.5/32&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(decide(acl, </span><span style="color:#032563">&quot;10.1.20.5&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># permit</span></span></code></pre>
+<h3 id="build-one-list-from-another">Build one list from another</h3>
+<p>You will often want some of the items, or one value from each. A <strong>list comprehension</strong> does that in one expression. Read it from the middle: for each port in <code>ports</code>, if its mode is access, take its name.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">ports </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">    {</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;mode&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;access&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">10</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">    {</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;mode&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;access&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">20</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">    {</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Gi1/0/48&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;mode&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;trunk&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">None</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">access </span><span style="color:#A0111F">=</span><span style="color:#010409"> [port[</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">for</span><span style="color:#010409"> port </span><span style="color:#A0111F">in</span><span style="color:#010409"> ports </span><span style="color:#A0111F">if</span><span style="color:#010409"> port[</span><span style="color:#032563">&quot;mode&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;access&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(access)    </span><span style="color:#59636E"># [&#39;Gi1/0/1&#39;, &#39;Gi1/0/2&#39;]</span></span></code></pre>
+<p>It does the same as a loop with <code>if</code> and <code>append</code>. If you need more than one condition or a second loop, the ordinary loop is easier to read.</p>
+<p>A comprehension also avoids a common mistake, which is to remove items from a list while a loop goes through it. Suppose VLANs from 600 up are test VLANs, and we want them out:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">vlans </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">666</span><span style="color:#010409">, </span><span style="color:#023B95">667</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">in</span><span style="color:#010409"> vlans:</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">&gt;=</span><span style="color:#023B95"> 600</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">        vlans.remove(vlan)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(vlans)    </span><span style="color:#59636E"># [10, 667, 20]</span></span></code></pre>
+<p>VLAN 667 is still there. When 666 was removed, 667 moved into its place, and the loop went on to the next position without looking at it. Build a new list instead:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">vlans </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">666</span><span style="color:#010409">, </span><span style="color:#023B95">667</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">kept </span><span style="color:#A0111F">=</span><span style="color:#010409"> [vlan </span><span style="color:#A0111F">for</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">in</span><span style="color:#010409"> vlans </span><span style="color:#A0111F">if</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">&lt;</span><span style="color:#023B95"> 600</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(kept)    </span><span style="color:#59636E"># [10, 20]</span></span></code></pre>
+<h3 id="sort-interfaces-by-number">Sort interfaces by number</h3>
+<p><code>sorted</code> compares strings one character at a time, so Gi1/0/10 comes before Gi1/0/2. To sort by something else, give it a <strong>key</strong>: a function that <code>sorted</code> calls for each item, and whose results it compares instead.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> re</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> port_numbers</span><span style="color:#010409">(name):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> [</span><span style="color:#023B95">int</span><span style="color:#010409">(number) </span><span style="color:#A0111F">for</span><span style="color:#010409"> number </span><span style="color:#A0111F">in</span><span style="color:#010409"> re.findall(</span><span style="color:#A0111F">r</span><span style="color:#032563">&quot;</span><span style="color:#023B95">\d</span><span style="color:#A0111F">+</span><span style="color:#032563">&quot;</span><span style="color:#010409">, name)]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">names </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;Gi1/0/10&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sorted</span><span style="color:#010409">(names))</span></span>
+<span class="line"><span style="color:#59636E"># [&#39;Gi1/0/1&#39;, &#39;Gi1/0/10&#39;, &#39;Gi1/0/2&#39;]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port_numbers(</span><span style="color:#032563">&quot;Gi1/0/10&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#59636E"># [1, 0, 10]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sorted</span><span style="color:#010409">(names, </span><span style="color:#702C00">key</span><span style="color:#A0111F">=</span><span style="color:#010409">port_numbers))</span></span>
+<span class="line"><span style="color:#59636E"># [&#39;Gi1/0/1&#39;, &#39;Gi1/0/2&#39;, &#39;Gi1/0/10&#39;]</span></span></code></pre>
+<p>The pattern <code>\d+</code> in <code>re.findall</code> finds each group of digits. Python compares two lists item by item, so [1, 0, 2] comes before [1, 0, 10] because 2 is less than 10.<sup><a href="#user-content-fn-mixed" id="user-content-fnref-mixed" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<p><code>sorted</code> returns a new list. The method <code>names.sort()</code> changes the list itself and returns <code>None</code>, so <code>names = names.sort()</code> loses your data.</p>
+<h2 id="arrays-and-bytes-many-numbers-of-one-type">Arrays and bytes: many numbers of one type</h2>
+<p>In many languages, the basic structure is the <strong>array</strong>: a row of values of the same type, stored side by side in memory. If you come from one of them, or read “array” in the documentation of an API, the Python type you want is nearly always the list. An array in JSON becomes a list too.</p>
+<p>A list differs from an array in what it stores. Its values can have different types, because a list only holds references to them, and each value is stored somewhere else in memory. That makes a list flexible, and it costs memory.</p>
+<h3 id="the-array-module">The array module</h3>
+<p>Python also has real arrays, in the module <code>array</code>. You choose the type of number when you create one. <code>&quot;Q&quot;</code> stands for whole numbers of 64 bits without a sign, the same size as the <code>ifHCInOctets</code> counter of an interface.</p>
+<p>Here are four readings of that counter, taken 10 seconds apart. The difference between two readings is the number of bytes received, so 8 times the difference, divided by 10, is the rate in bits per second:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> array </span><span style="color:#A0111F">import</span><span style="color:#010409"> array</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">octets </span><span style="color:#A0111F">=</span><span style="color:#010409"> array(</span><span style="color:#032563">&quot;Q&quot;</span><span style="color:#010409">, [</span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#023B95">125_000_000</span><span style="color:#010409">, </span><span style="color:#023B95">375_000_000</span><span style="color:#010409">, </span><span style="color:#023B95">500_000_000</span><span style="color:#010409">])</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> old, new </span><span style="color:#A0111F">in</span><span style="color:#512598"> zip</span><span style="color:#010409">(octets, octets[</span><span style="color:#023B95">1</span><span style="color:#010409">:]):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">((new </span><span style="color:#A0111F">-</span><span style="color:#010409"> old) </span><span style="color:#A0111F">*</span><span style="color:#023B95"> 8</span><span style="color:#A0111F"> //</span><span style="color:#023B95"> 10</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>100000000</span></span>
+<span class="line"><span>200000000</span></span>
+<span class="line"><span>100000000</span></span></code></pre>
+<p><code>zip</code> takes one value from each of its inputs per round, so the loop sees every reading with the one after it. The underscores only make the numbers easier to read, and <code>//</code> divides without a remainder.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th>List</th>
+<th>Array</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Values</td>
+<td>any type, also mixed</td>
+<td>numbers of the one type you chose</td>
+</tr>
+<tr>
+<td>A wrong value</td>
+<td>is accepted</td>
+<td>stops with a <code>TypeError</code> or an <code>OverflowError</code></td>
+</tr>
+<tr>
+<td>100,000 counter values</td>
+<td>about 3.6 MB</td>
+<td>about 0.8 MB</td>
+</tr>
+<tr>
+<td>Methods</td>
+<td><code>append</code>, <code>insert</code>, slices, <code>in</code></td>
+<td>the same</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use a list until memory becomes a problem, for example when a script keeps a day of counters for thousands of interfaces. An array saves memory, but it doesn’t make a loop faster.<sup><a href="#user-content-fn-numpy" id="user-content-fnref-numpy" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<h3 id="bytes-what-is-on-the-wire">Bytes: what is on the wire</h3>
+<p>A packet is a row of bytes, and Python has a type for that. <strong>bytes</strong> is an immutable array of numbers from 0 to 255. You get it from a socket, a capture file or any file that isn’t text.</p>
+<p>These four bytes are the VLAN tag of an Ethernet frame. The first two, 8100, say that a tag follows. The other two hold the priority in the top three bits and the VLAN in the lowest twelve:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">tag </span><span style="color:#A0111F">=</span><span style="color:#023B95"> bytes</span><span style="color:#010409">.fromhex(</span><span style="color:#032563">&quot;8100600a&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(tag))    </span><span style="color:#59636E"># 4</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(tag[</span><span style="color:#023B95">0</span><span style="color:#010409">])      </span><span style="color:#59636E"># 129</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">control </span><span style="color:#A0111F">=</span><span style="color:#023B95"> int</span><span style="color:#010409">.from_bytes(tag[</span><span style="color:#023B95">2</span><span style="color:#010409">:</span><span style="color:#023B95">4</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(control </span><span style="color:#A0111F">&gt;&gt;</span><span style="color:#023B95"> 13</span><span style="color:#010409">)       </span><span style="color:#59636E"># 3</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(control </span><span style="color:#A0111F">&amp;</span><span style="color:#A0111F"> 0x</span><span style="color:#023B95">0FFF</span><span style="color:#010409">)    </span><span style="color:#59636E"># 10</span></span></code></pre>
+<p><code>tag[0]</code> is 129 because one item of <code>bytes</code> is a number, and hexadecimal 81 is 129. <code>int.from_bytes</code> joins two bytes into one number, with the first byte as the higher one, which is the order that network protocols use.<sup><a href="#user-content-fn-byteorder" id="user-content-fnref-byteorder" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup> Then <code>&gt;&gt; 13</code> moves the priority down to the lowest three bits, and <code>&amp; 0x0FFF</code> keeps only the lowest twelve. This frame has priority 3 and belongs to VLAN 10.</p>
+<p>Bytes aren’t text, even when they look like it. <code>b&quot;up&quot; == &quot;up&quot;</code> is <code>False</code>, and Python reports no error. Text that arrives as bytes has to be decoded first:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">received </span><span style="color:#A0111F">=</span><span style="color:#A0111F"> b</span><span style="color:#032563">&quot;up&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(received </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#010409">)             </span><span style="color:#59636E"># False</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(received.decode() </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># True</span></span></code></pre>
+<p>To change bytes in place, for example to build a packet for a test, use <strong>bytearray</strong>. It is the same type, but mutable.</p>
+<h2 id="tuples-values-that-belong-together">Tuples: values that belong together</h2>
+<p>A route is a prefix and a next hop. A BGP session is a VRF and a neighbour address. Neither half is useful alone, and the number of parts never changes. That is what a tuple is for.</p>
+<p>Because a tuple can’t change, it can do a job that a list can’t: it can be the key of a dictionary. We need that in the <a href="#choose-a-key-that-is-unique">next section</a>.</p>
+<h3 id="create-and-unpack-a-tuple">Create and unpack a tuple</h3>
+<p>A tuple is written with round brackets. You read it by index, like a list, or give each part its own name in one line, which is called <strong>unpacking</strong>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">server </span><span style="color:#A0111F">=</span><span style="color:#010409"> (</span><span style="color:#032563">&quot;10.0.0.10&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">514</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(server[</span><span style="color:#023B95">1</span><span style="color:#010409">])    </span><span style="color:#59636E"># 514</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">address, port </span><span style="color:#A0111F">=</span><span style="color:#010409"> server</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;Sending syslog to </span><span style="color:#A0111F">{</span><span style="color:#010409">address</span><span style="color:#A0111F">}</span><span style="color:#032563">, port </span><span style="color:#A0111F">{</span><span style="color:#010409">port</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># Sending syslog to 10.0.0.10, port 514</span></span></code></pre>
+<p>The number of names has to match the number of values. There is no <code>append</code> and no <code>remove</code>, and <code>server[1] = 515</code> stops with a <code>TypeError</code>.</p>
+<p>A tuple with one value needs a comma, <code>(&quot;sw1&quot;,)</code>. Without it, the brackets mean nothing and you get a string.</p>
+<h3 id="compare-several-values-in-order">Compare several values in order</h3>
+<p>Python compares tuples as it compares lists: the first values decide, and the second ones only count if the first are equal. A router chooses between routes to the same prefix in just that way. It takes the lowest administrative distance, and compares metrics only between routes with the same distance.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">routes </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#023B95">120</span><span style="color:#010409">, </span><span style="color:#023B95">2</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.14.2&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#023B95">110</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.2&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#023B95">110</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.12.2&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">min</span><span style="color:#010409">(routes))    </span><span style="color:#59636E"># (110, 20, &#39;10.0.12.2&#39;)</span></span></code></pre>
+<p>The RIP route has the lowest metric, 2, but its distance of 120 puts it behind both OSPF routes.<sup><a href="#user-content-fn-distance" id="user-content-fnref-distance" data-footnote-ref="true" aria-describedby="footnote-label">4</a></sup> Between those two, the metric of 20 wins. If you had to write this with <code>if</code>, you would need to handle a lower distance, an equal distance and a lower metric yourself.</p>
+<p>To sort dictionaries by several values, let the key function return a tuple. A short function can be written in place with <code>lambda</code>: what comes before the colon is its input, and what comes after it is what it returns.</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">alarms </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">    {</span><span style="color:#032563">&quot;device&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;severity&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">5</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">    {</span><span style="color:#032563">&quot;device&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;severity&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">3</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">    {</span><span style="color:#032563">&quot;device&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;severity&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">5</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> alarm </span><span style="color:#A0111F">in</span><span style="color:#512598"> sorted</span><span style="color:#010409">(alarms, </span><span style="color:#702C00">key</span><span style="color:#A0111F">=lambda</span><span style="color:#010409"> a: (a[</span><span style="color:#032563">&quot;severity&quot;</span><span style="color:#010409">], a[</span><span style="color:#032563">&quot;device&quot;</span><span style="color:#010409">])):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(alarm[</span><span style="color:#032563">&quot;severity&quot;</span><span style="color:#010409">], alarm[</span><span style="color:#032563">&quot;device&quot;</span><span style="color:#010409">])</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>3 sw1</span></span>
+<span class="line"><span>5 r1</span></span>
+<span class="line"><span>5 sw2</span></span></code></pre>
+<p>A lower syslog severity is more urgent, so sw1 comes first. The two alarms with severity 5 are in order of their name.</p>
+<h2 id="dictionaries-find-a-value-by-its-key">Dictionaries: find a value by its key</h2>
+<p>Use a dictionary whenever the question starts with “what is the … of …”: the description of this interface, the site of this prefix, the state of this neighbour.</p>
+<h3 id="add-change-and-remove-pairs">Add, change and remove pairs</h3>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">switch </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">switch[</span><span style="color:#032563">&quot;ports&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 24</span></span>
+<span class="line"><span style="color:#010409">switch[</span><span style="color:#032563">&quot;ports&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 48</span></span>
+<span class="line"><span style="color:#010409">switch.update({</span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Dublin&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;model&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;C9300-48P&quot;</span><span style="color:#010409">})</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(switch[</span><span style="color:#032563">&quot;ports&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># 48</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">del</span><span style="color:#010409"> switch[</span><span style="color:#032563">&quot;site&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">model </span><span style="color:#A0111F">=</span><span style="color:#010409"> switch.pop(</span><span style="color:#032563">&quot;model&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(model)     </span><span style="color:#59636E"># C9300-48P</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(switch)    </span><span style="color:#59636E"># {&#39;name&#39;: &#39;sw1&#39;, &#39;address&#39;: &#39;10.255.0.11&#39;, &#39;ports&#39;: 48}</span></span></code></pre>
+<p>An assignment with a new key adds a pair, and with an existing key it replaces the value. <code>update</code> does this for several keys in one call. <code>del</code> removes a pair, and <code>pop</code> removes it and returns the value.</p>
+<p>You can also ask for all keys, all values or all pairs:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">list</span><span style="color:#010409">(switch.keys()))      </span><span style="color:#59636E"># [&#39;name&#39;, &#39;address&#39;, &#39;ports&#39;]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">list</span><span style="color:#010409">(switch.values()))    </span><span style="color:#59636E"># [&#39;sw1&#39;, &#39;10.255.0.11&#39;, 48]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">list</span><span style="color:#010409">(switch.items()))     </span><span style="color:#59636E"># [(&#39;name&#39;, &#39;sw1&#39;), (&#39;address&#39;, &#39;10.255.0.11&#39;), (&#39;ports&#39;, 48)]</span></span></code></pre>
+<p><code>items</code> gives each pair as a tuple, which is why a loop over it can unpack the key and the value.</p>
+<h3 id="why-a-lookup-is-fast">Why a lookup is fast</h3>
+<p>To find a key, Python doesn’t search. It calculates a number from the key, called a <strong>hash</strong>, and the hash tells it where in memory the entry is. The size of the dictionary hardly matters. A switch chip finds a MAC address in the same way, and <a href="/protocols/packet/tables/#the-cam-table-of-todays-switches">chapter 4 of Life of a packet</a> shows that table with a drawing.</p>
+<p>These are the times to look up the last of 100,000 MAC addresses:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Structure</th>
+<th>Time for one lookup</th>
+<th>What Python does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List of tuples, with a loop</td>
+<td>about 3 ms</td>
+<td>compares up to 100,000 entries</td>
+</tr>
+<tr>
+<td>Dictionary</td>
+<td>about 0.00003 ms</td>
+<td>calculates one hash and usually compares one entry</td>
+</tr>
+</tbody>
+</table></div>
+<p>One lookup of 3 ms is nothing to worry about. The trouble comes with a loop inside a loop. If you match 100,000 MAC addresses against a list of 100,000 ARP entries, each search goes through half the list on average, and the script needs around two and a half minutes. With a dictionary it is done in a fraction of a second.</p>
+<p><code>in</code> has the same difference. <code>mac in port_of</code> uses the hash, while <code>mac in some_list</code> compares the items one by one.</p>
+<h3 id="turn-a-list-into-an-index">Turn a list into an index</h3>
+<p>APIs usually answer with a list of dictionaries. If your script asks for an interface by name more than once, build a dictionary from the list first. This is a <strong>dictionary comprehension</strong>, with a key and a value before the <code>for</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">by_name </span><span style="color:#A0111F">=</span><span style="color:#010409"> {port[</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">]: port </span><span style="color:#A0111F">for</span><span style="color:#010409"> port </span><span style="color:#A0111F">in</span><span style="color:#010409"> ports}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(by_name[</span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">][</span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># 20</span></span></code></pre>
+<p>The interfaces aren’t copied. Each one can now be reached by its position in <code>ports</code> and by its name in <code>by_name</code>.</p>
+<h3 id="choose-a-key-that-is-unique">Choose a key that is unique</h3>
+<p>A key exists once. If you store a second value under the same key, it replaces the first, and Python reports no error. Here a router’s MAC address is learnt in two VLANs:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">learnt </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#032563">&quot;0050.56aa.0001&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">    (</span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#032563">&quot;0050.56aa.0001&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">),</span></span>
+<span class="line"><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">port_of </span><span style="color:#A0111F">=</span><span style="color:#010409"> {mac: port </span><span style="color:#A0111F">for</span><span style="color:#010409"> vlan, mac, port </span><span style="color:#A0111F">in</span><span style="color:#010409"> learnt}</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port_of)    </span><span style="color:#59636E"># {&#39;0050.56aa.0001&#39;: &#39;Gi1/0/2&#39;}</span></span></code></pre>
+<p>One of the two entries is gone. A switch that keeps a separate table for each VLAN identifies an entry by VLAN and MAC address together, so our key needs both. A tuple holds them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">port_of </span><span style="color:#A0111F">=</span><span style="color:#010409"> {(vlan, mac): port </span><span style="color:#A0111F">for</span><span style="color:#010409"> vlan, mac, port </span><span style="color:#A0111F">in</span><span style="color:#010409"> learnt}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(port_of))                      </span><span style="color:#59636E"># 2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port_of[(</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#032563">&quot;0050.56aa.0001&quot;</span><span style="color:#010409">)])   </span><span style="color:#59636E"># Gi1/0/1</span></span></code></pre>
+<p>The same happens with an IP address that exists in two VRFs, or an interface name that exists on every switch. After you build a dictionary from a list, compare the two lengths. If the dictionary is shorter, the key wasn’t unique.</p>
+<p>A key also has to be <strong>hashable</strong>, which means that its hash never changes. Strings, numbers and tuples of these are. A list isn’t, because it could be changed after it was stored and Python would then look in the wrong place. If you try, you get a <code>TypeError</code> that says <code>unhashable type: &#39;list&#39;</code>.</p>
+<h3 id="when-the-key-is-missing">When the key is missing</h3>
+<p>There are three ways to ask for a key that may not be there. They differ in what a missing key means to you:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>If the key is missing</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vlan = port[&quot;vlan&quot;]</code></td>
+<td>the script stops with a <code>KeyError</code></td>
+<td>the value must be there, and going on without it would be wrong</td>
+</tr>
+<tr>
+<td><code>port.get(&quot;vlan&quot;, 1)</code></td>
+<td>you get the second value, here 1</td>
+<td>there is a default that is correct</td>
+</tr>
+<tr>
+<td><code>if &quot;vlan&quot; in port</code></td>
+<td>you decide in the <code>if</code></td>
+<td>a missing value is something to report</td>
+</tr>
+</tbody>
+</table></div>
+<p>It is tempting to use <code>get</code> everywhere, because then nothing stops the script. But if a key is misspelt, <code>get</code> returns <code>None</code> every time and the mistake goes into your report. Prefer the square brackets unless you can say why the key may be missing.</p>
+<h3 id="compare-before-and-after-a-change">Compare before and after a change</h3>
+<p>Suppose we save the number of prefixes from each BGP peer before a maintenance window and again after it. The peer address is the key, so the order in which the router lists its peers doesn’t matter:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">before </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;10.0.12.2&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">812</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.2&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">640</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.14.2&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">95</span><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">after </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;10.0.12.2&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">812</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.2&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">12</span><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> peer, count </span><span style="color:#A0111F">in</span><span style="color:#010409"> before.items():</span></span>
+<span class="line"><span style="color:#010409">    now </span><span style="color:#A0111F">=</span><span style="color:#010409"> after.get(peer, </span><span style="color:#023B95">0</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> now </span><span style="color:#A0111F">!=</span><span style="color:#010409"> count:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">peer</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">count</span><span style="color:#A0111F">}</span><span style="color:#032563"> before, </span><span style="color:#A0111F">{</span><span style="color:#010409">now</span><span style="color:#A0111F">}</span><span style="color:#032563"> now&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>10.0.13.2: 640 before, 12 now</span></span>
+<span class="line"><span>10.0.14.2: 95 before, 0 now</span></span></code></pre>
+<p>Here <code>get</code> with a default of 0 is right, because a peer that has disappeared sends no prefixes. The loop only sees peers from <code>before</code>, so it would miss a peer that is new. The next section has the tool for that.</p>
+<h3 id="defaults-and-exceptions">Defaults and exceptions</h3>
+<p>The operator <code>|</code> joins two dictionaries into a new one. Where both have a key, the value on the right wins. That is how most settings work, with a standard and a few exceptions:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">defaults </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">1500</span><span style="color:#010409">, </span><span style="color:#032563">&quot;stp&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;portfast&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">10</span><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">exception </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">30</span><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(defaults </span><span style="color:#A0111F">|</span><span style="color:#010409"> exception)</span></span>
+<span class="line"><span style="color:#59636E"># {&#39;mtu&#39;: 1500, &#39;stp&#39;: &#39;portfast&#39;, &#39;vlan&#39;: 30}</span></span></code></pre>
+<h2 id="sets-compare-two-groups">Sets: compare two groups</h2>
+<p>Use a set when the only question is whether something is in the group. Like the keys of a dictionary, its values are found by their hash, so they are unique, <code>in</code> is fast, and the values must be hashable.</p>
+<h3 id="create-a-set-and-remove-duplicates">Create a set and remove duplicates</h3>
+<p><code>set</code> turns a list into a set, and every duplicate is gone. <code>add</code> and <code>remove</code> change a set that you already have:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">learnt_vlans </span><span style="color:#A0111F">=</span><span style="color:#023B95"> set</span><span style="color:#010409">([</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(learnt_vlans))       </span><span style="color:#59636E"># 3</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">learnt_vlans.add(</span><span style="color:#023B95">40</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">learnt_vlans.remove(</span><span style="color:#023B95">10</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sorted</span><span style="color:#010409">(learnt_vlans))    </span><span style="color:#59636E"># [20, 30, 40]</span></span></code></pre>
+<p>Since a set has no order, it has no index either, and <code>learnt_vlans[0]</code> stops with a <code>TypeError</code>.</p>
+<h3 id="the-four-comparisons">The four comparisons</h3>
+<p>Two switches are joined by a trunk, and each allows some VLANs on it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">sw2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">30</span><span style="color:#010409">, </span><span style="color:#023B95">40</span><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sorted</span><span style="color:#010409">(sw1 </span><span style="color:#A0111F">&amp;</span><span style="color:#010409"> sw2))    </span><span style="color:#59636E"># [10, 30]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sorted</span><span style="color:#010409">(sw1 </span><span style="color:#A0111F">|</span><span style="color:#010409"> sw2))    </span><span style="color:#59636E"># [10, 20, 30, 40]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sorted</span><span style="color:#010409">(sw1 </span><span style="color:#A0111F">-</span><span style="color:#010409"> sw2))    </span><span style="color:#59636E"># [20]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sorted</span><span style="color:#010409">(sw1 </span><span style="color:#A0111F">^</span><span style="color:#010409"> sw2))    </span><span style="color:#59636E"># [20, 40]</span></span></code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Gives</th>
+<th>On this trunk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;</code></td>
+<td>what is in both</td>
+<td>the VLANs that work across it</td>
+</tr>
+<tr>
+<td><code>|</code></td>
+<td>what is in either</td>
+<td>the VLANs allowed on at least one side</td>
+</tr>
+<tr>
+<td><code>-</code></td>
+<td>what is only in the first</td>
+<td>allowed on sw1 and missing on sw2</td>
+</tr>
+<tr>
+<td><code>^</code></td>
+<td>what is in exactly one</td>
+<td>every mismatch, on either side</td>
+</tr>
+</tbody>
+</table></div>
+<p>A set has no order, so sort it before you print it. Otherwise a report can look different each time, even though nothing has changed.</p>
+<p><code>&lt;=</code> asks whether everything in the first set is also in the second. That suits a compliance check, where extra entries are fine and missing ones aren’t:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">required </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;10.0.0.10&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.0.11&quot;</span><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">configured </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;10.0.0.10&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.9.9.9&quot;</span><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(required </span><span style="color:#A0111F">&lt;=</span><span style="color:#010409"> configured)    </span><span style="color:#59636E"># False</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(required </span><span style="color:#A0111F">-</span><span style="color:#010409"> configured)     </span><span style="color:#59636E"># {&#39;10.0.0.11&#39;}</span></span></code></pre>
+<p>The keys of a dictionary work with these operators too. In the BGP example, <code>before.keys() ^ after.keys()</code> gives every peer that has appeared or disappeared.</p>
+<p><code>{}</code> creates an empty dictionary, because dictionaries had the curly brackets first. For an empty set, write <code>set()</code>.</p>
+<h3 id="a-link-looks-the-same-from-both-ends">A link looks the same from both ends</h3>
+<p>If you collect LLDP neighbours from every router, you see each link twice, once from each end. As tuples, <code>(&quot;r1&quot;, &quot;r2&quot;)</code> and <code>(&quot;r2&quot;, &quot;r1&quot;)</code> are different. As sets they are equal, because a set has no order.</p>
+<p>A set can be changed, so it can’t be stored inside another set. A <strong>frozenset</strong> is a set that can’t be changed, and that makes it hashable:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">seen </span><span style="color:#A0111F">=</span><span style="color:#010409"> [(</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">), (</span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">), (</span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r3&quot;</span><span style="color:#010409">), (</span><span style="color:#032563">&quot;r3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">)]</span></span>
+<span class="line"><span style="color:#010409">links </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#023B95">frozenset</span><span style="color:#010409">(pair) </span><span style="color:#A0111F">for</span><span style="color:#010409"> pair </span><span style="color:#A0111F">in</span><span style="color:#010409"> seen}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(links))                       </span><span style="color:#59636E"># 2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">frozenset</span><span style="color:#010409">([</span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">]) </span><span style="color:#A0111F">in</span><span style="color:#010409"> links)    </span><span style="color:#59636E"># True</span></span></code></pre>
+<p>This treats two parallel links between r1 and r2 as one. If you have those, put the interface into each end, such as <code>(&quot;r1&quot;, &quot;Gi0/0&quot;)</code>, so that every link has its own pair.</p>
+<h2 id="nested-data">Nested data</h2>
+<p>Real data has structures inside structures. This is a small inventory, a dictionary of switches that each have a list of VLANs and a dictionary of ports:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">inventory </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw1&quot;</span><span style="color:#010409">: {</span></span>
+<span class="line"><span style="color:#032563">        &quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">        &quot;vlans&quot;</span><span style="color:#010409">: [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">        &quot;ports&quot;</span><span style="color:#010409">: {</span></span>
+<span class="line"><span style="color:#032563">            &quot;Gi1/0/1&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#032563">&quot;up&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">True</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#032563">            &quot;Gi1/0/2&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">20</span><span style="color:#010409">, </span><span style="color:#032563">&quot;up&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">False</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">        },</span></span>
+<span class="line"><span style="color:#010409">    },</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw2&quot;</span><span style="color:#010409">: {</span></span>
+<span class="line"><span style="color:#032563">        &quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.0.12&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">        &quot;vlans&quot;</span><span style="color:#010409">: [</span><span style="color:#023B95">10</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">        &quot;ports&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">None</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">    },</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(inventory[</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">][</span><span style="color:#032563">&quot;ports&quot;</span><span style="color:#010409">][</span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">][</span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># 20</span></span></code></pre>
+<p>Read the last line from left to right. Each pair of brackets goes one level down, and what you have at that point is again a dictionary, a list or a single value. If you get lost in the answer of an API, print <code>type(data)</code> and, for a dictionary, <code>data.keys()</code>, one level at a time.</p>
+<h3 id="list-of-dictionaries-or-dictionary-of-dictionaries">List of dictionaries, or dictionary of dictionaries</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Shape</th>
+<th>Choose it when</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List of dictionaries</td>
+<td>you go through all entries, or their order matters</td>
+<td>interfaces for a report, lines of a CSV file</td>
+</tr>
+<tr>
+<td>Dictionary of dictionaries</td>
+<td>you look entries up by a unique name</td>
+<td>devices by hostname</td>
+</tr>
+</tbody>
+</table></div>
+<p>APIs often send the first and scripts often want the second. The <a href="#turn-a-list-into-an-index">index</a> from the last section turns one into the other.</p>
+<h3 id="go-through-it-safely">Go through it safely</h3>
+<p>To visit every port, use one loop for each level. Notice sw2, whose <code>ports</code> is <code>None</code>. APIs send this as <code>null</code> when they have nothing to report, and it needs care:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name, switch </span><span style="color:#A0111F">in</span><span style="color:#010409"> inventory.items():</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> port, details </span><span style="color:#A0111F">in</span><span style="color:#010409"> (switch.get(</span><span style="color:#032563">&quot;ports&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">or</span><span style="color:#010409"> {}).items():</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#010409"> details[</span><span style="color:#032563">&quot;up&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#512598">            print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#A0111F"> {</span><span style="color:#010409">port</span><span style="color:#A0111F">}</span><span style="color:#032563"> is down&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>sw1 Gi1/0/2 is down</span></span></code></pre>
+<p>You might expect <code>switch.get(&quot;ports&quot;, {})</code> to be enough. It isn’t, because the default is only used if the key is missing. Here the key is there and its value is <code>None</code>, and <code>None.items()</code> stops the script with an <code>AttributeError</code>. <code>or {}</code> replaces <code>None</code> with an empty dictionary, and the inner loop has nothing to do.</p>
+<h3 id="copies-of-nested-data">Copies of nested data</h3>
+<p>Earlier, <code>copy()</code> was enough to change the uplink without the standard. Let’s do the same with a template for a new switch, which has a list inside:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">template </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">1500</span><span style="color:#010409">, </span><span style="color:#032563">&quot;vlans&quot;</span><span style="color:#010409">: [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">]}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw3 </span><span style="color:#A0111F">=</span><span style="color:#010409"> template.copy()</span></span>
+<span class="line"><span style="color:#010409">sw3[</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 9000</span></span>
+<span class="line"><span style="color:#010409">sw3[</span><span style="color:#032563">&quot;vlans&quot;</span><span style="color:#010409">].append(</span><span style="color:#023B95">30</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(template)    </span><span style="color:#59636E"># {&#39;mtu&#39;: 1500, &#39;vlans&#39;: [10, 20, 30]}</span></span></code></pre>
+<p>The MTU of the template is safe, but VLAN 30 is now in it, and every switch we create from it later will get that VLAN.</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 230" role="img" aria-labelledby="pc-title pc-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pc-title">A shallow copy shares the inner list</title>
+<desc id="pc-desc">The dictionary template has mtu 1500. Its copy sw3 has mtu 9000. The key vlans in both dictionaries leads to the same list, which holds 10, 20 and 30.</desc>
+<defs>
+<marker id="pc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t d-mono" x="16" y="24">template</text>
+<rect class="d-node" x="16" y="36" width="100" height="32"/><text class="d-s d-mono" x="30" y="57">mtu</text>
+<rect class="d-node" x="116" y="36" width="140" height="32"/><text class="d-s d-mono" x="130" y="57">1500</text>
+<rect class="d-node" x="16" y="68" width="100" height="32"/><text class="d-s d-mono" x="30" y="89">vlans</text>
+<rect class="d-node" x="116" y="68" width="140" height="32"/><circle class="d-arrow" cx="186" cy="84" r="4"/>
+<text class="d-t d-mono" x="16" y="138">sw3</text>
+<rect class="d-node" x="16" y="150" width="100" height="32"/><text class="d-s d-mono" x="30" y="171">mtu</text>
+<rect class="d-node" x="116" y="150" width="140" height="32"/><text class="d-s d-mono" x="130" y="171">9000</text>
+<rect class="d-node" x="16" y="182" width="100" height="32"/><text class="d-s d-mono" x="30" y="203">vlans</text>
+<rect class="d-node" x="116" y="182" width="140" height="32"/><circle class="d-arrow" cx="186" cy="198" r="4"/>
+<path class="d-msg" d="M186,84 L418,130" marker-end="url(#pc-a)"/>
+<path class="d-msg" d="M186,198 L418,152" marker-end="url(#pc-a)"/>
+<text class="d-t" x="420" y="110">One list, reached from both</text>
+<g class="d-s d-mono">
+<rect class="d-node-hi" x="420" y="124" width="80" height="34"/><text x="460" y="146" text-anchor="middle">10</text>
+<rect class="d-node-hi" x="500" y="124" width="80" height="34"/><text x="540" y="146" text-anchor="middle">20</text>
+<rect class="d-node-hi" x="580" y="124" width="80" height="34"/><text x="620" y="146" text-anchor="middle">30</text>
+</g>
+</svg>
+</div><figcaption><p><strong>What <code>copy()</code> leaves shared.</strong> Both dictionaries have their own MTU. Under <code>vlans</code>, both refer to the same list, so a change through either of them shows up in both.</p></figcaption></figure>
+<p><code>copy()</code> makes a new outer dictionary and puts the same inner values into it. This is a <strong>shallow copy</strong>. For data with several levels, use <code>deepcopy</code>, which copies every level:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> copy </span><span style="color:#A0111F">import</span><span style="color:#010409"> deepcopy</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">template </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;mtu&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">1500</span><span style="color:#010409">, </span><span style="color:#032563">&quot;vlans&quot;</span><span style="color:#010409">: [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">]}</span></span>
+<span class="line"><span style="color:#010409">sw3 </span><span style="color:#A0111F">=</span><span style="color:#010409"> deepcopy(template)</span></span>
+<span class="line"><span style="color:#010409">sw3[</span><span style="color:#032563">&quot;vlans&quot;</span><span style="color:#010409">].append(</span><span style="color:#023B95">30</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(template[</span><span style="color:#032563">&quot;vlans&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># [10, 20]</span></span></code></pre>
+<h2 id="dataclasses-records-with-fixed-fields">Dataclasses: records with fixed fields</h2>
+<p>A dictionary accepts any key. That suits data from outside, but it also means that <code>port[&quot;dsecription&quot;] = &quot;uplink&quot;</code> creates a new key without a complaint. For records that your own script creates, you can say in advance which fields there are.</p>
+<p>A <strong>class</strong> describes a new type of value, and an <strong>object</strong> is one value of that type. A <strong>dataclass</strong> is a class that only needs the names of its fields:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> dataclasses </span><span style="color:#A0111F">import</span><span style="color:#010409"> dataclass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">@dataclass</span><span style="color:#010409">(</span><span style="color:#702C00">slots</span><span style="color:#A0111F">=</span><span style="color:#023B95">True</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Route</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    prefix: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    next_hop: </span><span style="color:#023B95">str</span></span>
+<span class="line"><span style="color:#010409">    distance: </span><span style="color:#023B95">int</span></span>
+<span class="line"><span style="color:#010409">    metric: </span><span style="color:#023B95">int</span><span style="color:#A0111F"> =</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">route </span><span style="color:#A0111F">=</span><span style="color:#010409"> Route(</span><span style="color:#032563">&quot;10.1.0.0/16&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.12.2&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">110</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(route.next_hop)    </span><span style="color:#59636E"># 10.0.12.2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(route)</span></span>
+<span class="line"><span style="color:#59636E"># Route(prefix=&#39;10.1.0.0/16&#39;, next_hop=&#39;10.0.12.2&#39;, distance=110, metric=20)</span></span></code></pre>
+<p>Compare this with the tuple <code>(110, 20, &quot;10.0.12.2&quot;)</code> from before. <code>route.distance</code> says what the number is, where <code>route[0]</code> leaves you to remember it. The line that starts with <code>@</code> asks Python to write the code that fills in and prints the fields.</p>
+<p><code>slots=True</code> closes the list of fields, so a misspelt <code>route.metrc = 5</code> stops with an <code>AttributeError</code>. Without it, Python would create a new field called <code>metrc</code>.</p>
+<p>The types, such as <code>int</code>, are notes for people and for tools that check code. Python itself doesn’t enforce them: <code>Route(&quot;10.1.0.0/16&quot;, &quot;10.0.12.2&quot;, &quot;110&quot;)</code> is accepted, with a distance that is text. Convert values when you parse them.</p>
+<p>A dataclass can also replace a tuple as a key. With <code>@dataclass(frozen=True)</code>, its fields can’t be changed after it is created, and that makes it hashable as long as its values are.</p>
+<p>A class can also have functions of its own, called methods. The <a href="/protocols/python-oop/">Python OOP</a> dive explains them.</p>
+<h2 id="ready-made-structures-in-the-standard-library">Ready-made structures in the standard library</h2>
+<p>The module <code>collections</code> has three structures that save you code you would otherwise write by hand.</p>
+<h3 id="counter-how-often-something-occurs">Counter: how often something occurs</h3>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> collections </span><span style="color:#A0111F">import</span><span style="color:#010409"> Counter</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">flaps </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;Gi1/0/7&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/7&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/7&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/9&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">counts </span><span style="color:#A0111F">=</span><span style="color:#010409"> Counter(flaps)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(counts.most_common(</span><span style="color:#023B95">2</span><span style="color:#010409">))    </span><span style="color:#59636E"># [(&#39;Gi1/0/7&#39;, 3), (&#39;Gi1/0/3&#39;, 2)]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(counts[</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">])        </span><span style="color:#59636E"># 0</span></span></code></pre>
+<p>A <code>Counter</code> is a dictionary with the counting built in. A key that was never counted gives 0 instead of a <code>KeyError</code>.</p>
+<h3 id="defaultdict-group-without-checking-first">defaultdict: group without checking first</h3>
+<p>You give <code>defaultdict</code> a function, and it calls that function to create a value whenever a key is new. With <code>list</code>, every new key starts with an empty list:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> collections </span><span style="color:#A0111F">import</span><span style="color:#010409"> defaultdict</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">ports_in </span><span style="color:#A0111F">=</span><span style="color:#010409"> defaultdict(</span><span style="color:#023B95">list</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> port </span><span style="color:#A0111F">in</span><span style="color:#010409"> ports:</span></span>
+<span class="line"><span style="color:#010409">    ports_in[port[</span><span style="color:#032563">&quot;vlan&quot;</span><span style="color:#010409">]].append(port[</span><span style="color:#032563">&quot;name&quot;</span><span style="color:#010409">])</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(ports_in[</span><span style="color:#023B95">10</span><span style="color:#010409">])       </span><span style="color:#59636E"># [&#39;Gi1/0/1&#39;]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">99</span><span style="color:#A0111F"> in</span><span style="color:#010409"> ports_in)     </span><span style="color:#59636E"># False</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(ports_in[</span><span style="color:#023B95">99</span><span style="color:#010409">])       </span><span style="color:#59636E"># []</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">99</span><span style="color:#A0111F"> in</span><span style="color:#010409"> ports_in)     </span><span style="color:#59636E"># True</span></span></code></pre>
+<p>Look at the last three lines. Reading VLAN 99 created it. If you only want to know whether a key exists, use <code>in</code> or <code>get</code>, or VLANs that don’t exist will turn up in your report.</p>
+<h3 id="deque-keep-the-last-few">deque: keep the last few</h3>
+<p>A <strong>deque</strong>, pronounced “deck”, is a list that is fast at both ends. With <code>maxlen</code> it drops the oldest item when a new one arrives, just as the logging buffer of a router does:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> collections </span><span style="color:#A0111F">import</span><span style="color:#010409"> deque</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">recent </span><span style="color:#A0111F">=</span><span style="color:#010409"> deque(</span><span style="color:#702C00">maxlen</span><span style="color:#A0111F">=</span><span style="color:#023B95">3</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> message </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;link down&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;link up&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;OSPF down&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;OSPF up&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#010409">    recent.append(message)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">list</span><span style="color:#010409">(recent))    </span><span style="color:#59636E"># [&#39;link up&#39;, &#39;OSPF down&#39;, &#39;OSPF up&#39;]</span></span></code></pre>
+<p>It uses the same small amount of memory after ten messages and after ten million, so it suits a script that watches a log all day.</p>
+<h2 id="stacks-and-queues-what-to-handle-next">Stacks and queues: what to handle next</h2>
+<p>Some scripts collect work as they go. The question is then which item to take next, and there are two simple answers. A <strong>stack</strong> gives you the newest item first. A <strong>queue</strong> gives you the oldest.</p>
+<h3 id="stack-remember-where-you-are">Stack: remember where you are</h3>
+<p>A list works as a stack. <code>append</code> puts an item on top, and <code>pop</code> takes the top one off again.</p>
+<p>You need one when things are nested, as in a Junos configuration. Each <code>{</code> opens a level and each <code>}</code> closes the level that was opened last. If we keep the open levels on a stack, we always know where a line belongs, and can write it as a <code>set</code> command:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">config </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#032563">interfaces {</span></span>
+<span class="line"><span style="color:#032563">    ge-0/0/1 {</span></span>
+<span class="line"><span style="color:#032563">        description uplink;</span></span>
+<span class="line"><span style="color:#032563">        mtu 9000;</span></span>
+<span class="line"><span style="color:#032563">    }</span></span>
+<span class="line"><span style="color:#032563">    ge-0/0/2 {</span></span>
+<span class="line"><span style="color:#032563">        disable;</span></span>
+<span class="line"><span style="color:#032563">    }</span></span>
+<span class="line"><span style="color:#032563">}</span></span>
+<span class="line"><span style="color:#032563">&quot;&quot;&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">levels </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> config.splitlines():</span></span>
+<span class="line"><span style="color:#010409">    line </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.strip()</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> line.endswith(</span><span style="color:#032563">&quot;{&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">        levels.append(line.removesuffix(</span><span style="color:#032563">&quot; {&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#A0111F">    elif</span><span style="color:#010409"> line </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;}&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">        levels.pop()</span></span>
+<span class="line"><span style="color:#A0111F">    elif</span><span style="color:#010409"> line:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;set&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot; &quot;</span><span style="color:#010409">.join(levels), line.removesuffix(</span><span style="color:#032563">&quot;;&quot;</span><span style="color:#010409">))</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>set interfaces ge-0/0/1 description uplink</span></span>
+<span class="line"><span>set interfaces ge-0/0/1 mtu 9000</span></span>
+<span class="line"><span>set interfaces ge-0/0/2 disable</span></span></code></pre>
+<p>When the loop reaches the first <code>}</code>, the stack holds <code>interfaces</code> and <code>ge-0/0/1</code>. <code>pop</code> removes ge-0/0/1, so that ge-0/0/2 takes its place under <code>interfaces</code>.</p>
+<h3 id="queue-discover-a-network">Queue: discover a network</h3>
+<p>For a queue, use a deque: <code>append</code> adds at the end, and <code>popleft</code> takes from the front. A list can do this too, with <code>pop(0)</code>, but then every other item has to move up by one, which gets slow with a long list.<sup><a href="#user-content-fn-linked" id="user-content-fnref-linked" data-footnote-ref="true" aria-describedby="footnote-label">5</a></sup></p>
+<p>Suppose we know one switch and want to find all the others. We ask it for its LLDP neighbours, ask those for theirs, and so on. In a real script, <code>lldp[here]</code> would be a call to the device:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">lldp </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;core1&quot;</span><span style="color:#010409">: [</span><span style="color:#032563">&quot;dist1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;dist2&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">    &quot;dist1&quot;</span><span style="color:#010409">: [</span><span style="color:#032563">&quot;core1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">    &quot;dist2&quot;</span><span style="color:#010409">: [</span><span style="color:#032563">&quot;core1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw1&quot;</span><span style="color:#010409">: [</span><span style="color:#032563">&quot;dist1&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#032563">    &quot;sw2&quot;</span><span style="color:#010409">: [</span><span style="color:#032563">&quot;dist1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;dist2&quot;</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">hops </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;core1&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">0</span><span style="color:#010409">}</span></span>
+<span class="line"><span style="color:#010409">queue </span><span style="color:#A0111F">=</span><span style="color:#010409"> deque([</span><span style="color:#032563">&quot;core1&quot;</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#A0111F">while</span><span style="color:#010409"> queue:</span></span>
+<span class="line"><span style="color:#010409">    here </span><span style="color:#A0111F">=</span><span style="color:#010409"> queue.popleft()</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> neighbour </span><span style="color:#A0111F">in</span><span style="color:#010409"> lldp[here]:</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> neighbour </span><span style="color:#A0111F">not</span><span style="color:#A0111F"> in</span><span style="color:#010409"> hops:</span></span>
+<span class="line"><span style="color:#010409">            hops[neighbour] </span><span style="color:#A0111F">=</span><span style="color:#010409"> hops[here] </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 1</span></span>
+<span class="line"><span style="color:#010409">            queue.append(neighbour)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(hops)</span></span>
+<span class="line"><span style="color:#59636E"># {&#39;core1&#39;: 0, &#39;dist1&#39;: 1, &#39;dist2&#39;: 1, &#39;sw1&#39;: 2, &#39;sw2&#39;: 2}</span></span></code></pre>
+<p><code>while queue</code> repeats until the queue is empty. The dictionary <code>hops</code> has two jobs. It stores the result, and it shows which switches have been found already. Without that check, core1 and dist1 would keep adding each other and the loop would never end.</p>
+<p>Because the queue takes the oldest first, the script finishes everything one hop away before it goes on to two hops. So the first number it finds for a switch is also the lowest. This is called a <strong>breadth-first search</strong>.</p>
+<h2 id="trees-data-with-levels">Trees: data with levels</h2>
+<p>A <strong>tree</strong> starts at one point, the root, and every other point hangs below exactly one parent. A configuration is a tree, and so is the answer of most APIs. The nested dictionaries from before are how Python holds one.</p>
+<h3 id="compare-two-trees">Compare two trees</h3>
+<p>To compare a device with its intended configuration, we want to know which values differ, however deep they are. A function can go down a tree by calling itself for each level below. This is called <strong>recursion</strong>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> leaves</span><span style="color:#010409">(data, path</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#A0111F"> not</span><span style="color:#512598"> isinstance</span><span style="color:#010409">(data, </span><span style="color:#023B95">dict</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> [(path, data)]</span></span>
+<span class="line"><span style="color:#010409">    found </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> key, value </span><span style="color:#A0111F">in</span><span style="color:#010409"> data.items():</span></span>
+<span class="line"><span style="color:#010409">        found.extend(leaves(value, </span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">path</span><span style="color:#A0111F">}</span><span style="color:#032563">/</span><span style="color:#A0111F">{</span><span style="color:#010409">key</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> found</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">intended </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;ntp&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;server&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.0.0.10&quot;</span><span style="color:#010409">}, </span><span style="color:#032563">&quot;snmp&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;location&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Dublin&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;port&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">161</span><span style="color:#010409">}}</span></span>
+<span class="line"><span style="color:#010409">running </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;ntp&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;server&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.9.9.9&quot;</span><span style="color:#010409">}, </span><span style="color:#032563">&quot;snmp&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;location&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;Dublin&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;port&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">161</span><span style="color:#010409">}}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> path, value </span><span style="color:#A0111F">in</span><span style="color:#010409"> leaves(intended):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(path, value)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>/ntp/server 10.0.0.10</span></span>
+<span class="line"><span>/snmp/location Dublin</span></span>
+<span class="line"><span>/snmp/port 161</span></span></code></pre>
+<p>A value that isn’t a dictionary is a <strong>leaf</strong>, a point with nothing below it, and the function returns it with its path. For a dictionary, it calls itself with each value and collects what comes back. <code>extend</code> adds all items of one list to another.</p>
+<p>Now each configuration is a flat list of tuples, and sets can compare them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">set</span><span style="color:#010409">(leaves(intended)) </span><span style="color:#A0111F">-</span><span style="color:#023B95"> set</span><span style="color:#010409">(leaves(running)))</span></span>
+<span class="line"><span style="color:#59636E"># {(&#39;/ntp/server&#39;, &#39;10.0.0.10&#39;)}</span></span></code></pre>
+<p>This treats a list inside the data as one leaf, and a list isn’t hashable. If your data has lists, turn them into tuples in the first <code>return</code>, or decide which field identifies each entry.</p>
+<h3 id="trie-the-longest-matching-prefix">Trie: the longest matching prefix</h3>
+<p>A <strong>trie</strong> is a tree in which the path from the root spells the key. For a routing table, each step down is one bit of the prefix. To find the route for an address, follow its bits from the root and remember the last route you passed. That is the longest match, because every step down makes the prefix longer.</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 340" role="img" aria-labelledby="pt-title pt-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pt-title">Longest prefix match in a trie</title>
+<desc id="pt-desc">The root holds the default route. Eight bits below it is 10.0.0.0/8, and eight bits below that is 10.1.0.0/16. The lookup for 10.1.7.7 ends at 10.1.0.0/16. The lookup for 10.9.0.1 ends at 10.0.0.0/8, because the branch for its next bits doesn't exist.</desc>
+<defs>
+<marker id="pt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-node" x="16" y="16" width="220" height="56" rx="8"/>
+<text class="d-t d-mono" x="32" y="39">0.0.0.0/0</text><text class="d-s" x="32" y="59">next hop 10.0.12.2</text>
+<line class="d-msg" x1="126" y1="72" x2="126" y2="138" marker-end="url(#pt-a)"/>
+<text class="d-s d-mono" x="140" y="103">00001010</text><text class="d-s" x="140" y="121">the first 8 bits, 10</text>
+<rect class="d-node" x="16" y="140" width="220" height="56" rx="8"/>
+<text class="d-t d-mono" x="32" y="163">10.0.0.0/8</text><text class="d-s" x="32" y="183">next hop 10.0.13.2</text>
+<line class="d-msg" x1="126" y1="196" x2="126" y2="262" marker-end="url(#pt-a)"/>
+<text class="d-s d-mono" x="140" y="227">00000001</text><text class="d-s" x="140" y="245">the next 8 bits, 1</text>
+<rect class="d-node-hi" x="16" y="264" width="220" height="56" rx="8"/>
+<text class="d-t d-mono" x="32" y="287">10.1.0.0/16</text><text class="d-s" x="32" y="307">next hop 10.0.14.2</text>
+<text class="d-t" x="420" y="287">Lookup for 10.1.7.7 ends here</text><text class="d-s" x="420" y="307">/16 is the longest match</text>
+<line class="d-msg" x1="410" y1="292" x2="240" y2="292" marker-end="url(#pt-a)"/>
+<text class="d-t" x="420" y="163">Lookup for 10.9.0.1 ends here</text><text class="d-s" x="420" y="183">no branch for the bits 00001001</text>
+<line class="d-msg" x1="410" y1="168" x2="240" y2="168" marker-end="url(#pt-a)"/>
+</svg>
+</div><figcaption><p><strong>Three routes in a trie.</strong> The lookup for 10.1.7.7 passes all three and uses the last. The lookup for 10.9.0.1 leaves the path below 10.0.0.0/8, because there is no branch for its next bits.</p></figcaption></figure>
+<p>Each point is a dictionary with up to two branches, <code>&quot;0&quot;</code> and <code>&quot;1&quot;</code>, and a next hop if a route ends there:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> to_bits</span><span style="color:#010409">(address, length</span><span style="color:#A0111F">=</span><span style="color:#023B95">32</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">int</span><span style="color:#010409">(address)</span><span style="color:#A0111F">:032b}</span><span style="color:#032563">&quot;</span><span style="color:#010409">[:length]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> add_route</span><span style="color:#010409">(trie, prefix, next_hop):</span></span>
+<span class="line"><span style="color:#010409">    network </span><span style="color:#A0111F">=</span><span style="color:#010409"> ip_network(prefix)</span></span>
+<span class="line"><span style="color:#010409">    point </span><span style="color:#A0111F">=</span><span style="color:#010409"> trie</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> bit </span><span style="color:#A0111F">in</span><span style="color:#010409"> to_bits(network.network_address, network.prefixlen):</span></span>
+<span class="line"><span style="color:#010409">        point </span><span style="color:#A0111F">=</span><span style="color:#010409"> point.setdefault(bit, {})</span></span>
+<span class="line"><span style="color:#010409">    point[</span><span style="color:#032563">&quot;next_hop&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#010409"> next_hop</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> find_route</span><span style="color:#010409">(trie, address):</span></span>
+<span class="line"><span style="color:#010409">    point </span><span style="color:#A0111F">=</span><span style="color:#010409"> trie</span></span>
+<span class="line"><span style="color:#010409">    best </span><span style="color:#A0111F">=</span><span style="color:#010409"> point.get(</span><span style="color:#032563">&quot;next_hop&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> bit </span><span style="color:#A0111F">in</span><span style="color:#010409"> to_bits(ip_address(address)):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> bit </span><span style="color:#A0111F">not</span><span style="color:#A0111F"> in</span><span style="color:#010409"> point:</span></span>
+<span class="line"><span style="color:#A0111F">            break</span></span>
+<span class="line"><span style="color:#010409">        point </span><span style="color:#A0111F">=</span><span style="color:#010409"> point[bit]</span></span>
+<span class="line"><span style="color:#010409">        best </span><span style="color:#A0111F">=</span><span style="color:#010409"> point.get(</span><span style="color:#032563">&quot;next_hop&quot;</span><span style="color:#010409">, best)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> best</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">trie </span><span style="color:#A0111F">=</span><span style="color:#010409"> {}</span></span>
+<span class="line"><span style="color:#010409">add_route(trie, </span><span style="color:#032563">&quot;0.0.0.0/0&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.12.2&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">add_route(trie, </span><span style="color:#032563">&quot;10.0.0.0/8&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.2&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">add_route(trie, </span><span style="color:#032563">&quot;10.1.0.0/16&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.14.2&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(find_route(trie, </span><span style="color:#032563">&quot;10.1.7.7&quot;</span><span style="color:#010409">))     </span><span style="color:#59636E"># 10.0.14.2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(find_route(trie, </span><span style="color:#032563">&quot;10.9.0.1&quot;</span><span style="color:#010409">))     </span><span style="color:#59636E"># 10.0.13.2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(find_route(trie, </span><span style="color:#032563">&quot;192.0.2.1&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># 10.0.12.2</span></span></code></pre>
+<p>In the f-string, <code>032b</code> writes the address as 32 binary digits. A lookup takes at most 32 steps for IPv4, whether the table has three routes or a million.</p>
+<p>For a few hundred prefixes, a loop over a list with <code>ip_network</code> is simpler and fast enough. The trie pays off when a script looks up many addresses in a large table, such as flow records in a full BGP table. Linux keeps its IPv4 routes in a compressed form of the same structure.<sup><a href="#user-content-fn-trie" id="user-content-fnref-trie" data-footnote-ref="true" aria-describedby="footnote-label">6</a></sup> A switch chip can compare all rows of its table at once instead, as <a href="/protocols/packet/tables/#finding-a-route-tcam">chapter 4 of Life of a packet</a> explains.</p>
+<h2 id="a-topology-as-a-graph">A topology as a graph</h2>
+<p>A network of routers and links is a <strong>graph</strong>: points, and lines between them. Unlike a tree, it can have several paths to the same point. A dictionary of dictionaries can hold it. The outer key is a router, the inner keys are what it connects to, and the values are the costs.</p>
+<p>This is area 0 of our <a href="/protocols/ospf/spf/">OSPF deep dive</a>. R1, R2 and R3 share a LAN, and R4 is behind R2 and R3:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">topology </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;r1&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;lan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">10</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#032563">    &quot;r2&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;lan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r4&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">50</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#032563">    &quot;r3&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;lan&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r4&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">20</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#032563">    &quot;r4&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">50</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r3&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">20</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#032563">    &quot;lan&quot;</span><span style="color:#010409">: {</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#032563">&quot;r3&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">0</span><span style="color:#010409">},</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(topology[</span><span style="color:#032563">&quot;r3&quot;</span><span style="color:#010409">][</span><span style="color:#032563">&quot;r4&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># 20</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">list</span><span style="color:#010409">(topology[</span><span style="color:#032563">&quot;r2&quot;</span><span style="color:#010409">]))    </span><span style="color:#59636E"># [&#39;lan&#39;, &#39;r4&#39;]</span></span></code></pre>
+<p>With the network in this shape, we can calculate the lowest cost from one router to all others, as OSPF does. The search is like the one for LLDP neighbours, except that it always continues with the cheapest point instead of the oldest. A queue that gives you the smallest item first is a <strong>priority queue</strong>. The module <code>heapq</code> makes one from a list, which is then called a <strong>heap</strong>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> heapq</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> lowest_costs</span><span style="color:#010409">(topology, start):</span></span>
+<span class="line"><span style="color:#010409">    final </span><span style="color:#A0111F">=</span><span style="color:#010409"> {}</span></span>
+<span class="line"><span style="color:#010409">    candidates </span><span style="color:#A0111F">=</span><span style="color:#010409"> [(</span><span style="color:#023B95">0</span><span style="color:#010409">, start)]</span></span>
+<span class="line"><span style="color:#A0111F">    while</span><span style="color:#010409"> candidates:</span></span>
+<span class="line"><span style="color:#010409">        cost, here </span><span style="color:#A0111F">=</span><span style="color:#010409"> heapq.heappop(candidates)</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> here </span><span style="color:#A0111F">in</span><span style="color:#010409"> final:</span></span>
+<span class="line"><span style="color:#A0111F">            continue</span></span>
+<span class="line"><span style="color:#010409">        final[here] </span><span style="color:#A0111F">=</span><span style="color:#010409"> cost</span></span>
+<span class="line"><span style="color:#A0111F">        for</span><span style="color:#010409"> neighbour, link_cost </span><span style="color:#A0111F">in</span><span style="color:#010409"> topology[here].items():</span></span>
+<span class="line"><span style="color:#010409">            heapq.heappush(candidates, (cost </span><span style="color:#A0111F">+</span><span style="color:#010409"> link_cost, neighbour))</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> final</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(lowest_costs(topology, </span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#59636E"># {&#39;r1&#39;: 0, &#39;lan&#39;: 10, &#39;r2&#39;: 10, &#39;r3&#39;: 10, &#39;r4&#39;: 30}</span></span></code></pre>
+<p>R4 costs 30, the same result as in the chapter that works it out by hand. Let’s see what each structure does here:</p>
+<ul>
+<li><code>topology</code>, a dictionary of dictionaries, gives the neighbours of a point and the cost of each link.</li>
+<li>Each candidate is a tuple with the cost first, so the heap puts the lowest cost first.</li>
+<li><code>candidates</code> is an ordinary list. <code>heappush</code> and <code>heappop</code> arrange it so that the smallest item is always first.</li>
+<li><code>final</code> is a dictionary. It holds the results, and <code>here in final</code> tells us quickly whether a point is already done.</li>
+</ul>
+<p>R4 becomes a candidate twice, at 60 through R2 and at 30 through R3. The 30 comes out first and is final. When the 60 comes out, R4 is already in <code>final</code>, and <code>continue</code> skips it.</p>
+<p>To see what a failure does, copy the topology, delete a link in both directions and calculate again. The copy has to be deep, because the links are in the inner dictionaries:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">broken </span><span style="color:#A0111F">=</span><span style="color:#010409"> deepcopy(topology)</span></span>
+<span class="line"><span style="color:#A0111F">del</span><span style="color:#010409"> broken[</span><span style="color:#032563">&quot;r3&quot;</span><span style="color:#010409">][</span><span style="color:#032563">&quot;r4&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#A0111F">del</span><span style="color:#010409"> broken[</span><span style="color:#032563">&quot;r4&quot;</span><span style="color:#010409">][</span><span style="color:#032563">&quot;r3&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(lowest_costs(broken, </span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">)[</span><span style="color:#032563">&quot;r4&quot;</span><span style="color:#010409">])    </span><span style="color:#59636E"># 60</span></span></code></pre>
+<h2 id="mistakes-that-give-no-error">Mistakes that give no error</h2>
+<p>These are the ones from this page that leave the script running with wrong data:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Probable cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A change to one device appears on others</td>
+<td>two names for one value, or a shallow copy</td>
+<td><code>deepcopy</code> the template</td>
+</tr>
+<tr>
+<td>Fewer entries than the device shows</td>
+<td>the key wasn’t unique</td>
+<td>add the VLAN, VRF or hostname to the key</td>
+</tr>
+<tr>
+<td>Some items are skipped</td>
+<td>the loop removes items from its own list</td>
+<td>build a new list</td>
+</tr>
+<tr>
+<td>Every VLAN is reported as missing</td>
+<td>one set holds integers and the other strings</td>
+<td>convert when you parse</td>
+</tr>
+<tr>
+<td>Entries that no device has</td>
+<td>a read from a <code>defaultdict</code> created them</td>
+<td>ask with <code>in</code> or <code>get</code></td>
+</tr>
+<tr>
+<td>A comparison with text is never true</td>
+<td>the value is <code>bytes</code></td>
+<td><code>decode()</code> it when it arrives</td>
+</tr>
+<tr>
+<td>A variable is suddenly <code>None</code></td>
+<td><code>names = names.sort()</code></td>
+<td>use <code>sorted(names)</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="which-structure-to-use">Which structure to use</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you need</th>
+<th>Structure</th>
+<th>Network example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keep things in order</td>
+<td>list</td>
+<td>lines of an access list, hops of a path</td>
+</tr>
+<tr>
+<td>Keep very many numbers of one type</td>
+<td><code>array</code></td>
+<td>counter readings of thousands of interfaces</td>
+</tr>
+<tr>
+<td>Read or build packets</td>
+<td><code>bytes</code></td>
+<td>the fields of a header</td>
+</tr>
+<tr>
+<td>Several values as one key, or compared in order</td>
+<td>tuple</td>
+<td>VLAN and MAC address, distance and metric</td>
+</tr>
+<tr>
+<td>Find something by name</td>
+<td>dictionary</td>
+<td>port by MAC address, device by hostname</td>
+</tr>
+<tr>
+<td>Compare two groups, or remove duplicates</td>
+<td>set</td>
+<td>VLANs in the design and on the switch</td>
+</tr>
+<tr>
+<td>Count</td>
+<td><code>Counter</code></td>
+<td>flaps per interface</td>
+</tr>
+<tr>
+<td>Group</td>
+<td><code>defaultdict(list)</code></td>
+<td>ports per VLAN</td>
+</tr>
+<tr>
+<td>Keep the most recent</td>
+<td><code>deque</code> with <code>maxlen</code></td>
+<td>the last log messages</td>
+</tr>
+<tr>
+<td>Records with known fields</td>
+<td>dataclass</td>
+<td>a route or an interface in your own code</td>
+</tr>
+<tr>
+<td>The newest first</td>
+<td>list as a stack, <code>append</code> and <code>pop</code></td>
+<td>open levels of a configuration</td>
+</tr>
+<tr>
+<td>The oldest first</td>
+<td><code>deque</code> as a queue, <code>append</code> and <code>popleft</code></td>
+<td>switches still to be discovered</td>
+</tr>
+<tr>
+<td>The smallest first</td>
+<td><code>heapq</code></td>
+<td>the cheapest path so far</td>
+</tr>
+<tr>
+<td>Data with levels</td>
+<td>nested dictionaries, a tree</td>
+<td>a configuration, the answer of an API</td>
+</tr>
+<tr>
+<td>The longest matching prefix, many times</td>
+<td>trie</td>
+<td>next hops for flow records</td>
+</tr>
+<tr>
+<td>A network with its links</td>
+<td>dictionary of dictionaries</td>
+<td>topology with costs</td>
+</tr>
+</tbody>
+</table></div>
+<p>If you aren’t sure, start with a list of dictionaries, because it is easy to read and to print. Change it when the script starts to search it.</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation on <a href="https://docs.python.org/3/tutorial/datastructures.html">data structures</a>, <a href="https://docs.python.org/3/library/collections.html">collections</a>, <a href="https://docs.python.org/3/library/dataclasses.html">dataclasses</a>, <a href="https://docs.python.org/3/library/copy.html">copy</a> and <a href="https://docs.python.org/3/library/heapq.html">heapq</a>.</li>
+<li>The Python documentation on <a href="https://docs.python.org/3/library/array.html">array</a> and <a href="https://docs.python.org/3/library/stdtypes.html#binary-sequence-types-bytes-bytearray-memoryview">bytes</a>.</li>
+<li>The Linux kernel documentation on <a href="https://docs.kernel.org/networking/fib_trie.html">the trie behind its IPv4 routes</a>.</li>
+<li>IEEE 802.1Q defines the VLAN tag, and RFC 2863 defines <code>ifHCInOctets</code>.</li>
+<li><a href="https://docs.python.org/3.14/builtins/time-complexity.html">Time complexity of operations on built-in types</a>, also in the Python documentation, lists how the cost of each operation grows with size.</li>
+<li>RFC 5424, section 6.2.1, defines the syslog severities.</li>
+<li>Every example on this page runs on Python 3.13. The lookup times and memory sizes come from one computer and will differ on yours.</li>
+</ul>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-mixed">
+<p>This key ignores the letters, so Gi1/0/1 and Te1/0/1 count as equal. If a switch has both, return the letters as well: <code>(re.match(r&quot;\D+&quot;, name).group(), port_numbers(name))</code>. <a href="#user-content-fnref-mixed" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-numpy">
+<p>NumPy, a library outside the standard one, also has arrays, and it calculates with all their values in one operation. It is worth learning for large sets of measurements. <a href="#user-content-fnref-numpy" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-byteorder">
+<p>From Python 3.11, <code>int.from_bytes</code> uses this order by default. In older versions, write <code>int.from_bytes(tag[2:4], &quot;big&quot;)</code>. For a header with many fields, the module <code>struct</code> reads all of them in one call. <a href="#user-content-fnref-byteorder" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-distance">
+<p>110 for OSPF and 120 for RIP are Cisco’s defaults. Other vendors use other numbers. Junos calls the value a route preference and gives OSPF 10. <a href="#user-content-fnref-distance" data-footnote-backref aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-linked">
+<p>In courses on algorithms, a queue is often built from a <strong>linked list</strong>, where each item refers to the next one. You don’t need to write one in Python, because <code>deque</code> does that job. <a href="#user-content-fnref-linked" data-footnote-backref aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-trie">
+<p>It is called an LC-trie. It skips bits where there is no choice to make, so a lookup needs far fewer steps than 32. <a href="#user-content-fnref-trie" data-footnote-backref aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/sorting/">Next chapter<strong>Sorting</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/scope/">6. Variable scope</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

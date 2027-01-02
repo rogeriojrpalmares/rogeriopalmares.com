@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TCP deep dive | Rogerio Palmares</title><meta name="description" content="TCP explained with captures and measurements: header and options, states, acknowledgements, retransmission timers, SACK, receive window, Reno, CUBIC, BBR and ECN, and what limits throughput."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/tcp/"><meta property="og:title" content="TCP deep dive"><meta property="og:description" content="TCP explained with captures and measurements: header and options, states, acknowledgements, retransmission timers, SACK, receive window, Reno, CUBIC, BBR and ECN, and what limits throughput."><meta property="og:url" content="https://rogeriopalmares.com/protocols/tcp/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"TCP deep dive","headline":"TCP deep dive","description":"TCP explained with captures and measurements: header and options, states, acknowledgements, retransmission timers, SACK, receive window, Reno, CUBIC, BBR and ECN, and what limits throughput.","url":"https://rogeriopalmares.com/protocols/tcp/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking" aria-current="true">Networking</a><a href="/#security">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="wrap page-head"><p class="meta kind">Deep dive, 9 chapters</p><h1 class="giant">TCP</h1><p class="lede">TCP turns a network that loses and reorders packets into a complete stream of bytes. These nine chapters start with the whole idea, then take it one step at a time with real connections, from the first SYN to the reasons why a transfer is slow.</p></div><section class="wrap subject" aria-labelledby="chapters"><h2 id="chapters">Chapters</h2><ol class="chapters" role="list"><li><span aria-hidden="true">1</span><div><a href="/protocols/tcp/overview/">How TCP works</a><p>Byte stream and segments, sequence and acknowledgement numbers, the life of a connection, round-trip time, bytes in flight, receive window and congestion window.</p></div></li><li><span aria-hidden="true">2</span><div><a href="/protocols/tcp/segment/">The TCP header</a><p>Ports and the four values that identify a connection, sequence and acknowledgement numbers, initial sequence number, flags, window, checksum and pseudo-header.</p></div></li><li><span aria-hidden="true">3</span><div><a href="/protocols/tcp/connection/">Opening and closing a connection</a><p>Three-way handshake, MSS, SACK, timestamp and window scale options, connection states, FIN and TIME-WAIT, repeated SYNs, SYN and accept queues, SYN cookies, RST.</p></div></li><li><span aria-hidden="true">4</span><div><a href="/protocols/tcp/acks/">Sending and acknowledging</a><p>Sliding window, cumulative acknowledgements, delayed acknowledgements, Nagle’s algorithm and TCP_NODELAY, keepalive.</p></div></li><li><span aria-hidden="true">5</span><div><a href="/protocols/tcp/timers/">The retransmission timer</a><p>RTO calculation from average round-trip time and variation, lower limits, Karn’s algorithm, exponential backoff, and the time until TCP gives up.</p></div></li><li><span aria-hidden="true">6</span><div><a href="/protocols/tcp/loss/">Finding and repairing a loss</a><p>Duplicate acknowledgements, fast retransmit, SACK blocks, RACK, tail loss probe, D-SACK and spurious retransmissions.</p></div></li><li><span aria-hidden="true">7</span><div><a href="/protocols/tcp/window/">The receive window</a><p>Receive buffer and flow control, zero window, window update, window probes and persist timer, silly window syndrome, window scale, receive buffer autotuning.</p></div></li><li><span aria-hidden="true">8</span><div><a href="/protocols/tcp/congestion/">Congestion control</a><p>Congestion window, slow start, congestion avoidance, fast recovery, Reno and its sawtooth, fairness, CUBIC, ECN with ECE and CWR, BBR.</p></div></li><li><span aria-hidden="true">9</span><div><a href="/protocols/tcp/speed/">What limits a transfer</a><p>Bandwidth-delay product, window size and maximum throughput, receive buffer limits, the Mathis estimate for loss, bufferbloat, path MTU black holes and MSS clamping, ACK clocking, reading a tcptrace graph.</p></div></li></ol></section><div class="wrap"><div class="prose chapter-prose"><h2 id="before-you-start">Before you start</h2>
+<p>You should know what an IP address, a port and a packet capture are. You don’t need to know TCP, because each chapter explains its own terms.</p>
+<p>If TCP is new to you, read the chapters in order. Each one uses only what the earlier ones explained, and says at the top which of them it builds on. If you are here to solve a problem, chapter 3 helps with a connection that won’t open or won’t close, and chapter 9 with a slow transfer.</p>
+<h2 id="the-example-network">The example network</h2>
+<p>There are two computers, a client and a server. The path between them is a small program that delays packets, limits the speed, and drops or marks chosen packets.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Chapters</th>
+<th>The path</th>
+<th>What happens on it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 to 7</td>
+<td>round trip of 40 ms, no speed limit</td>
+<td>dropped or delayed chosen segments</td>
+</tr>
+<tr>
+<td>7</td>
+<td>100 Mb/s, 100 ms</td>
+<td>nothing, to see the receive window grow</td>
+</tr>
+<tr>
+<td>8</td>
+<td>10 Mb/s, 40 ms</td>
+<td>a queue of 50 KB, then a larger one that marks</td>
+</tr>
+<tr>
+<td>8</td>
+<td>100 Mb/s, 100 ms</td>
+<td>a queue of 250 KB</td>
+</tr>
+<tr>
+<td>9</td>
+<td>10 or 100 Mb/s, 40 or 100 ms</td>
+<td>random loss, a deep queue, a size limit</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="where-the-numbers-come-from">Where the numbers come from</h2>
+<p>Both computers run Linux 6.18. The segments were captured on the path between them, and the congestion window was read from the kernel while it was sending.</p>
+<p>Other systems follow the same standards but choose some values differently, such as the shortest timer or how long an acknowledgement may be delayed. Where the text says “Linux”, the value may be different on other systems.</p>
+<p><a href="/assets/captures/tcp.zip">Download the captures</a> (ZIP) and open them in Wireshark beside the text.</p></div></div><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/tcp/overview/">Start with chapter 1<strong>How TCP works</strong></a><p class="next-before">You can read this page without reading another one first.</p></div></nav></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

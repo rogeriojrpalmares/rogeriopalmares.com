@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Conditions and booleans (Python deep dive) | Rogerio Palmares</title><meta name="description" content="Comparisons, if, elif and else, indentation, and, or and not, truthy and falsy values, None, and is compared with ==."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/conditions/"><meta property="og:title" content="Conditions and booleans (Python deep dive)"><meta property="og:description" content="Comparisons, if, elif and else, indentation, and, or and not, truthy and falsy values, None, and is compared with ==."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/conditions/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Conditions and booleans (Python deep dive)","headline":"Conditions and booleans (Python deep dive)","description":"Comparisons, if, elif and else, indentation, and, or and not, truthy and falsy values, None, and is compared with ==.","url":"https://rogeriopalmares.com/protocols/python/conditions/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 3 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans" aria-current="page"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Conditions and booleans</h1><p class="lede">After this chapter you can make a script decide what to do, and avoid the conditions that look right and are always true.</p><p class="needs">Builds on <a href="/protocols/python/strings/">1. Strings</a> and <a href="/protocols/python/numbers/">2. Integers and floats</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#comparisons-give-true-or-false">Comparisons give True or False</a></li><li><a href="#if-elif-and-else">if, elif and else</a></li><li><a href="#combine-conditions">Combine conditions</a></li><li><a href="#values-that-count-as-true-or-false">Values that count as true or false</a></li><li><a href="#a-choice-in-one-line">A choice in one line</a></li><li><a href="#mistakes-to-look-for">Mistakes to look for</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A script that treats every interface in the same way isn’t much use. An <strong>if statement</strong> runs some lines only when a condition holds, for example when an interface is down.</p>
+<h2 id="comparisons-give-true-or-false">Comparisons give True or False</h2>
+<p>A condition is an expression whose answer is <code>True</code> or <code>False</code>. These two values have a type of their own, <code>bool</code>, short for <strong>boolean</strong>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">status </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;down&quot;</span></span>
+<span class="line"><span style="color:#010409">errors </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 120</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(status </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#010409">)     </span><span style="color:#59636E"># False</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(status </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#010409">)     </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(errors </span><span style="color:#A0111F">&gt;</span><span style="color:#023B95"> 100</span><span style="color:#010409">)       </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">1</span><span style="color:#A0111F"> &lt;=</span><span style="color:#023B95"> 4095</span><span style="color:#A0111F"> &lt;=</span><span style="color:#023B95"> 4094</span><span style="color:#010409">)  </span><span style="color:#59636E"># False</span></span></code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>Asks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>==</code>, <code>!=</code></td>
+<td>are they equal, are they different?</td>
+</tr>
+<tr>
+<td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></td>
+<td>which one is larger?</td>
+</tr>
+<tr>
+<td><code>x in y</code></td>
+<td>is <code>x</code> in this string, or one of the values in this list?</td>
+</tr>
+<tr>
+<td><code>x not in y</code></td>
+<td>is it missing there?</td>
+</tr>
+</tbody>
+</table></div>
+<p>One equals sign gives a name to a value, and two compare. The last line of the example checks two limits at once: is the number a VLAN between 1 and 4094?</p>
+<h2 id="if-elif-and-else">if, elif and else</h2>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">status </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;administratively down&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">if</span><span style="color:#010409"> status </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;working&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">elif</span><span style="color:#010409"> status </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;administratively down&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;shut down on purpose&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;needs a look&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;done&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>shut down on purpose</span></span>
+<span class="line"><span>done</span></span></code></pre>
+<p>Python tests the conditions from the top and runs the lines under the first one that is true. The rest is skipped, even if another condition would be true as well. <code>elif</code>, short for “else if”, can appear as often as you need. <code>else</code> has no condition and runs if none of the others did. Both can be left out.</p>
+<h3 id="the-indentation-is-part-of-the-program">The indentation is part of the program</h3>
+<p>Each condition ends with a colon, and the lines that belong to it are moved to the right by four spaces. Where other languages use brackets, Python uses only this <strong>indentation</strong>. <code>print(&quot;done&quot;)</code> starts at the left margin, so it no longer belongs to the <code>if</code> and runs every time.</p>
+<p>If you move a line by mistake, the script may still run and do something else. If the spaces make no sense at all, Python stops with an <code>IndentationError</code> before the first line has run.</p>
+<h2 id="combine-conditions">Combine conditions</h2>
+<p><code>and</code> needs both sides to be true, <code>or</code> needs at least one, and <code>not</code> turns the answer around:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">address </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;10.0.13.1&quot;</span></span>
+<span class="line"><span style="color:#010409">status </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;up&quot;</span></span>
+<span class="line"><span style="color:#010409">protocol </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;down&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">if</span><span style="color:#010409"> address </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;unassigned&quot;</span><span style="color:#A0111F"> and</span><span style="color:#010409"> protocol </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;has an address and isn&#39;t working&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># has an address and isn&#39;t working</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">if</span><span style="color:#A0111F"> not</span><span style="color:#010409"> (status </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#A0111F"> and</span><span style="color:#010409"> protocol </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;up&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;not fully up&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># not fully up</span></span></code></pre>
+<p>If you use <code>and</code> and <code>or</code> in one condition, put brackets around the parts that belong together. Python has a rule for it, that <code>and</code> goes first, but the next reader shouldn’t need to remember it.</p>
+<p>Python stops as soon as the answer is certain. With <code>and</code>, it doesn’t look at the right side if the left side is false. You can use that to test whether something exists before you use it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">fields </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">if</span><span style="color:#512598"> len</span><span style="color:#010409">(fields) </span><span style="color:#A0111F">&gt;</span><span style="color:#023B95"> 1</span><span style="color:#A0111F"> and</span><span style="color:#010409"> fields[</span><span style="color:#023B95">1</span><span style="color:#010409">] </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;unassigned&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;no address&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;nothing to check&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># nothing to check</span></span></code></pre>
+<p>On its own, <code>fields[1]</code> would stop with an <code>IndexError</code>, because the list is empty. Here, Python never gets to it.</p>
+<h3 id="a-condition-that-is-always-true">A condition that is always true</h3>
+<p>This looks like a test for two vendors:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">vendor </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;arista&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">if</span><span style="color:#010409"> vendor </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;cisco&quot;</span><span style="color:#A0111F"> or</span><span style="color:#032563"> &quot;juniper&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;supported&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># supported</span></span></code></pre>
+<p>Arista is neither of the two, so why does it print that? Python reads the condition as two parts, <code>vendor == &quot;cisco&quot;</code> and <code>&quot;juniper&quot;</code>. The second part is a piece of text on its own, and Python counts it as true, as the next section explains. Write the comparison out on both sides, or use <code>in</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">if</span><span style="color:#010409"> vendor </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;cisco&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;juniper&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;supported&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;not supported&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># not supported</span></span></code></pre>
+<h2 id="values-that-count-as-true-or-false">Values that count as true or false</h2>
+<p>A condition doesn’t have to be a comparison. Python accepts any value. These count as false:</p>
+<ul>
+<li><code>False</code> and <code>None</code></li>
+<li>zero, <code>0</code> and <code>0.0</code></li>
+<li>everything that is empty, such as the text <code>&quot;&quot;</code> and the list <code>[]</code></li>
+</ul>
+<p>Every other value of the types so far counts as true. So <code>if</code> with the name of a list asks whether there is anything in it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">down </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;Gi1/0/3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/7&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">if</span><span style="color:#010409"> down:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#512598">len</span><span style="color:#010409">(down)</span><span style="color:#A0111F">}</span><span style="color:#032563"> interfaces are down&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># 2 interfaces are down</span></span>
+<span class="line"><span style="color:#A0111F">else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;all interfaces are up&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<p>This is convenient until 0 or an empty string is a proper value. Here an interface has 0 errors, and the script says that it doesn’t know:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">errors </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">if</span><span style="color:#010409"> errors:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">errors</span><span style="color:#A0111F">}</span><span style="color:#032563"> errors&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;no data&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># no data</span></span></code></pre>
+<p>If you want to know whether there is a value at all, ask for that:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">if</span><span style="color:#010409"> errors </span><span style="color:#A0111F">is</span><span style="color:#A0111F"> not</span><span style="color:#023B95"> None</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">errors</span><span style="color:#A0111F">}</span><span style="color:#032563"> errors&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># 0 errors</span></span></code></pre>
+<h3 id="none-and-the-difference-between-is-and-">None, and the difference between is and ==</h3>
+<p><code>None</code> is Python’s value for “nothing here”. A script can use it for a value it doesn’t have yet, such as the VLAN of a port that hasn’t been read.</p>
+<p><code>==</code> asks whether two values are equal. <code>is</code> asks whether they are one and the same object in memory. Two lists show the difference:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">a </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">b </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">c </span><span style="color:#A0111F">=</span><span style="color:#010409"> a</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(a </span><span style="color:#A0111F">==</span><span style="color:#010409"> b)    </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(a </span><span style="color:#A0111F">is</span><span style="color:#010409"> b)    </span><span style="color:#59636E"># False</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(a </span><span style="color:#A0111F">is</span><span style="color:#010409"> c)    </span><span style="color:#59636E"># True</span></span></code></pre>
+<p>There is only one <code>None</code>, so <code>is None</code> and <code>is not None</code> are the right way to test for it. For text and numbers, always use <code>==</code>.</p>
+<h2 id="a-choice-in-one-line">A choice in one line</h2>
+<p>If a condition only chooses between two values, you can write it as an expression:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 20</span></span>
+<span class="line"><span style="color:#010409">gateway </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;core1&quot;</span><span style="color:#A0111F"> if</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">%</span><span style="color:#023B95"> 2</span><span style="color:#A0111F"> ==</span><span style="color:#023B95"> 0</span><span style="color:#A0111F"> else</span><span style="color:#032563"> &quot;core2&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(gateway)    </span><span style="color:#59636E"># core1</span></span></code></pre>
+<p>Read it from the middle: if the VLAN is even, the value is on the left, otherwise it is on the right.<sup><a href="#user-content-fn-match" id="user-content-fnref-match" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<h2 id="mistakes-to-look-for">Mistakes to look for</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Probable cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The first branch always runs</td>
+<td><code>x == &quot;a&quot; or &quot;b&quot;</code></td>
+<td><code>x in [&quot;a&quot;, &quot;b&quot;]</code></td>
+</tr>
+<tr>
+<td>0 is treated like a missing value</td>
+<td><code>if value</code></td>
+<td><code>if value is not None</code></td>
+</tr>
+<tr>
+<td>A number is never found</td>
+<td>one side is text, <code>&quot;10&quot; == 10</code> is <code>False</code></td>
+<td>convert it with <code>int</code></td>
+</tr>
+<tr>
+<td><code>SyntaxError</code> at an <code>if</code></td>
+<td>one <code>=</code> instead of two, or no colon at the end</td>
+<td><code>==</code>, and <code>:</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="practise">Practise</h2>
+<p>Edit the example with <code>if</code>, <code>elif</code> and <code>else</code>:</p>
+<ol>
+<li>Try it with the status <code>&quot;up&quot;</code>, and then with <code>&quot;err-disabled&quot;</code>.</li>
+<li>Add a branch for <code>&quot;err-disabled&quot;</code> that prints <code>find the cause, then shut and no shut</code>.</li>
+<li>Write a condition that is true for the VLANs 2 to 1001, except for VLAN 99.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/controlflow.html#if-statements">if statements</a>.</li>
+<li>The Python documentation on <a href="https://docs.python.org/3/builtins/stdtypes.html#truth-value-testing">truth value testing</a>, <a href="https://docs.python.org/3/builtins/stdtypes.html#boolean-operations-and-or-not">boolean operations</a> and <a href="https://docs.python.org/3/builtins/stdtypes.html#comparisons">comparisons</a>.</li>
+<li><a href="https://peps.python.org/pep-0008/#programming-recommendations">PEP 8</a> on comparing with <code>None</code>.</li>
+</ul>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-match">
+<p>Python also has a statement called <code>match</code>, since version 3.10. It compares one value with several patterns, and is worth a look when a long row of <code>elif</code> always tests the same variable. The tutorial explains it under <a href="https://docs.python.org/3/tutorial/controlflow.html#match-statements">match statements</a>. <a href="#user-content-fnref-match" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/loops/">Next chapter<strong>Loops</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/numbers/">2. Integers and floats</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

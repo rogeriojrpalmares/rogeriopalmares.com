@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How ZTNA works (ZTNA deep dive) | Rogerio Palmares</title><meta name="description" content="Access to one application instead of the network, the agent, identity provider, broker and connector, one request from start to finish, the two places to enforce policy, and a comparison with a remote-access VPN."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/ztna/overview/"><meta property="og:title" content="How ZTNA works (ZTNA deep dive)"><meta property="og:description" content="Access to one application instead of the network, the agent, identity provider, broker and connector, one request from start to finish, the two places to enforce policy, and a comparison with a remote-access VPN."><meta property="og:url" content="https://rogeriopalmares.com/protocols/ztna/overview/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"How ZTNA works (ZTNA deep dive)","headline":"How ZTNA works (ZTNA deep dive)","description":"Access to one application instead of the network, the agent, identity provider, broker and connector, one request from start to finish, the two places to enforce policy, and a comparison with a remote-access VPN.","url":"https://rogeriopalmares.com/protocols/ztna/overview/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in ZTNA"><p><a href="/protocols/ztna/">ZTNA</a> deep dive, chapter 1 of 8</p><ol role="list"><li><a href="/protocols/ztna/overview/" aria-label="Chapter 1: How ZTNA works" title="How ZTNA works" aria-current="page"><span></span></a></li><li><a href="/protocols/ztna/zero-trust/" aria-label="Chapter 2: Zero trust and NIST SP 800-207" title="Zero trust and NIST SP 800-207"><span></span></a></li><li><a href="/protocols/ztna/identity/" aria-label="Chapter 3: Identity and device posture" title="Identity and device posture"><span></span></a></li><li><a href="/protocols/ztna/broker/" aria-label="Chapter 4: Broker and connector" title="Broker and connector"><span></span></a></li><li><a href="/protocols/ztna/firewall/" aria-label="Chapter 5: Access proxy on a firewall" title="Access proxy on a firewall"><span></span></a></li><li><a href="/protocols/ztna/products/" aria-label="Chapter 6: Four products compared" title="Four products compared"><span></span></a></li><li><a href="/protocols/ztna/sessions/" aria-label="Chapter 7: Checks during a session, and logs" title="Checks during a session, and logs"><span></span></a></li><li><a href="/protocols/ztna/design/" aria-label="Chapter 8: Limits and troubleshooting" title="Limits and troubleshooting"><span></span></a></li></ol></nav><h1 class="big">How ZTNA works</h1><p class="lede">After this chapter you can name the parts of a ZTNA service, follow one request through them, and say what changes when it replaces a remote-access VPN.</p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#why-a-vpn-gives-more-than-the-user-needs">Why a VPN gives more than the user needs</a></li><li><a href="#the-parts-of-a-ztna-service">The parts of a ZTNA service</a></li><li><a href="#one-request-from-start-to-finish">One request from start to finish</a></li><li><a href="#two-places-to-enforce-the-policy">Two places to enforce the policy</a></li><li><a href="#what-changes-compared-with-a-vpn">What changes compared with a VPN</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p><strong>Zero trust network access (ZTNA)</strong> lets a user open a named application without connecting the user’s computer to the network that the application is on. Each request is checked against who the user is and what state the computer is in. What isn’t allowed by a policy is refused.</p>
+<h2 id="why-a-vpn-gives-more-than-the-user-needs">Why a VPN gives more than the user needs</h2>
+<p>A remote-access VPN connects a computer to a network. The user signs in to a concentrator, the computer gets an address, and from then on it can send packets to whatever the routes and firewall rules behind the concentrator allow.</p>
+<p>Suppose Anna works from home and needs one web application, <code>app.example.internal</code>, on the server 10.0.20.15. If the VPN gives her computer a route to 10.0.0.0/8 and the rules are broad, she can also send packets to every other server in that range. So can malware on her computer. An attacker who moves from one compromised machine to the next in this way makes a <strong>lateral movement</strong>.</p>
+<p>You can write narrow rules for a VPN. But they are written for addresses, and someone has to keep them in line with who needs what. ZTNA starts from the other side: nothing is reachable, and a policy opens one application to one group of users.</p>
+<h2 id="the-parts-of-a-ztna-service">The parts of a ZTNA service</h2>
+<p>Most designs have these parts:</p>
+<ul>
+<li>The <strong>agent</strong> is a program on the user’s computer. It recognises traffic for a protected application and sends it to the ZTNA service. It also reports the state of the computer, called its <strong>posture</strong>, such as the operating system version or whether antivirus is running.</li>
+<li>The <strong>identity provider (IdP)</strong> signs the user in. The ZTNA service trusts its answer and doesn’t keep passwords of its own.</li>
+<li>The <strong>broker</strong> receives every request, compares it with the policy and decides. If the request is allowed, the broker joins the user’s half of the session to the application’s half.</li>
+<li>The <strong>connector</strong> is a small virtual machine or container inside the private network. It opens the connection to the application.</li>
+</ul>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 392" role="img" aria-labelledby="zc-title zc-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zc-title">ZTNA connection directions</title>
+<desc id="zc-desc">The user's agent and the app connector both open outbound connections to the broker. The broker joins a session for one application through both, and the connector opens TCP to the application. Inbound connections to the private network find no listener.</desc>
+<defs>
+<marker id="zc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zc-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-zone-c" x="20" y="214" width="236" height="140" rx="8"/>
+<text class="d-xs" x="34" y="346">Any network: home, café, mobile</text>
+<rect class="d-zone-a" x="404" y="184" width="296" height="170" rx="8"/>
+<line class="d-fw" x1="404" y1="184" x2="700" y2="184"/>
+<text class="d-xs d-warn" x="690" y="202" text-anchor="end">Edge firewall: no inbound rule for the app</text>
+<text class="d-xs" x="578" y="228">Private network</text>
+<rect class="d-cloud" x="250" y="20" width="220" height="92" rx="46"/>
+<text class="d-t" x="360" y="60" text-anchor="middle">Broker</text>
+<text class="d-s" x="360" y="78" text-anchor="middle">decides and joins the two halves</text>
+<rect class="d-node-hi" x="48" y="270" width="176" height="58" rx="8"/>
+<text class="d-t" x="136" y="295" text-anchor="middle">User device</text>
+<text class="d-s" x="136" y="313" text-anchor="middle">agent: identity and posture</text>
+<rect class="d-node" x="424" y="270" width="136" height="58" rx="8"/>
+<text class="d-t" x="492" y="295" text-anchor="middle">App connector</text>
+<text class="d-s" x="492" y="313" text-anchor="middle">VM or container</text>
+<rect class="d-node" x="600" y="244" width="86" height="96" rx="6"/>
+<text class="d-t" x="643" y="282" text-anchor="middle">App</text>
+<text class="d-s d-mono" x="643" y="300" text-anchor="middle">10.0.20.15</text>
+<text class="d-s" x="643" y="317" text-anchor="middle">TCP 443</text>
+<line class="d-link" x1="140" y1="270" x2="292" y2="114" marker-end="url(#zc-a)"/>
+<line class="d-link" x1="484" y1="270" x2="428" y2="114" marker-end="url(#zc-a)"/>
+<path class="d-under" d="M210,270 C260,214 318,150 352,116"/><path class="d-tunnel" d="M210,270 C260,214 318,150 352,116"/>
+<path class="d-under" d="M368,116 C400,150 440,214 452,268"/><path class="d-tunnel" d="M368,116 C400,150 440,214 452,268"/>
+<line class="d-under" x1="560" y1="299" x2="598" y2="299"/><line class="d-link-hi" x1="560" y1="299" x2="598" y2="299" marker-end="url(#zc-ah)"/>
+<circle class="d-badge" cx="216" cy="192" r="9"/><text class="d-num" x="216" y="196" text-anchor="middle">1</text>
+<text class="d-s" x="202" y="174" text-anchor="end">dials out</text>
+<circle class="d-badge" cx="456" cy="192" r="9"/><text class="d-num" x="456" y="196" text-anchor="middle">2</text>
+<text class="d-s" x="472" y="166">dials out</text>
+<circle class="d-badge" cx="360" cy="140" r="9"/><text class="d-num" x="360" y="144" text-anchor="middle">3</text>
+<text class="d-xs d-hi" x="360" y="166" text-anchor="middle">one session:</text>
+<text class="d-xs d-hi" x="360" y="180" text-anchor="middle">this app only</text>
+<circle class="d-badge" cx="579" cy="280" r="9"/><text class="d-num" x="579" y="284" text-anchor="middle">4</text>
+<text class="d-xs" x="492" y="344" text-anchor="middle">app sees the connector's address</text>
+<line class="d-blocked" x1="652" y1="40" x2="652" y2="176"/>
+<path class="d-deny" d="M645,169 L659,183 M659,169 L645,183"/>
+<text class="d-s" x="640" y="40" text-anchor="end">Inbound connection</text>
+<text class="d-s" x="640" y="56" text-anchor="end">finds no listener</text>
+<line class="d-link" x1="24" y1="378" x2="58" y2="378" marker-end="url(#zc-a)"/>
+<text class="d-xs" x="66" y="382">connection, arrow shows who opens it</text>
+<line class="d-under" x1="290" y1="378" x2="324" y2="378"/><line class="d-tunnel" x1="290" y1="378" x2="324" y2="378"/>
+<text class="d-xs" x="332" y="382">session for one app</text>
+<line class="d-blocked" x1="476" y1="378" x2="510" y2="378"/>
+<text class="d-xs" x="518" y="382">blocked or absent</text>
+</svg>
+</div><figcaption><p><strong>Who opens each connection.</strong> The agent (1) and the connector (2) both dial out to the broker. An allowed request becomes a session for one application through both (3). The connector then opens a TCP connection to the application (4).</p></figcaption></figure>
+<p>Look at the arrows at the connector. It dials out, so the firewall at the edge needs no rule that lets connections in. That is why this design is called <strong>inside-out</strong>.</p>
+<h2 id="one-request-from-start-to-finish">One request from start to finish</h2>
+<ol>
+<li>Anna signs in at the identity provider, and the agent connects to the broker.</li>
+<li>She opens <code>https://app.example.internal</code>. The agent recognises the name and sends the request to the broker.</li>
+<li>The broker looks at the policy: is someone in Anna’s group, on a computer in this state, allowed to use this application?</li>
+<li>If the answer is yes, the broker chooses a connector that can reach the application.</li>
+<li>The connector opens a connection to 10.0.20.15, and the broker joins the two halves.</li>
+<li>If Anna’s computer stops meeting the policy later, the session can be ended while she is using it.</li>
+</ol>
+<p>If the answer in step 3 is no, nothing is sent towards the application. <a href="/protocols/ztna/broker/">Chapter 4</a> follows these steps in detail.</p>
+<h2 id="two-places-to-enforce-the-policy">Two places to enforce the policy</h2>
+<p>The steps are similar in every product. What differs is the device that makes the decision and carries the traffic.</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:640px"><svg viewBox="0 0 640 404" role="img" aria-labelledby="ze-title ze-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="ze-title">Two ZTNA enforcement models</title>
+<desc id="ze-desc">Top: in the firewall-proxy model, the endpoint agent reports posture to an endpoint management server, which turns it into tags and syncs them to the firewall; the agent then connects to the firewall's access proxy, which checks the tags and forwards traffic to the application. Bottom: in the cloud-broker model, the agent and a connector inside the private network both dial out to a cloud broker, which decides and joins the two connections; the connector then opens the session to the application.</desc>
+<defs>
+<marker id="ze-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="ze-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t" x="8" y="18">Proxy at the firewall</text>
+<text class="d-xs" x="8" y="36">for example Fortinet: FortiClient, EMS and a FortiGate access proxy</text>
+<rect class="d-node-hi" x="8" y="104" width="120" height="44" rx="4"/>
+<text class="d-t" x="68" y="124" text-anchor="middle">Agent</text><text class="d-xs" x="68" y="140" text-anchor="middle">posture, identity</text>
+<rect class="d-node" x="200" y="50" width="150" height="44" rx="4"/>
+<text class="d-t" x="275" y="70" text-anchor="middle">Endpoint manager</text><text class="d-xs" x="275" y="86" text-anchor="middle">posture into tags</text>
+<rect class="d-fw" x="270" y="146" width="140" height="44" rx="4"/>
+<text class="d-t" x="340" y="166" text-anchor="middle">Firewall proxy</text><text class="d-xs" x="340" y="182" text-anchor="middle">decides and forwards</text>
+<rect class="d-node" x="512" y="146" width="120" height="44" rx="4"/>
+<text class="d-t" x="572" y="172" text-anchor="middle">App</text>
+<line class="d-msg" x1="128" y1="112" x2="198" y2="82" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="150" y="84" text-anchor="end">posture</text>
+<line class="d-msg" x1="300" y1="94" x2="324" y2="144" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="322" y="118">tags sync</text>
+<line class="d-under" x1="128" y1="136" x2="268" y2="166"/><line class="d-msg-hi" x1="128" y1="136" x2="268" y2="166" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="190" y="170" text-anchor="middle">TLS to proxy</text>
+<line class="d-under" x1="410" y1="168" x2="510" y2="168"/><line class="d-msg-hi" x1="410" y1="168" x2="510" y2="168" marker-end="url(#ze-ah)"/>
+<text class="d-xs" x="460" y="160" text-anchor="middle">if allowed</text>
+<line class="d-zone-line" x1="8" y1="220" x2="632" y2="220"/>
+<text class="d-t" x="8" y="250">Cloud broker</text>
+<text class="d-xs" x="8" y="268">for example Zscaler, HPE Aruba Networking SSE and Prisma Access</text>
+<rect class="d-cloud" x="236" y="282" width="168" height="56" rx="18"/>
+<text class="d-t" x="320" y="306" text-anchor="middle">Broker</text><text class="d-xs" x="320" y="322" text-anchor="middle">decides and joins</text>
+<rect class="d-zone-c" x="452" y="276" width="180" height="124" rx="4"/>
+<text class="d-xs" x="626" y="292" text-anchor="end">private network</text>
+<rect class="d-node-hi" x="8" y="338" width="120" height="44" rx="4"/>
+<text class="d-t" x="68" y="358" text-anchor="middle">Agent</text><text class="d-xs" x="68" y="374" text-anchor="middle">posture, identity</text>
+<rect class="d-node" x="462" y="298" width="110" height="38" rx="4"/>
+<text class="d-t" x="517" y="322" text-anchor="middle">Connector</text>
+<rect class="d-node" x="462" y="356" width="110" height="34" rx="4"/>
+<text class="d-t" x="517" y="378" text-anchor="middle">App</text>
+<line class="d-under" x1="128" y1="352" x2="236" y2="322"/><line class="d-msg-hi" x1="128" y1="352" x2="236" y2="322" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="190" y="362">dials out</text>
+<line class="d-under" x1="462" y1="316" x2="406" y2="312"/><line class="d-msg-hi" x1="462" y1="316" x2="406" y2="312" marker-end="url(#ze-ah)"/>
+<text class="d-xs d-hi" x="436" y="298" text-anchor="middle">dials out</text>
+<line class="d-msg" x1="517" y1="336" x2="517" y2="354" marker-end="url(#ze-a)"/>
+<text class="d-xs" x="525" y="350">TCP</text>
+</svg>
+</div><figcaption><p><strong>Firewall or cloud.</strong> At the top, a firewall that the customer runs decides and forwards. At the bottom, a broker in the vendor’s cloud does both, and a connector reaches the application.</p></figcaption></figure>
+<ul>
+<li><strong>A proxy at the firewall.</strong> The firewall in front of the applications receives the user’s connection, checks it and opens a second connection to the server. There is no connector, because the firewall is already on the private network. Fortinet works this way, and <a href="/protocols/ztna/firewall/">chapter 5</a> shows a configuration.</li>
+<li><strong>A broker in the cloud.</strong> The user and the connector both dial out to the vendor. Zscaler Private Access, HPE Aruba Networking SSE and Prisma Access work this way.</li>
+</ul>
+<p>One consequence is easy to miss. A firewall proxy has an address on which it waits for connections from users, as a VPN concentrator does. Only the broker model removes the listening address from your own network, because there the vendor’s cloud is the part that listens.</p>
+<h2 id="what-changes-compared-with-a-vpn">What changes compared with a VPN</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Remote-access VPN</th>
+<th>ZTNA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What the user gets</td>
+<td>an address and routes</td>
+<td>sessions to the applications that the policy allows</td>
+</tr>
+<tr>
+<td>What a rule names</td>
+<td>usually addresses and ports</td>
+<td>a user or group, a device state and an application</td>
+</tr>
+<tr>
+<td>When access is checked</td>
+<td>when the tunnel opens</td>
+<td>for each session, and again when the device state changes</td>
+</tr>
+<tr>
+<td>What listens for users</td>
+<td>the concentrator</td>
+<td>the vendor’s cloud, or the firewall’s access proxy</td>
+</tr>
+<tr>
+<td>Source address the application sees</td>
+<td>usually the computer’s VPN address</td>
+<td>usually the connector’s address</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table compares the two basic designs, and products blur the line. A FortiGate, for example, can also apply posture tags to users who arrive through a VPN.<sup><a href="#user-content-fn-vpn" id="user-content-fnref-vpn" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup> So when you compare two products, ask which checks they make and when, and don’t rely on the name.</p>
+<div class="ask"><p><strong>The edge firewall blocks every connection from the internet. Can a connector still serve remote users?</strong></p><p class="ask-options"><button type="button" class="button-2">No, it needs one inbound rule for TCP 443</button><button type="button" class="button-2" data-ok="true">Yes, if it can connect out to the broker</button><button type="button" class="button-2">Only if the application has a public address</button></p><p class="ask-answer"><strong data-right="Right." data-wrong="Not quite.">Yes, if it can connect out to the broker.</strong> The connector opens its connection from the inside, and the user’s traffic comes back through that connection. Neither the connector nor the application needs to be reachable from the internet.</p></div>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-vpn">
+<p>FortiOS calls this IP/MAC based access control. See “ZTNA application gateway and IP/MAC based access control” in the <a href="https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/855420/zero-trust-network-access-introduction">FortiOS 7.6.3 administration guide</a>. <a href="#user-content-fnref-vpn" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/ztna/zero-trust/">Next chapter<strong>Zero trust and NIST SP 800-207</strong></a><p class="next-before">Read first: <a href="/protocols/ztna/">About this deep dive</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

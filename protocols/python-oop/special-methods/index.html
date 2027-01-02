@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Special methods (Python OOP deep dive) | Rogerio Palmares</title><meta name="description" content="__repr__ and __str__, comparing objects with __eq__, adding them with __add__, NotImplemented, len and in for your own classes."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python-oop/special-methods/"><meta property="og:title" content="Special methods (Python OOP deep dive)"><meta property="og:description" content="__repr__ and __str__, comparing objects with __eq__, adding them with __add__, NotImplemented, len and in for your own classes."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python-oop/special-methods/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Special methods (Python OOP deep dive)","headline":"Special methods (Python OOP deep dive)","description":"__repr__ and __str__, comparing objects with __eq__, adding them with __add__, NotImplemented, len and in for your own classes.","url":"https://rogeriopalmares.com/protocols/python-oop/special-methods/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python OOP"><p><a href="/protocols/python-oop/">Python OOP</a> deep dive, chapter 6 of 8</p><ol role="list"><li><a href="/protocols/python-oop/classes-and-objects/" aria-label="Chapter 1: Classes and objects" title="Classes and objects"><span></span></a></li><li><a href="/protocols/python-oop/class-variables/" aria-label="Chapter 2: Class variables" title="Class variables"><span></span></a></li><li><a href="/protocols/python-oop/class-and-static-methods/" aria-label="Chapter 3: Class methods and static methods" title="Class methods and static methods"><span></span></a></li><li><a href="/protocols/python-oop/inheritance/" aria-label="Chapter 4: Inheritance" title="Inheritance"><span></span></a></li><li><a href="/protocols/python-oop/composition/" aria-label="Chapter 5: Composition and duck typing" title="Composition and duck typing"><span></span></a></li><li><a href="/protocols/python-oop/special-methods/" aria-label="Chapter 6: Special methods" title="Special methods" aria-current="page"><span></span></a></li><li><a href="/protocols/python-oop/properties/" aria-label="Chapter 7: Properties" title="Properties"><span></span></a></li><li><a href="/protocols/python-oop/when-to-use-classes/" aria-label="Chapter 8: When to use a class" title="When to use a class"><span></span></a></li></ol></nav><h1 class="big">Special methods</h1><p class="lede">After this chapter your objects print as something you can read, and work with ==, +, len and in.</p><p class="needs">Builds on <a href="/protocols/python-oop/classes-and-objects/">1. Classes and objects</a>, <a href="/protocols/python-oop/class-and-static-methods/">3. Class methods and static methods</a> and <a href="/protocols/python-oop/inheritance/">4. Inheritance</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#__repr__-and-__str__-text-for-an-object">__repr__ and __str__: text for an object</a></li><li><a href="#__eq__-when-two-objects-are-equal">__eq__: when two objects are equal</a></li><li><a href="#operators-such-as-">Operators such as +</a></li><li><a href="#len-and-in">len and in</a></li><li><a href="#the-most-useful-ones">The most useful ones</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A <strong>special method</strong> is one that Python calls by itself when you use its syntax. You know one already: <code>__init__</code> runs when an object is created. Others run when you print an object, compare two of them or add them. All of their names have two underscores on each side, so they are also called <strong>dunder methods</strong>, short for double underscore, or magic methods.</p>
+<h2 id="__repr__-and-__str__-text-for-an-object">__repr__ and __str__: text for an object</h2>
+<p>An object of your own class prints as something that helps nobody:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Interface</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, name, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">port </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port)</span></span>
+<span class="line"><span style="color:#59636E"># &lt;__main__.Interface object at 0x7f3a5c1d2e40&gt;</span></span></code></pre>
+<p>This is the default text, with the class and a number that identifies the object. In a log file, it doesn’t tell you which interface had the problem. Two methods return a better text:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Interface</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, name, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __repr__</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;Interface(</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.name</span><span style="color:#A0111F">!r}</span><span style="color:#032563">, </span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.address</span><span style="color:#A0111F">!r}</span><span style="color:#032563">)&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __str__</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.name</span><span style="color:#A0111F">}</span><span style="color:#032563"> with address </span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.address</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">port </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">repr</span><span style="color:#010409">(port))    </span><span style="color:#59636E"># Interface(&#39;Gi0/1&#39;, &#39;10.0.13.1&#39;)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">str</span><span style="color:#010409">(port))     </span><span style="color:#59636E"># Gi0/1 with address 10.0.13.1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port)          </span><span style="color:#59636E"># Gi0/1 with address 10.0.13.1</span></span></code></pre>
+<p>They are for two different readers:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Called by</th>
+<th>For whom</th>
+<th>The text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>__repr__</code></td>
+<td><code>repr(port)</code>, and the Python prompt when you type <code>port</code></td>
+<td>you, while debugging or reading a log</td>
+<td>exact, if possible the code that would create the same object</td>
+</tr>
+<tr>
+<td><code>__str__</code></td>
+<td><code>str(port)</code>, <code>print(port)</code> and f-strings</td>
+<td>the person who reads a report</td>
+<td>short and readable</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>!r</code> in the f-string inserts the <code>repr</code> of a value. For a string, that includes the quotes. So <code>Interface(&#39;Gi0/1&#39;, &#39;10.0.13.1&#39;)</code> is valid Python, and you can copy it from a log into a script to get the same object back.</p>
+<h3 id="if-you-write-only-one-write-__repr__">If you write only one, write __repr__</h3>
+<p>Python uses <code>__repr__</code> as a replacement when there is no <code>__str__</code>, but not the other way round. There is one more reason. A list or a dictionary prints its elements with <code>repr</code>, even inside <code>print</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">([port])    </span><span style="color:#59636E"># [Interface(&#39;Gi0/1&#39;, &#39;10.0.13.1&#39;)]</span></span></code></pre>
+<p>With only a <code>__str__</code>, the list would show the default text again.</p>
+<h2 id="__eq__-when-two-objects-are-equal">__eq__: when two objects are equal</h2>
+<p>Suppose you read an interface from the design and the same one from the router. Are they equal?</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">planned </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">actual </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(planned </span><span style="color:#A0111F">==</span><span style="color:#010409"> actual)    </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>By default, an object is equal only to itself. These are two objects, so the answer is False, although all values are the same. <code>__eq__</code> decides what <code>==</code> means for your class:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Interface</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, name, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __eq__</span><span style="color:#010409">(self, other):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#512598"> isinstance</span><span style="color:#010409">(other, Interface):</span></span>
+<span class="line"><span style="color:#A0111F">            return</span><span style="color:#023B95"> NotImplemented</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> (</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.name </span><span style="color:#A0111F">==</span><span style="color:#010409"> other.name</span></span>
+<span class="line"><span style="color:#A0111F">            and</span><span style="color:#023B95"> self</span><span style="color:#010409">.address </span><span style="color:#A0111F">==</span><span style="color:#010409"> other.address</span></span>
+<span class="line"><span style="color:#010409">        )</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">planned </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">actual </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">changed </span><span style="color:#A0111F">=</span><span style="color:#010409"> Interface(</span><span style="color:#032563">&quot;Gi0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.13.9&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(planned </span><span style="color:#A0111F">==</span><span style="color:#010409"> actual)     </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(planned </span><span style="color:#A0111F">==</span><span style="color:#010409"> changed)    </span><span style="color:#59636E"># False</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(planned </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;Gi0/1&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>Python calls <code>planned.__eq__(actual)</code>, so <code>self</code> is the object on the left of <code>==</code> and <code>other</code> is the one on the right.</p>
+<p><code>NotImplemented</code> is a special value that tells Python “I can’t do this with that kind of object”. For <code>==</code>, the result is then False if the other side doesn’t know either.<sup><a href="#user-content-fn-hash" id="user-content-fnref-hash" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<h2 id="operators-such-as-">Operators such as +</h2>
+<p>Operators are special methods too. <code>+</code> calls <code>__add__</code>, and each type defines what that means. That is why it adds numbers and joins strings:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">1</span><span style="color:#A0111F"> +</span><span style="color:#023B95"> 2</span><span style="color:#010409">)                  </span><span style="color:#59636E"># 3</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">int</span><span style="color:#010409">.</span><span style="color:#512598">__add__</span><span style="color:#010409">(</span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">2</span><span style="color:#010409">))      </span><span style="color:#59636E"># 3</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;Gi&quot;</span><span style="color:#A0111F"> +</span><span style="color:#032563"> &quot;0/1&quot;</span><span style="color:#010409">)           </span><span style="color:#59636E"># Gi0/1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">str</span><span style="color:#010409">.</span><span style="color:#512598">__add__</span><span style="color:#010409">(</span><span style="color:#032563">&quot;Gi&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;0/1&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># Gi0/1</span></span></code></pre>
+<p><code>ipaddress</code> in Python’s standard library uses this for something practical. Adding a number to an address gives an address further on:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> ipaddress </span><span style="color:#A0111F">import</span><span style="color:#010409"> ip_address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">gateway </span><span style="color:#A0111F">=</span><span style="color:#010409"> ip_address(</span><span style="color:#032563">&quot;10.0.13.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(gateway </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 1</span><span style="color:#010409">)      </span><span style="color:#59636E"># 10.0.13.2</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(gateway </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 255</span><span style="color:#010409">)    </span><span style="color:#59636E"># 10.0.14.0</span></span></code></pre>
+<h3 id="add-your-own-objects">Add your own objects</h3>
+<p>A port channel has several member links, and each has its own counters. The traffic of the port channel is the sum of the members. With <code>__add__</code>, you can write it as a sum:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Traffic</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Bytes received and sent by an interface.&quot;&quot;&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, received, sent):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.received </span><span style="color:#A0111F">=</span><span style="color:#010409"> received</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.sent </span><span style="color:#A0111F">=</span><span style="color:#010409"> sent</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __repr__</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;Traffic(</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.received</span><span style="color:#A0111F">}</span><span style="color:#032563">, </span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.sent</span><span style="color:#A0111F">}</span><span style="color:#032563">)&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __add__</span><span style="color:#010409">(self, other):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#512598"> isinstance</span><span style="color:#010409">(other, Traffic):</span></span>
+<span class="line"><span style="color:#A0111F">            return</span><span style="color:#023B95"> NotImplemented</span></span>
+<span class="line"><span style="color:#010409">        received </span><span style="color:#A0111F">=</span><span style="color:#023B95"> self</span><span style="color:#010409">.received </span><span style="color:#A0111F">+</span><span style="color:#010409"> other.received</span></span>
+<span class="line"><span style="color:#010409">        sent </span><span style="color:#A0111F">=</span><span style="color:#023B95"> self</span><span style="color:#010409">.sent </span><span style="color:#A0111F">+</span><span style="color:#010409"> other.sent</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> Traffic(received, sent)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">link1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Traffic(</span><span style="color:#023B95">1000</span><span style="color:#010409">, </span><span style="color:#023B95">400</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">link2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Traffic(</span><span style="color:#023B95">2500</span><span style="color:#010409">, </span><span style="color:#023B95">100</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(link1 </span><span style="color:#A0111F">+</span><span style="color:#010409"> link2)    </span><span style="color:#59636E"># Traffic(3500, 500)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(link1)            </span><span style="color:#59636E"># Traffic(1000, 400)</span></span></code></pre>
+<p><code>link1 + link2</code> means <code>link1.__add__(link2)</code>. The method creates a new object and leaves both links as they were. That is what a reader expects from <code>+</code>, because <code>1 + 2</code> doesn’t change the 1 either.</p>
+<p><code>sum</code> adds up a whole list. It starts at the number 0 and <code>Traffic</code> can’t be added to a number, so give it an empty <code>Traffic</code> to start with:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">members </span><span style="color:#A0111F">=</span><span style="color:#010409"> [link1, link2, Traffic(</span><span style="color:#023B95">500</span><span style="color:#010409">, </span><span style="color:#023B95">500</span><span style="color:#010409">)]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">sum</span><span style="color:#010409">(members, Traffic(</span><span style="color:#023B95">0</span><span style="color:#010409">, </span><span style="color:#023B95">0</span><span style="color:#010409">)))    </span><span style="color:#59636E"># Traffic(4000, 1000)</span></span></code></pre>
+<p>When <code>__add__</code> returns <code>NotImplemented</code> and the other object can’t help either, Python stops with the same kind of error that you know from its own types:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(link1 </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 5</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#59636E"># TypeError: unsupported operand type(s) for +: &#39;Traffic&#39; and &#39;int&#39;</span></span></code></pre>
+<p>Define an operator only where its meaning is obvious. Everybody understands the sum of two counters. What <code>sw1 + sw2</code> should mean, nobody can guess, so write a method with a name for that.</p>
+<h2 id="len-and-in">len and in</h2>
+<p>A class that holds a collection can support <code>len</code> and <code>in</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> VlanTable</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, vlans):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.vlans </span><span style="color:#A0111F">=</span><span style="color:#023B95"> set</span><span style="color:#010409">(vlans)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __len__</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#512598"> len</span><span style="color:#010409">(</span><span style="color:#023B95">self</span><span style="color:#010409">.vlans)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __contains__</span><span style="color:#010409">(self, vlan):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">in</span><span style="color:#023B95"> self</span><span style="color:#010409">.vlans</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">table </span><span style="color:#A0111F">=</span><span style="color:#010409"> VlanTable([</span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">])</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(table))     </span><span style="color:#59636E"># 3</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">10</span><span style="color:#A0111F"> in</span><span style="color:#010409"> table)    </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">99</span><span style="color:#A0111F"> in</span><span style="color:#010409"> table)    </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>Take care with <code>if table:</code>. An object is normally true, but if its class has <code>__len__</code>, it is false when the length is 0. An empty table then behaves like an empty list.</p>
+<h2 id="the-most-useful-ones">The most useful ones</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>You write</th>
+<th>Python calls</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Interface(...)</code></td>
+<td><code>__init__</code></td>
+<td>set up a new object</td>
+</tr>
+<tr>
+<td><code>repr(port)</code></td>
+<td><code>__repr__</code></td>
+<td>text for debugging and logs</td>
+</tr>
+<tr>
+<td><code>print(port)</code>, <code>str(port)</code></td>
+<td><code>__str__</code></td>
+<td>text for a report</td>
+</tr>
+<tr>
+<td><code>a == b</code></td>
+<td><code>__eq__</code></td>
+<td>compare design and device</td>
+</tr>
+<tr>
+<td><code>a &lt; b</code></td>
+<td><code>__lt__</code></td>
+<td>sort interfaces or versions</td>
+</tr>
+<tr>
+<td><code>a + b</code></td>
+<td><code>__add__</code></td>
+<td>add counters</td>
+</tr>
+<tr>
+<td><code>len(table)</code></td>
+<td><code>__len__</code></td>
+<td>number of entries</td>
+</tr>
+<tr>
+<td><code>vlan in table</code></td>
+<td><code>__contains__</code></td>
+<td>is the VLAN there?</td>
+</tr>
+<tr>
+<td><code>for vlan in table</code></td>
+<td><code>__iter__</code></td>
+<td>go through the entries</td>
+</tr>
+</tbody>
+</table></div>
+<p>You define these methods and let Python call them. In your own code, write <code>len(table)</code> and not <code>table.__len__()</code>. Don’t invent names of this form for your own methods, because Python keeps them for itself.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Write a <code>__repr__</code> for the class <code>Switch</code> of <a href="/protocols/python-oop/classes-and-objects/">chapter 1</a>, so that a list of switches is readable.</li>
+<li>Give <code>Traffic</code> a method <code>__sub__</code>, so that <code>after - before</code> gives the traffic between two readings. <code>Traffic(3500, 500) - Traffic(1000, 400)</code> should be <code>Traffic(2500, 100)</code>.</li>
+<li>Give <code>VlanTable</code> an <code>__add__</code> that returns a new table with the VLANs of both. For two sets <code>a</code> and <code>b</code>, <code>a | b</code> is the set of both.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The language reference on <a href="https://docs.python.org/3/reference/datamodel.html#object.__repr__"><code>__repr__</code></a>, <a href="https://docs.python.org/3/reference/datamodel.html#object.__str__"><code>__str__</code></a>, <a href="https://docs.python.org/3/reference/datamodel.html#object.__lt__">comparisons</a>, <a href="https://docs.python.org/3/reference/datamodel.html#object.__add__"><code>__add__</code></a>, <a href="https://docs.python.org/3/reference/datamodel.html#object.__len__"><code>__len__</code></a> and <a href="https://docs.python.org/3/reference/datamodel.html#object.__contains__"><code>__contains__</code></a>.</li>
+<li>The documentation of <a href="https://docs.python.org/3/library/constants.html#NotImplemented">NotImplemented</a>, <a href="https://docs.python.org/3/library/functions.html#sum">sum</a> and <a href="https://docs.python.org/3/library/ipaddress.html#operators">operators in ipaddress</a>.</li>
+</ul>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-hash">
+<p>A class with its own <code>__eq__</code> and no <code>__hash__</code> can’t be used in a set or as the key of a dictionary. If you need that, a <a href="/protocols/python-oop/when-to-use-classes/">dataclass</a> with <code>frozen=True</code> writes both methods. <a href="#user-content-fnref-hash" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python-oop/properties/">Next chapter<strong>Properties</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python-oop/composition/">5. Composition and duck typing</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

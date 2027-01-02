@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Four products compared (ZTNA deep dive) | Rogerio Palmares</title><meta name="description" content="Zscaler Private Access, HPE Aruba Networking SSE, Prisma Access ZTNA Connector and FortiGate: where the decision is made, tunnels, private edges, inspection, and traffic that the server starts."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/ztna/products/"><meta property="og:title" content="Four products compared (ZTNA deep dive)"><meta property="og:description" content="Zscaler Private Access, HPE Aruba Networking SSE, Prisma Access ZTNA Connector and FortiGate: where the decision is made, tunnels, private edges, inspection, and traffic that the server starts."><meta property="og:url" content="https://rogeriopalmares.com/protocols/ztna/products/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Four products compared (ZTNA deep dive)","headline":"Four products compared (ZTNA deep dive)","description":"Zscaler Private Access, HPE Aruba Networking SSE, Prisma Access ZTNA Connector and FortiGate: where the decision is made, tunnels, private edges, inspection, and traffic that the server starts.","url":"https://rogeriopalmares.com/protocols/ztna/products/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in ZTNA"><p><a href="/protocols/ztna/">ZTNA</a> deep dive, chapter 6 of 8</p><ol role="list"><li><a href="/protocols/ztna/overview/" aria-label="Chapter 1: How ZTNA works" title="How ZTNA works"><span></span></a></li><li><a href="/protocols/ztna/zero-trust/" aria-label="Chapter 2: Zero trust and NIST SP 800-207" title="Zero trust and NIST SP 800-207"><span></span></a></li><li><a href="/protocols/ztna/identity/" aria-label="Chapter 3: Identity and device posture" title="Identity and device posture"><span></span></a></li><li><a href="/protocols/ztna/broker/" aria-label="Chapter 4: Broker and connector" title="Broker and connector"><span></span></a></li><li><a href="/protocols/ztna/firewall/" aria-label="Chapter 5: Access proxy on a firewall" title="Access proxy on a firewall"><span></span></a></li><li><a href="/protocols/ztna/products/" aria-label="Chapter 6: Four products compared" title="Four products compared" aria-current="page"><span></span></a></li><li><a href="/protocols/ztna/sessions/" aria-label="Chapter 7: Checks during a session, and logs" title="Checks during a session, and logs"><span></span></a></li><li><a href="/protocols/ztna/design/" aria-label="Chapter 8: Limits and troubleshooting" title="Limits and troubleshooting"><span></span></a></li></ol></nav><h1 class="big">Four products compared</h1><p class="lede">After this chapter you can place four well-known products in the two models, and you know which differences to ask about before you choose one.</p><p class="needs">Builds on <a href="/protocols/ztna/broker/">4. Broker and connector</a> and <a href="/protocols/ztna/firewall/">5. Access proxy on a firewall</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#side-by-side">Side by side</a></li><li><a href="#zscaler-private-access">Zscaler Private Access</a></li><li><a href="#hpe-aruba-networking-sse">HPE Aruba Networking SSE</a></li><li><a href="#prisma-access-with-ztna-connector">Prisma Access with ZTNA Connector</a></li><li><a href="#fortigate-with-forticlient-ems">FortiGate with FortiClient EMS</a></li><li><a href="#questions-that-separate-the-products">Questions that separate the products</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p>Three of these products use a broker in the cloud and one uses a firewall. Inside each model the steps are those of chapters 4 and 5. What matters for a design is how each product handles the cases that don’t fit the basic model.</p>
+<h2 id="side-by-side">Side by side</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Zscaler Private Access</th>
+<th>HPE Aruba Networking SSE</th>
+<th>Prisma Access with ZTNA Connector</th>
+<th>FortiGate with EMS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who decides</td>
+<td>ZPA Service Edge</td>
+<td>the PoP</td>
+<td>Prisma Access</td>
+<td>the FortiGate</td>
+</tr>
+<tr>
+<td>Part beside the application</td>
+<td>App Connector</td>
+<td>SSE Connector</td>
+<td>ZTNA Connector</td>
+<td>the FortiGate</td>
+</tr>
+<tr>
+<td>Traffic from the application’s side</td>
+<td>outbound TLS tunnel</td>
+<td>outbound, UDP or TCP 443</td>
+<td>outbound IPsec tunnel</td>
+<td>no tunnel</td>
+</tr>
+<tr>
+<td>Listens on your own network</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+<td>yes, the access proxy address</td>
+</tr>
+<tr>
+<td>Traffic that the server starts</td>
+<td>separate tunnel</td>
+<td>supported, with its own addresses</td>
+<td>supported</td>
+<td>not covered here</td>
+</tr>
+<tr>
+<td>Enforcement inside your network</td>
+<td>Private Service Edge</td>
+<td>Local Edge, without inspection</td>
+<td>not covered here</td>
+<td>the FortiGate is there already</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="zscaler-private-access">Zscaler Private Access</h2>
+<p>The agent is Zscaler Client Connector, and the connector is called <strong>App Connector</strong>. The broker is the <strong>Service Edge</strong>. It receives each request and makes the policy decision.</p>
+<p>Service Edges exist in two forms. A <strong>Public Service Edge</strong> is in Zscaler’s cloud and is shared by its customers. A <strong>Private Service Edge</strong> is an instance for one organisation, which runs it at its own site. It gives users in the office a broker nearby, so their traffic doesn’t have to leave the building to reach a server in the same building.<sup><a href="#user-content-fn-pse" id="user-content-fnref-pse" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<p>ZPA carries TCP, UDP and ICMP that the client starts. VoIP and applications in which the server starts the connection use something else: a second tunnel, which Zscaler describes as a VPN service for legacy applications.<sup><a href="#user-content-fn-s2c" id="user-content-fnref-s2c" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<h2 id="hpe-aruba-networking-sse">HPE Aruba Networking SSE</h2>
+<p>This product was called Axis Security before, and that name is still in many of its addresses, such as <code>axisapps.io</code>. The policy is evaluated in the nearest <strong>point of presence (PoP)</strong>. The connector opens the connection to the application when the PoP tells it to.</p>
+<p>Two details affect a design:<sup><a href="#user-content-fn-hpe" id="user-content-fnref-hpe" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup></p>
+<ul>
+<li><strong>Local Edge</strong> lets the agent send traffic straight to a connector on the same network, without the PoP. HPE says that this traffic isn’t filtered or inspected, and that only the application definition at the agent applies. It saves the detour and gives up the checks.</li>
+<li><strong>Server-initiated flows</strong> are supported. Each connector gets its own range of addresses for the users behind it, and the routers in your network need a route for that range to the connector.</li>
+</ul>
+<h2 id="prisma-access-with-ztna-connector">Prisma Access with ZTNA Connector</h2>
+<p>Prisma Access is a cloud security service, and the <strong>ZTNA Connector</strong> is its way to reach private applications. The connector is a virtual machine that finds the nearest Prisma Access location and builds an IPsec tunnel to it. Prisma Access resolves an application’s name to an address from a block that you reserve, the <strong>application IP address block</strong>, so the real address isn’t exposed.<sup><a href="#user-content-fn-pan" id="user-content-fnref-pan" data-footnote-ref="true" aria-describedby="footnote-label">4</a></sup></p>
+<p>Three points to know:</p>
+<ul>
+<li><strong>Inspection.</strong> The traffic passes through the same security functions as other Prisma Access traffic, including Advanced Threat Prevention, Advanced URL Filtering, Advanced WildFire and data loss prevention.</li>
+<li><strong>Overlapping networks.</strong> Two sites that both use 10.0.0.0/8 can both be connected, because users reach the applications by name.</li>
+<li><strong>Service connections</strong> are the older way to connect a data centre, with an IPsec tunnel and routing. They remain necessary for some applications. Palo Alto Networks lists applications with dynamic ports, such as active FTP and VoIP, as not supported by the ZTNA Connector and supported by a service connection.</li>
+</ul>
+<h2 id="fortigate-with-forticlient-ems">FortiGate with FortiClient EMS</h2>
+<p>The firewall that you already run decides and forwards, as <a href="/protocols/ztna/firewall/">chapter 5</a> shows. The traffic takes no detour through a vendor’s cloud, and the access proxy can inspect the content of protocols such as HTTP, HTTPS and SMB.</p>
+<p>The cost is that the access proxy must be reachable. For remote users, that is an address on the internet, on a firewall that you have to keep patched. You also need a FortiGate in front of each place that has applications, and capacity there for all the users of those applications.</p>
+<h2 id="questions-that-separate-the-products">Questions that separate the products</h2>
+<ol>
+<li><strong>Where do your users and servers meet?</strong> If most users are in the same building as the servers, a cloud broker adds distance unless it has a private edge.</li>
+<li><strong>Which applications start connections from the server?</strong> Ask for a demonstration with one of yours, because the word “supported” covers very different designs.</li>
+<li><strong>Can you accept a listening address of your own?</strong> If you can’t, the firewall model is out.</li>
+<li><strong>What inspects the traffic?</strong> A tunnel to the right application can still carry malware.</li>
+<li><strong>What happens when the vendor’s cloud isn’t reachable?</strong> Ask whether open sessions continue, whether new ones can start, and whether a private edge works without the cloud.</li>
+</ol>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-pse">
+<p><a href="https://help.zscaler.com/downloads/zpa/reference-architecture/universal-ztna-zscaler-private-access-private-service-edge/Universal-ZTNA-with-Zscaler-Private-Access-Private-Service-Edge.pdf">Universal ZTNA with ZPA Private Service Edge</a>, Zscaler, 2022. <a href="#user-content-fnref-pse" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-s2c">
+<p>The protocols are from Zscaler’s <a href="https://help.zscaler.com/downloads/zpa/reference-architecture/zero-trust-access-private-apps-aws-zscaler-private-access/Zero-Trust-Access-to-Private-Apps-in-AWS-with-Zscaler-Private-Access.pdf">reference architecture for AWS</a>, and the second tunnel from its <a href="https://www.zscaler.com/blogs/product-insights/enable-secure-access-voip-and-other-server-client-applications-zpa">blog post of January 2025</a>. <a href="#user-content-fnref-s2c" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-hpe">
+<p><a href="https://airheads.hpe.com/blogs/gobo/2024/10/25/ztna-packet-handling-in-hpe-aruba-networking-sse">ZTNA Packet Handling in HPE Aruba Networking SSE</a>, October 2024. The earlier name is on <a href="https://www.hpe.com/int/en/solutions/axis-security.html">HPE’s product page</a>. <a href="#user-content-fnref-hpe" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-pan">
+<p><a href="https://docs.paloaltonetworks.com/prisma-access/administration/ztna-connector-in-prisma-access">ZTNA Connector in Prisma Access</a>, its <a href="https://docs.paloaltonetworks.com/prisma-access/administration/ztna-connector-in-prisma-access/ztna-connector-requirements-and-guidelines">requirements</a> and <a href="https://docs.paloaltonetworks.com/prisma-access/administration/ztna-connector-in-prisma-access/enable-ztna-connector">how to enable it</a>, Palo Alto Networks. <a href="#user-content-fnref-pan" data-footnote-backref aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/ztna/sessions/">Next chapter<strong>Checks during a session, and logs</strong></a><p class="next-before">Previous chapter: <a href="/protocols/ztna/firewall/">5. Access proxy on a firewall</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

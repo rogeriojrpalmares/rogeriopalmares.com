@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Errors and exceptions (Python deep dive) | Rogerio Palmares</title><meta name="description" content="try, except, else and finally, catching specific exceptions, raise, exceptions with a cause, retries, and why a bare except hides mistakes."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/errors/"><meta property="og:title" content="Errors and exceptions (Python deep dive)"><meta property="og:description" content="try, except, else and finally, catching specific exceptions, raise, exceptions with a cause, retries, and why a bare except hides mistakes."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/errors/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Errors and exceptions (Python deep dive)","headline":"Errors and exceptions (Python deep dive)","description":"try, except, else and finally, catching specific exceptions, raise, exceptions with a cause, retries, and why a bare except hides mistakes.","url":"https://rogeriopalmares.com/protocols/python/errors/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 9 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions" aria-current="page"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Errors and exceptions</h1><p class="lede">After this chapter you can keep a script running when one of a hundred devices fails, and make it stop when going on would be wrong.</p><p class="needs">Builds on <a href="/protocols/python/functions/">5. Functions</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#try-and-except">try and except</a></li><li><a href="#catch-only-what-you-expect">Catch only what you expect</a></li><li><a href="#else-and-finally">else and finally</a></li><li><a href="#raise-an-exception-yourself">Raise an exception yourself</a></li><li><a href="#go-through-many-devices">Go through many devices</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>An <strong>exception</strong> is Python’s way of saying that a line couldn’t do its work. If nobody deals with it, the script stops and prints a <strong>traceback</strong>. Its last line names the exception and says what went wrong, and the lines above show where. With <code>try</code> and <code>except</code> you decide what should happen instead.</p>
+<p>That matters as soon as a script works through many devices. If the third switch of a hundred doesn’t answer, the other 97 should still be checked, and the report should name the one that failed.</p>
+<h2 id="try-and-except">try and except</h2>
+<p>These lines come from four switches. One of them doesn’t have a number where we expect it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">lines </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;sw1 48&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2 24&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw3 n/a&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw4 48&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">total </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> lines:</span></span>
+<span class="line"><span style="color:#010409">    name, ports </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">        total </span><span style="color:#A0111F">+=</span><span style="color:#023B95"> int</span><span style="color:#010409">(ports)</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#023B95"> ValueError</span><span style="color:#A0111F"> as</span><span style="color:#010409"> error:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">error</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(total)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>sw3: invalid literal for int() with base 10: &#39;n/a&#39;</span></span>
+<span class="line"><span>120</span></span></code></pre>
+<p>Python runs the lines under <code>try</code>. If one of them raises a <code>ValueError</code>, it goes to the lines under <code>except</code>, and then on with the rest of the script. <code>as error</code> gives the exception a name, so that we can print its message. If nothing goes wrong, the <code>except</code> part is skipped.</p>
+<h2 id="catch-only-what-you-expect">Catch only what you expect</h2>
+<p>The word after <code>except</code> says which kind of exception you can deal with. These are common ones:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Exception</th>
+<th>Raised when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ValueError</code></td>
+<td>the type is right and the value isn’t, such as <code>int(&quot;n/a&quot;)</code></td>
+</tr>
+<tr>
+<td><code>TypeError</code></td>
+<td>the type doesn’t fit, such as <code>&quot;10&quot; + 1</code></td>
+</tr>
+<tr>
+<td><code>KeyError</code>, <code>IndexError</code></td>
+<td>a dictionary has no such key, a list has no such position</td>
+</tr>
+<tr>
+<td><code>AttributeError</code></td>
+<td>a value has no such method or attribute, often because it is <code>None</code></td>
+</tr>
+<tr>
+<td><code>FileNotFoundError</code></td>
+<td>there is no file with this name</td>
+</tr>
+<tr>
+<td><code>PermissionError</code></td>
+<td>you aren’t allowed to read or write it</td>
+</tr>
+<tr>
+<td><code>TimeoutError</code>, <code>ConnectionRefusedError</code></td>
+<td>a connection got no answer, or was refused</td>
+</tr>
+</tbody>
+</table></div>
+<p>You can leave the name out, or write <code>except Exception</code>, and catch nearly everything. It looks safe, and it hides mistakes. This function has a spelling mistake in it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> count_ports</span><span style="color:#010409">(line):</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">        name, ports </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> int</span><span style="color:#010409">(prots)</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#023B95"> Exception</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(count_ports(</span><span style="color:#032563">&quot;sw1 48&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># 0</span></span></code></pre>
+<p><code>prots</code> should be <code>ports</code>. Python raised a <code>NameError</code> that would have told us so, and we threw it away. Every switch now has 0 ports, and nothing says why.</p>
+<p>So name the exception, and keep the <code>try</code> part short, with only the lines that can fail in the way you expect:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> count_ports</span><span style="color:#010409">(line):</span></span>
+<span class="line"><span style="color:#010409">    name, ports </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> int</span><span style="color:#010409">(prots)</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(count_ports(</span><span style="color:#032563">&quot;sw1 48&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#59636E"># NameError: name &#39;prots&#39; is not defined. Did you mean: &#39;ports&#39;?</span></span></code></pre>
+<h3 id="several-exceptions">Several exceptions</h3>
+<p>Each kind can have its own <code>except</code>. Python takes the first one that fits. Kinds that need the same treatment go into brackets:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> read_vlan</span><span style="color:#010409">(ports, name):</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> int</span><span style="color:#010409">(ports[name])</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#023B95"> KeyError</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#032563"> &quot;no such port&quot;</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#010409"> (</span><span style="color:#023B95">ValueError</span><span style="color:#010409">, </span><span style="color:#023B95">TypeError</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#032563"> &quot;no VLAN number&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">ports </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;20&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;trunk&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/3&quot;</span><span style="color:#010409">: </span><span style="color:#023B95">None</span><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(read_vlan(ports, </span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># 20</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(read_vlan(ports, </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># no VLAN number</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(read_vlan(ports, </span><span style="color:#032563">&quot;Gi1/0/3&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># no VLAN number</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(read_vlan(ports, </span><span style="color:#032563">&quot;Gi1/0/9&quot;</span><span style="color:#010409">))    </span><span style="color:#59636E"># no such port</span></span></code></pre>
+<p>Exceptions are arranged in families. <code>FileNotFoundError</code>, <code>PermissionError</code>, <code>TimeoutError</code> and <code>ConnectionRefusedError</code> all belong to <code>OSError</code>, so <code>except OSError</code> catches each of them. If you catch both a family and one of its members, put the member first.</p>
+<h2 id="else-and-finally">else and finally</h2>
+<p>A <code>try</code> can have two more parts. <code>else</code> runs only if there was no exception. <code>finally</code> always runs, whatever happened:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> check</span><span style="color:#010409">(name, answer):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: connected&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">        ports </span><span style="color:#A0111F">=</span><span style="color:#023B95"> int</span><span style="color:#010409">(answer)</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: unexpected answer </span><span style="color:#A0111F">{</span><span style="color:#010409">answer</span><span style="color:#A0111F">!r}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">ports</span><span style="color:#A0111F">}</span><span style="color:#032563"> ports&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    finally</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: disconnected&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">check(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;48&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">check(</span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;% Invalid input&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>sw1: connected</span></span>
+<span class="line"><span>sw1: 48 ports</span></span>
+<span class="line"><span>sw1: disconnected</span></span>
+<span class="line"><span>sw2: connected</span></span>
+<span class="line"><span>sw2: unexpected answer &#39;% Invalid input&#39;</span></span>
+<span class="line"><span>sw2: disconnected</span></span></code></pre>
+<p><code>finally</code> is the place for cleaning up, such as closing a session. It runs even if the function returns early or an exception isn’t caught. For files and many connections, <a href="/protocols/python/files/#open-a-file-with-with"><code>with</code></a> does this for you.</p>
+<p><code>else</code> keeps the <code>try</code> part short. If its line stood under <code>try</code>, a <code>ValueError</code> from it would be reported as an unexpected answer.</p>
+<p><code>!r</code> in the f-string shows the value as Python writes it, with quotes. In an error message, that makes an empty string or a space at the end visible.</p>
+<h2 id="raise-an-exception-yourself">Raise an exception yourself</h2>
+<p>Your own functions should also refuse work that they can’t do. <code>raise</code> stops the function, and the caller gets the exception:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> access_port</span><span style="color:#010409">(name, vlan):</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#A0111F"> not</span><span style="color:#023B95"> 1</span><span style="color:#A0111F"> &lt;=</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">&lt;=</span><span style="color:#023B95"> 4094</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        raise</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">vlan</span><span style="color:#A0111F">}</span><span style="color:#032563"> isn&#39;t a VLAN&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;interface </span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}\n</span><span style="color:#032563"> switchport access vlan </span><span style="color:#A0111F">{</span><span style="color:#010409">vlan</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    access_port(</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">5000</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">except</span><span style="color:#023B95"> ValueError</span><span style="color:#A0111F"> as</span><span style="color:#010409"> error:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(error)    </span><span style="color:#59636E"># Gi1/0/1: 5000 isn&#39;t a VLAN</span></span></code></pre>
+<p>The alternative would be to return <code>None</code> or an empty string. Then the caller has to remember to check for it, and if it doesn’t, the mistake turns up much later in another place. An exception can’t be overlooked. Put the values into the message that somebody needs to find the cause, such as the name of the device.</p>
+<h3 id="add-information-and-pass-it-on">Add information and pass it on</h3>
+<p>Sometimes a function knows something that the original message doesn’t say. Catch the exception, and raise a clearer one <code>from</code> it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> port_count</span><span style="color:#010409">(device, answer):</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> int</span><span style="color:#010409">(answer)</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#023B95"> ValueError</span><span style="color:#A0111F"> as</span><span style="color:#010409"> error:</span></span>
+<span class="line"><span style="color:#A0111F">        raise</span><span style="color:#023B95"> ValueError</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">device</span><span style="color:#A0111F">}</span><span style="color:#032563"> didn&#39;t send a number of ports&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">from</span><span style="color:#010409"> error</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">port_count(</span><span style="color:#032563">&quot;sw7&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;n/a&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#59636E"># ValueError: sw7 didn&#39;t send a number of ports</span></span></code></pre>
+<p>The traceback then shows both, with the line “The above exception was the direct cause of the following exception” between them.</p>
+<p>A <code>raise</code> on its own inside an <code>except</code> passes the same exception on. Use it when you only want to do something first, such as writing a line to a log.</p>
+<h2 id="go-through-many-devices">Go through many devices</h2>
+<p>Now we can write the loop from the beginning of the chapter. <code>connect</code> stands in for the real login and fails for two of the devices:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> connect</span><span style="color:#010409">(name):</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> name </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;sw3&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        raise</span><span style="color:#023B95"> TimeoutError</span><span style="color:#010409">(</span><span style="color:#032563">&quot;no answer on port 22&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> name </span><span style="color:#A0111F">==</span><span style="color:#032563"> &quot;sw5&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        raise</span><span style="color:#023B95"> ConnectionRefusedError</span><span style="color:#010409">(</span><span style="color:#032563">&quot;port 22 is closed&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563"> is running 17.12.4&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">checked, failed </span><span style="color:#A0111F">=</span><span style="color:#010409"> [], {}</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw4&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw5&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#A0111F">    try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">        checked.append(connect(name))</span></span>
+<span class="line"><span style="color:#A0111F">    except</span><span style="color:#023B95"> OSError</span><span style="color:#A0111F"> as</span><span style="color:#010409"> error:</span></span>
+<span class="line"><span style="color:#010409">        failed[name] </span><span style="color:#A0111F">=</span><span style="color:#023B95"> str</span><span style="color:#010409">(error)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#512598">len</span><span style="color:#010409">(checked)</span><span style="color:#A0111F">}</span><span style="color:#032563"> checked, </span><span style="color:#A0111F">{</span><span style="color:#512598">len</span><span style="color:#010409">(failed)</span><span style="color:#A0111F">}</span><span style="color:#032563"> failed&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name, reason </span><span style="color:#A0111F">in</span><span style="color:#010409"> failed.items():</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;  </span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">reason</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>3 checked, 2 failed</span></span>
+<span class="line"><span>  sw3: no answer on port 22</span></span>
+<span class="line"><span>  sw5: port 22 is closed</span></span></code></pre>
+<p>The <code>try</code> stands inside the loop, so an exception ends the work on one device only. If it stood around the loop, the first failure would end all of it. The failures are kept and reported, because a script that skips devices in silence makes the network look healthier than it is.</p>
+<p>Libraries have exceptions of their own. Netmiko raises <code>NetmikoTimeoutException</code> and <code>NetmikoAuthenticationException</code>, and Requests has a family that <a href="/protocols/python/requests/#when-the-request-fails">chapter 17</a> shows. The documentation of a library lists them.</p>
+<h3 id="try-again">Try again</h3>
+<p>A timeout can be over after a few seconds, while a wrong password stays wrong. So repeat only what may succeed the next time, wait a little longer after each attempt, and give up at some point:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> time</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> with_retries</span><span style="color:#010409">(work, attempts</span><span style="color:#A0111F">=</span><span style="color:#023B95">3</span><span style="color:#010409">, wait</span><span style="color:#A0111F">=</span><span style="color:#023B95">0.1</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> attempt </span><span style="color:#A0111F">in</span><span style="color:#512598"> range</span><span style="color:#010409">(</span><span style="color:#023B95">1</span><span style="color:#010409">, attempts </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 1</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">        try</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">            return</span><span style="color:#010409"> work()</span></span>
+<span class="line"><span style="color:#A0111F">        except</span><span style="color:#023B95"> TimeoutError</span><span style="color:#A0111F"> as</span><span style="color:#010409"> error:</span></span>
+<span class="line"><span style="color:#A0111F">            if</span><span style="color:#010409"> attempt </span><span style="color:#A0111F">==</span><span style="color:#010409"> attempts:</span></span>
+<span class="line"><span style="color:#A0111F">                raise</span></span>
+<span class="line"><span style="color:#512598">            print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;attempt </span><span style="color:#A0111F">{</span><span style="color:#010409">attempt</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#010409">error</span><span style="color:#A0111F">}</span><span style="color:#032563">, waiting </span><span style="color:#A0111F">{</span><span style="color:#010409">wait</span><span style="color:#A0111F">}</span><span style="color:#032563"> s&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">            time.sleep(wait)</span></span>
+<span class="line"><span style="color:#010409">            wait </span><span style="color:#A0111F">*=</span><span style="color:#023B95"> 2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">answers </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">TimeoutError</span><span style="color:#010409">(</span><span style="color:#032563">&quot;no answer&quot;</span><span style="color:#010409">), </span><span style="color:#023B95">TimeoutError</span><span style="color:#010409">(</span><span style="color:#032563">&quot;no answer&quot;</span><span style="color:#010409">), </span><span style="color:#032563">&quot;up 12 days&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> ask</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#010409">    answer </span><span style="color:#A0111F">=</span><span style="color:#010409"> answers.pop(</span><span style="color:#023B95">0</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#512598"> isinstance</span><span style="color:#010409">(answer, </span><span style="color:#023B95">Exception</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">        raise</span><span style="color:#010409"> answer</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> answer</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(with_retries(ask))</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>attempt 1: no answer, waiting 0.1 s</span></span>
+<span class="line"><span>attempt 2: no answer, waiting 0.2 s</span></span>
+<span class="line"><span>up 12 days</span></span></code></pre>
+<p><code>with_retries</code> receives a function and calls it. On the last attempt, <code>raise</code> passes the exception on, so the caller learns that it didn’t work. For real devices, start with a wait of a few seconds.</p>
+<p>Take care with work that changes something. If the answer to “create this VLAN” is lost, the switch may have created it already, and the second attempt finds it there.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Change the loop over the devices so that it stops after two failures in a row. <code>break</code> ends it.</li>
+<li>Give <code>access_port</code> a second check that refuses an empty name.</li>
+<li>In the example with four switches, use <code>else</code> to print each switch whose number could be read.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial, <a href="https://docs.python.org/3/tutorial/errors.html">Errors and exceptions</a>.</li>
+<li>The Python documentation on <a href="https://docs.python.org/3/builtins/exceptions.html">built-in exceptions</a>, with the <a href="https://docs.python.org/3/builtins/exceptions.html#exception-hierarchy">family tree</a>.</li>
+<li>The Python language reference on <a href="https://docs.python.org/3/reference/compound_stmts.html#the-try-statement">the try statement</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/files/">Next chapter<strong>Reading and writing files</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/sorting/">8. Sorting</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

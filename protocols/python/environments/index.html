@@ -1,0 +1,238 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PATH, Python versions and Pipenv (Python deep dive) | Rogerio Palmares</title><meta name="description" content="How the shell finds Python through PATH on Windows, macOS and Linux, several versions side by side, sys.executable, pip, virtual environments, Pipenv, Pipfile and Pipfile.lock."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/environments/"><meta property="og:title" content="PATH, Python versions and Pipenv (Python deep dive)"><meta property="og:description" content="How the shell finds Python through PATH on Windows, macOS and Linux, several versions side by side, sys.executable, pip, virtual environments, Pipenv, Pipfile and Pipfile.lock."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/environments/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"PATH, Python versions and Pipenv (Python deep dive)","headline":"PATH, Python versions and Pipenv (Python deep dive)","description":"How the shell finds Python through PATH on Windows, macOS and Linux, several versions side by side, sys.executable, pip, virtual environments, Pipenv, Pipfile and Pipfile.lock.","url":"https://rogeriopalmares.com/protocols/python/environments/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 15 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv" aria-current="page"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">PATH, Python versions and Pipenv</h1><p class="lede">After this chapter you know which Python runs when you type its name, and you can give each project its own libraries that a colleague can install in exactly the same versions.</p><p class="needs">Builds on <a href="/protocols/python/modules/">14. Modules, packages and the standard library</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#how-the-terminal-finds-python">How the terminal finds Python</a></li><li><a href="#choose-a-version-on-windows">Choose a version on Windows</a></li><li><a href="#choose-a-version-on-macos-and-linux">Choose a version on macOS and Linux</a></li><li><a href="#install-a-library-with-pip">Install a library with pip</a></li><li><a href="#virtual-environments">Virtual environments</a></li><li><a href="#pipenv-the-environment-and-the-list-of-libraries-together">Pipenv: the environment and the list of libraries together</a></li><li><a href="#mistakes-to-look-for">Mistakes to look for</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A computer often has more than one Python: one from the system, one you installed, and one for each project. Many confusing errors come from installing a library for one of them and starting another.</p>
+<p>The commands of this chapter belong in a terminal, so the examples have no Run button. The lines after <code>$</code> are what you type.</p>
+<h2 id="how-the-terminal-finds-python">How the terminal finds Python</h2>
+<p>When you type <code>python3</code>, the terminal has to find a program with that name. It doesn’t search the whole disk. It goes through a list of folders in order and starts the first match. The list is in an environment variable called <strong>PATH</strong>.</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:712px"><svg viewBox="0 0 712 248" role="img" aria-labelledby="pp-title pp-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="pp-title">How the terminal finds python3 through PATH</title>
+<desc id="pp-desc">PATH lists three folders. The first, in the home folder, has pipx and pipenv but no python3. The second, /usr/local/bin, has python3, which is started. The third, /usr/bin, also has a python3, but the search has ended.</desc>
+<defs>
+<marker id="pp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t d-mono" x="16" y="24">$ python3 ports.py</text>
+<text class="d-s d-mono" x="16" y="50">PATH=/home/ana/.local/bin:/usr/local/bin:/usr/bin</text>
+<circle class="d-badge" cx="27" cy="86" r="11"/>
+<text class="d-num" x="27" y="90" text-anchor="middle">1</text>
+<text class="d-t" x="46" y="90">no python3, go on</text>
+<rect class="d-node" x="16" y="108" width="208" height="128" rx="8"/>
+<text class="d-s d-mono" x="30" y="132">/home/ana/.local/bin</text>
+<rect class="d-zone-c" x="30" y="146" width="180" height="34" rx="4"/>
+<text class="d-s d-mono" x="120" y="168" text-anchor="middle">pipx</text>
+<rect class="d-zone-c" x="30" y="188" width="180" height="34" rx="4"/>
+<text class="d-s d-mono" x="120" y="210" text-anchor="middle">pipenv</text>
+<line class="d-msg" x1="226" y1="172" x2="252" y2="172" marker-end="url(#pp-a)"/>
+<circle class="d-badge" cx="267" cy="86" r="11"/>
+<text class="d-num" x="267" y="90" text-anchor="middle">2</text>
+<text class="d-t" x="286" y="90">found, starts 3.13</text>
+<rect class="d-node" x="256" y="108" width="208" height="128" rx="8"/>
+<text class="d-s d-mono" x="270" y="132">/usr/local/bin</text>
+<rect class="d-bits-hi" x="270" y="146" width="180" height="34" rx="4"/>
+<text class="d-s d-mono" x="360" y="168" text-anchor="middle">python3</text>
+<rect class="d-zone-c" x="270" y="188" width="180" height="34" rx="4"/>
+<text class="d-s d-mono" x="360" y="210" text-anchor="middle">python3.13</text>
+<circle class="d-badge" cx="507" cy="86" r="11"/>
+<text class="d-num" x="507" y="90" text-anchor="middle">3</text>
+<text class="d-t" x="526" y="90">never reached</text>
+<rect class="d-node" x="496" y="108" width="208" height="128" rx="8"/>
+<text class="d-s d-mono" x="510" y="132">/usr/bin</text>
+<rect class="d-zone-c" x="510" y="146" width="180" height="34" rx="4"/>
+<text class="d-s d-mono" x="600" y="168" text-anchor="middle">python3</text>
+<rect class="d-zone-c" x="510" y="188" width="180" height="34" rx="4"/>
+<text class="d-s d-mono" x="600" y="210" text-anchor="middle">ls</text>
+</svg>
+</div><figcaption><p><strong>Three folders in PATH, and two Pythons.</strong> The terminal reads the list from the left. It finds <code>python3</code> in the second folder and stops, so the older version in <code>/usr/bin</code> is never reached.</p></figcaption></figure>
+<p>So there are two reasons why Python doesn’t start as you expect. Either its folder isn’t in PATH, and the command isn’t found. Or another folder with a Python in it comes earlier in the list.</p>
+<p>These commands show the list, and every Python in it, in the order in which they are found:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th>macOS and Linux</th>
+<th>Windows, in PowerShell</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Show PATH</td>
+<td><code>echo $PATH</code></td>
+<td><code>$env:Path</code></td>
+</tr>
+<tr>
+<td>Every match</td>
+<td><code>which -a python3</code></td>
+<td><code>where.exe python</code></td>
+</tr>
+<tr>
+<td>Its version</td>
+<td><code>python3 --version</code></td>
+<td><code>python --version</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Python can tell you itself where it is. This is the most reliable check, because it also works inside a script that somebody else starts:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> sys</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sys.executable)      </span><span style="color:#59636E"># /usr/local/bin/python3</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sys.version_info[:</span><span style="color:#023B95">3</span><span style="color:#010409">])    </span><span style="color:#59636E"># (3, 13, 18)</span></span></code></pre>
+<p>If you run it here, the first line is empty or strange, because this Python runs in your browser.</p>
+<h2 id="choose-a-version-on-windows">Choose a version on Windows</h2>
+<p>The Python install manager looks after the versions, and its command is <code>py</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>&gt; py list</span></span>
+<span class="line"><span>&gt; py install 3.14</span></span>
+<span class="line"><span>&gt; py -V:3.14 ports.py</span></span></code></pre>
+<p><code>py list</code> shows the installed versions and marks the default, <code>py install</code> adds one, and <code>-V:</code> starts a certain one. Without <code>-V:</code>, <code>py</code> and <code>python</code> both start the default, which is the newest stable version unless you set the environment variable <code>PYTHON_MANAGER_DEFAULT</code>, for example to <code>3.13</code>.</p>
+<p>If <code>python</code> opens the Microsoft Store or isn’t found, or starts something else than <code>py</code>:</p>
+<ol>
+<li>Open Start, search for “Manage app execution aliases”, and check that “Python (default)” is switched on.</li>
+<li>In “Installed apps”, look for an older Python that you installed another way. It may have put its own folder into PATH. Remove it, or choose Modify and turn off its PATH option.</li>
+<li>To edit the list yourself, open Start and search for “Edit environment variables for your account”. Open a new terminal afterwards, because one that is already open keeps the old list.</li>
+</ol>
+<h2 id="choose-a-version-on-macos-and-linux">Choose a version on macOS and Linux</h2>
+<p>Each version has a command with its number, such as <code>python3.13</code> and <code>python3.14</code>. If you need a certain one, use that name, and PATH has no part in the choice:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ python3.14 ports.py</span></span></code></pre>
+<p>The installer from python.org for macOS adds its folder to PATH, so its <code>python3</code> is found before the one from Apple. The Python that comes with Apple’s developer tools stays at <code>/usr/bin/python3</code>. Leave that one alone, and the one that came with Linux too, because other programs of the system use it.</p>
+<p>To put a folder at the front of the list, add a line to the file that your terminal reads when it starts. That is <code>~/.zprofile</code> for zsh, the default on macOS, and <code>~/.bashrc</code> for bash on most Linux systems:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>export PATH=&quot;$HOME/.local/bin:$PATH&quot;</span></span></code></pre>
+<p><code>$PATH</code> at the end keeps the old list. Without it, the terminal would find almost no command any more. Open a new terminal, and check the result with <code>which -a python3</code>.</p>
+<h2 id="install-a-library-with-pip">Install a library with pip</h2>
+<p>Libraries that aren’t part of Python come from the Python Package Index, <a href="https://pypi.org/">pypi.org</a>. The program that installs them is <strong>pip</strong>. Start it through Python, and you know which Python gets the library:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ python3 -m pip install requests</span></span></code></pre>
+<p><code>-m</code> starts a module as a program. The shorter <code>pip install</code> uses whichever <code>pip</code> comes first in PATH, and that one may belong to another version.</p>
+<p>On many Linux systems, this command stops with <code>error: externally-managed-environment</code>. The system’s own tools depend on its Python, so pip refuses to change it. The solution is not to install libraries for the whole computer, but for one project.</p>
+<h2 id="virtual-environments">Virtual environments</h2>
+<p>A <strong>virtual environment</strong> is a folder with its own Python command and its own libraries. Two projects can then use different versions of the same library, and nothing you install there touches the system. The module <code>venv</code> creates one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ cd netcheck</span></span>
+<span class="line"><span>$ python3 -m venv .venv</span></span>
+<span class="line"><span>$ source .venv/bin/activate</span></span>
+<span class="line"><span>(.venv) $ python -m pip install requests</span></span>
+<span class="line"><span>(.venv) $ python check.py</span></span>
+<span class="line"><span>(.venv) $ deactivate</span></span></code></pre>
+<p>On Windows, the second and third lines are <code>py -m venv .venv</code> and <code>.venv\Scripts\Activate.ps1</code>.</p>
+<p><code>activate</code> does little more than put the folder of the environment at the front of PATH, for this terminal only. Now you can see why it works: <code>python</code> is found there first. You can also skip it and start <code>.venv/bin/python check.py</code> directly, which is the usual way in a scheduled job.</p>
+<p>Don’t put your own code into <code>.venv</code>, and don’t add the folder to Git. It can’t be moved to another computer, because it contains fixed paths. You delete it and create it again.</p>
+<h2 id="pipenv-the-environment-and-the-list-of-libraries-together">Pipenv: the environment and the list of libraries together</h2>
+<p>An environment alone doesn’t tell a colleague what to install. <strong>Pipenv</strong> creates the environment for you and writes down what is in it. Install Pipenv once, in an environment of its own, with the tool <code>pipx</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ python3 -m pip install --user pipx</span></span>
+<span class="line"><span>$ python3 -m pipx ensurepath</span></span>
+<span class="line"><span>$ pipx install pipenv</span></span></code></pre>
+<p><code>ensurepath</code> adds the folder for such programs to PATH, so open a new terminal after it. On Linux systems where pip refuses the first line, install <code>pipx</code> with the package manager of the system.</p>
+<h3 id="start-a-project">Start a project</h3>
+<p>Go to the folder of the project and install the first library:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ cd netcheck</span></span>
+<span class="line"><span>$ pipenv install requests</span></span></code></pre>
+<p>If there is no environment for this folder, Pipenv creates one. It lies outside your project, and <code>pipenv --venv</code> shows where. A small file called <code>.venv</code> in the project points to it. That path is only right on your computer, so add <code>.venv</code> to <code>.gitignore</code>, without a slash at the end.</p>
+<p>Two other files are new, and these belong in Git. <code>Pipfile</code> says what you asked for:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="toml"><code><span class="line"><span style="color:#010409">[[</span><span style="color:#702C00">source</span><span style="color:#010409">]]</span></span>
+<span class="line"><span style="color:#010409">url = </span><span style="color:#032563">&quot;https://pypi.org/simple&quot;</span></span>
+<span class="line"><span style="color:#010409">verify_ssl = </span><span style="color:#023B95">true</span></span>
+<span class="line"><span style="color:#010409">name = </span><span style="color:#032563">&quot;pypi&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">[</span><span style="color:#702C00">packages</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">requests = </span><span style="color:#032563">&quot;*&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">[</span><span style="color:#702C00">dev-packages</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">[</span><span style="color:#702C00">requires</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">python_version = </span><span style="color:#032563">&quot;3.13&quot;</span></span></code></pre>
+<p><code>&quot;*&quot;</code> means that any version will do. To allow only some, name them when you install: <code>pipenv install &quot;requests&gt;=2.32,&lt;3&quot;</code>.</p>
+<p><code>Pipfile.lock</code> says what you got. Requests needs four other libraries, and <code>pipenv graph</code> shows them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ pipenv graph</span></span>
+<span class="line"><span>requests==2.34.2</span></span>
+<span class="line"><span>├── certifi [required: &gt;=2023.5.7, installed: 2026.11.20]</span></span>
+<span class="line"><span>├── charset-normalizer [required: &gt;=2,&lt;4, installed: 3.5.3]</span></span>
+<span class="line"><span>├── idna [required: &gt;=2.5,&lt;4, installed: 3.22]</span></span>
+<span class="line"><span>└── urllib3 [required: &gt;=1.26,&lt;3, installed: 2.8.1]</span></span></code></pre>
+<p>The lock file holds the exact version of all five, each with a hash. If a downloaded file doesn’t match its hash, it isn’t installed. You don’t edit this file by hand.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>Pipfile</code></th>
+<th><code>Pipfile.lock</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Says</td>
+<td>which libraries the project needs</td>
+<td>the exact version and hash of every one, with those they need</td>
+</tr>
+<tr>
+<td>Written by</td>
+<td>you, or <code>pipenv install</code></td>
+<td>Pipenv</td>
+</tr>
+<tr>
+<td>In Git</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="run-your-script-in-the-environment">Run your script in the environment</h3>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ pipenv run python check.py</span></span></code></pre>
+<p><code>pipenv shell</code> starts a terminal in which the environment is active, and <code>exit</code> leaves it again.</p>
+<p>Libraries that you need only while you write the code, such as a test tool, go into a section of their own. <code>pipenv install --dev pytest</code> adds one there.</p>
+<h3 id="install-the-same-thing-elsewhere">Install the same thing elsewhere</h3>
+<p>A colleague clones the project, or a server gets a new copy. <code>Pipfile</code> and <code>Pipfile.lock</code> come with it, and one command installs the exact versions from the lock file:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>$ pipenv sync</span></span></code></pre>
+<p><code>pipenv sync --dev</code> adds the tools for development. For newer versions, run <code>pipenv update</code>, test your script, and commit the changed lock file.</p>
+<p>If Pipenv finds a file called <code>.env</code> in the project, <code>pipenv run</code> and <code>pipenv shell</code> load the environment variables in it. That is convenient for a password on your own laptop. Add <code>.env</code> to <code>.gitignore</code>, because it must not end up in Git.</p>
+<h3 id="pipenv-or-pyprojecttoml">Pipenv or pyproject.toml?</h3>
+<p>The last chapter listed the libraries of <code>netaudit</code> in <a href="/protocols/python/modules/#pyprojecttoml"><code>pyproject.toml</code></a>. The two answer different questions. <code>pyproject.toml</code> describes a package that others install, so it names the range of versions that will work. Pipenv describes one environment that should be the same everywhere, so it fixes every version. For a folder of scripts that nobody installs as a package, a <code>Pipfile</code> is enough.</p>
+<h2 id="mistakes-to-look-for">Mistakes to look for</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Probable cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>command not found: python3</code></td>
+<td>its folder isn’t in PATH</td>
+<td>add it, then open a new terminal</td>
+</tr>
+<tr>
+<td><code>ModuleNotFoundError</code> for a library you installed</td>
+<td>it was installed for another Python</td>
+<td>compare <code>sys.executable</code> with the output of <code>python3 -m pip --version</code></td>
+</tr>
+<tr>
+<td>It works in the terminal and fails in a scheduled job</td>
+<td>the job has a different PATH</td>
+<td>give the full path to the Python of the environment</td>
+</tr>
+<tr>
+<td><code>externally-managed-environment</code></td>
+<td>pip was asked to change the system’s Python</td>
+<td>create a virtual environment</td>
+</tr>
+<tr>
+<td>A colleague gets other versions than you</td>
+<td>the lock file isn’t in Git, or they didn’t use it</td>
+<td>commit it, and use <code>pipenv sync</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Run <code>which -a python3</code> or <code>where.exe python</code>. How many do you have, and which one answers?</li>
+<li>Create an environment with <code>venv</code>, activate it, and look at PATH again. What has changed?</li>
+<li>Create a project with Pipenv, install Requests, delete the environment with <code>pipenv remove</code>, and get it back with <code>pipenv sync</code>. You can use it in <a href="/protocols/python/requests/">chapter 17</a>.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation on <a href="https://docs.python.org/3/using/windows.html">Windows</a>, <a href="https://docs.python.org/3/using/mac.html">macOS</a> and <a href="https://docs.python.org/3/library/venv.html">venv</a>.</li>
+<li>The <a href="https://pipenv.pypa.io/">Pipenv documentation</a>, on installation, the Pipfile and the commands. The output is from Pipenv 2026.19.0 on Linux. The commands for Windows and macOS come from the documentation and weren’t run.</li>
+<li>The Python Packaging User Guide on <a href="https://packaging.python.org/en/latest/specifications/externally-managed-environments/">externally managed environments</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/testing/">Next chapter<strong>Unit tests with unittest</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/modules/">14. Modules, packages and the standard library</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

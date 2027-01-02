@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["_astro/examples.hNQ1uYaE.js","_astro/preload-helper.DvZe4UIW.js"])))=>i.map(i=>d[i]);
+import{t as e}from"./preload-helper.DvZe4UIW.js";document.querySelector(`[data-python]`)&&e(()=>import(`./examples.hNQ1uYaE.js`),__vite__mapDeps([0,1]));

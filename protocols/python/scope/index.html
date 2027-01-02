@@ -1,0 +1,182 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Variable scope (Python deep dive) | Rogerio Palmares</title><meta name="description" content="Local, enclosing, global and built-in names (LEGB), UnboundLocalError, the global and nonlocal statements, and names that hide a built-in function."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/scope/"><meta property="og:title" content="Variable scope (Python deep dive)"><meta property="og:description" content="Local, enclosing, global and built-in names (LEGB), UnboundLocalError, the global and nonlocal statements, and names that hide a built-in function."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/scope/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Variable scope (Python deep dive)","headline":"Variable scope (Python deep dive)","description":"Local, enclosing, global and built-in names (LEGB), UnboundLocalError, the global and nonlocal statements, and names that hide a built-in function.","url":"https://rogeriopalmares.com/protocols/python/scope/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 6 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope" aria-current="page"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Variable scope</h1><p class="lede">After this chapter you know which variable a name refers to when the same name exists inside and outside a function.</p><p class="needs">Builds on <a href="/protocols/python/functions/">5. Functions</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#four-places-in-a-fixed-order">Four places, in a fixed order</a></li><li><a href="#an-assignment-creates-a-local-name">An assignment creates a local name</a></li><li><a href="#global">global</a></li><li><a href="#nonlocal">nonlocal</a></li><li><a href="#a-loop-or-an-if-has-no-scope-of-its-own">A loop or an if has no scope of its own</a></li><li><a href="#names-that-hide-a-built-in-function">Names that hide a built-in function</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>The <strong>scope</strong> of a name is the part of a script where you can use it. A name that you create inside a function exists only there, so two functions can both have a variable called <code>line</code> without disturbing each other. This chapter has the rules that Python follows when it looks for a name.</p>
+<h2 id="four-places-in-a-fixed-order">Four places, in a fixed order</h2>
+<p>When a function uses a name, Python looks for it in four places and takes the first match:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Scope</th>
+<th>Names in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>L</strong>ocal</td>
+<td>the parameters of the function, and what it assigns in its own body</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>E</strong>nclosing</td>
+<td>the names of a function around this one</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>G</strong>lobal</td>
+<td>the names at the left margin of the file</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>B</strong>uilt-in</td>
+<td>what Python always provides, such as <code>len</code> and <code>print</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The first letters give this order its usual name, the <strong>LEGB rule</strong>. If none of the four has the name, the script stops with a <code>NameError</code>.</p>
+<figure class="figure"><div class="figure-frame"><svg viewBox="0 0 490 300" role="img" aria-labelledby="psc-title psc-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="psc-title">The four scopes around a function</title>
+<desc id="psc-desc">Four boxes inside each other. The innermost is the local scope of the function check, with name and mtu. Around it is the function audit with site and check, then the file with standard and audit, then the built-in names such as print. A name is looked for from the inside outwards.</desc>
+<defs>
+<marker id="psc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="d-zone-c" x="8" y="8" width="474" height="284" rx="8"/>
+<text class="d-t" x="24" y="32">Built-in</text>
+<text class="d-s d-mono" x="200" y="32">print, len, range</text>
+<rect class="d-node" x="32" y="48" width="426" height="226" rx="8"/>
+<text class="d-t" x="48" y="72">Global: the file</text>
+<text class="d-s d-mono" x="200" y="72">standard, audit</text>
+<rect class="d-node" x="56" y="90" width="378" height="164" rx="8"/>
+<text class="d-t" x="72" y="114">Enclosing: audit</text>
+<text class="d-s d-mono" x="224" y="114">site, check</text>
+<rect class="d-node-hi" x="80" y="132" width="330" height="102" rx="8"/>
+<text class="d-t" x="96" y="156">Local: check</text>
+<text class="d-s d-mono" x="224" y="156">name, mtu</text>
+<text class="d-s d-mono" x="96" y="186">if mtu != standard:</text>
+<text class="d-s d-mono" x="96" y="206">&#160;&#160;&#160;&#160;print(f"{site} {name}: MTU {mtu}")</text>
+</svg>
+</div><figcaption><p><strong>Where Python looks for a name used inside <code>check</code>.</strong> It starts in the innermost box and goes outwards. <code>mtu</code> is found in the function itself, <code>site</code> in the function around it, <code>standard</code> in the file, and <code>print</code> among the built-in names.</p></figcaption></figure>
+<p>This script has a name in each of them:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">standard </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 1500</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> audit</span><span style="color:#010409">(site):</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> check</span><span style="color:#010409">(name, mtu):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> mtu </span><span style="color:#A0111F">!=</span><span style="color:#010409"> standard:</span></span>
+<span class="line"><span style="color:#512598">            print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">site</span><span style="color:#A0111F">}</span><span style="color:#A0111F"> {</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">: MTU </span><span style="color:#A0111F">{</span><span style="color:#010409">mtu</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">    check(</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">1500</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">    check(</span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">9000</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">audit(</span><span style="color:#032563">&quot;Dublin&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># prints Dublin Gi1/0/2: MTU 9000</span></span></code></pre>
+<p>A function inside another function is less common than the other cases. It is useful for a small helper that needs the values of the function around it, as <code>check</code> needs <code>site</code>.</p>
+<h2 id="an-assignment-creates-a-local-name">An assignment creates a local name</h2>
+<p>Reading a name goes through all four places. Assigning is different: <code>=</code> inside a function always creates a name in that function, even if the same name exists outside:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 10</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> move_to_lab</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#010409">    vlan </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 99</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;inside:&quot;</span><span style="color:#010409">, vlan)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">move_to_lab()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;outside:&quot;</span><span style="color:#010409">, vlan)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>inside: 99</span></span>
+<span class="line"><span>outside: 10</span></span></code></pre>
+<p>There are two variables called <code>vlan</code>. The function made its own, and it was gone when the function ended. This is a protection, because a function can’t overwrite a variable of the script by accident.</p>
+<h3 id="unboundlocalerror">UnboundLocalError</h3>
+<p>The rule leads to an error that puzzles most people the first time. This function should count the devices that don’t answer:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#010409">failed </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> record_failure</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#010409">    failed </span><span style="color:#A0111F">=</span><span style="color:#010409"> failed </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">record_failure()</span></span>
+<span class="line"><span style="color:#59636E"># UnboundLocalError: cannot access local variable &#39;failed&#39; where it is not associated with a value</span></span></code></pre>
+<p><code>failed</code> clearly exists, so why doesn’t Python find it? The function assigns to <code>failed</code>, and that makes the name local in the whole function, including the right side of the same line. There it has no value yet.</p>
+<p>The best solution is to pass the value in and return the new one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> add_failure</span><span style="color:#010409">(failed):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> failed </span><span style="color:#A0111F">+</span><span style="color:#023B95"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">failed </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"><span style="color:#010409">failed </span><span style="color:#A0111F">=</span><span style="color:#010409"> add_failure(failed)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(failed)    </span><span style="color:#59636E"># 1</span></span></code></pre>
+<h2 id="global">global</h2>
+<p>The statement <code>global</code> tells Python that an assignment means the name of the file, and not a new local one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">failed </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> record_failure</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#A0111F">    global</span><span style="color:#010409"> failed</span></span>
+<span class="line"><span style="color:#010409">    failed </span><span style="color:#A0111F">+=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">record_failure()</span></span>
+<span class="line"><span style="color:#010409">record_failure()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(failed)    </span><span style="color:#59636E"># 2</span></span></code></pre>
+<p>It works, but use it rarely. The call <code>record_failure()</code> doesn’t show that it changes something, and in a longer script you have to read every function to find out who changes <code>failed</code>. If something has to be remembered between calls, an object of a <a href="/protocols/python-oop/">class</a> is the usual tool.</p>
+<p>Notice that you only need <code>global</code> to assign. A method that changes a list is not an assignment, so this works without it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">unreachable </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> record</span><span style="color:#010409">(name):</span></span>
+<span class="line"><span style="color:#010409">    unreachable.append(name)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">record(</span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(unreachable)    </span><span style="color:#59636E"># [&#39;sw3&#39;]</span></span></code></pre>
+<h2 id="nonlocal">nonlocal</h2>
+<p><code>nonlocal</code> does the same for a function around this one. Here <code>make_counter</code> returns a function that remembers how often it was called:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> make_counter</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#010409">    count </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> add</span><span style="color:#010409">():</span></span>
+<span class="line"><span style="color:#A0111F">        nonlocal</span><span style="color:#010409"> count</span></span>
+<span class="line"><span style="color:#010409">        count </span><span style="color:#A0111F">+=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> count</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> add</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">flaps </span><span style="color:#A0111F">=</span><span style="color:#010409"> make_counter()</span></span>
+<span class="line"><span style="color:#010409">flaps()</span></span>
+<span class="line"><span style="color:#010409">flaps()</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(flaps())    </span><span style="color:#59636E"># 3</span></span></code></pre>
+<p>Normally, the local names of <code>make_counter</code> would be gone once it returns. They stay as long as <code>add</code> still uses them. A function that keeps such names is called a <strong>closure</strong>. Without the line <code>nonlocal count</code>, the call would stop with the <code>UnboundLocalError</code> from above.</p>
+<h2 id="a-loop-or-an-if-has-no-scope-of-its-own">A loop or an if has no scope of its own</h2>
+<p>Only functions, classes, modules and comprehensions<sup><a href="#user-content-fn-comp" id="user-content-fnref-comp" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup> have their own scope. A name that you create in a loop or under an <code>if</code> is still there afterwards:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> port </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#010409">    status </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;checked&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(port, status)    </span><span style="color:#59636E"># Gi1/0/2 checked</span></span></code></pre>
+<p>This can hide a mistake. If the list is empty, neither name is created, and the last line stops with a <code>NameError</code>. Give such a variable a value before the loop.</p>
+<h2 id="names-that-hide-a-built-in-function">Names that hide a built-in function</h2>
+<p>Built-in names come last, so your own variable with the same name wins. It is easy to do that by accident with words such as <code>list</code>, <code>min</code>, <code>sum</code>, <code>id</code>, <code>type</code> or <code>input</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#010409">times </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">12</span><span style="color:#010409">, </span><span style="color:#023B95">48</span><span style="color:#010409">, </span><span style="color:#023B95">7</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#512598">max</span><span style="color:#A0111F"> =</span><span style="color:#512598"> max</span><span style="color:#010409">(times)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">max</span><span style="color:#010409">)    </span><span style="color:#59636E"># 48</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">max</span><span style="color:#010409">([</span><span style="color:#023B95">3</span><span style="color:#010409">, </span><span style="color:#023B95">9</span><span style="color:#010409">]))</span></span>
+<span class="line"><span style="color:#59636E"># TypeError: &#39;int&#39; object is not callable</span></span></code></pre>
+<p>From the second line on, <code>max</code> is the number 48, and a number can’t be called. If you see “object is not callable”, look for a variable with the name of a function. Choose another name, such as <code>slowest</code>.</p>
+<p>If it happened at the interactive prompt, <code>del max</code> removes your variable, and the built-in function can be found again.</p>
+<h2 id="practise">Practise</h2>
+<p>Work out what each script prints before you press Run. Then edit it:</p>
+<ol>
+<li>In the first example, add a line <code>standard = 9000</code> at the start of <code>audit</code>. Which lines are printed now, and why?</li>
+<li>Remove <code>nonlocal count</code> from the counter and read the error.</li>
+<li>Change <code>record_failure</code> so that it needs no <code>global</code>, and counts the failures of two sites separately.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/classes.html#python-scopes-and-namespaces">scopes and namespaces</a>.</li>
+<li>The Python language reference on <a href="https://docs.python.org/3/reference/executionmodel.html#naming-and-binding">naming and binding</a>, <a href="https://docs.python.org/3/reference/simple_stmts.html#the-global-statement">global</a> and <a href="https://docs.python.org/3/reference/simple_stmts.html#the-nonlocal-statement">nonlocal</a>.</li>
+<li>The Python FAQ, <a href="https://docs.python.org/3/faq/programming.html#why-am-i-getting-an-unboundlocalerror-when-the-variable-has-a-value">Why am I getting an UnboundLocalError when the variable has a value?</a></li>
+</ul>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-comp">
+<p>A comprehension builds a list or a dictionary in one expression, and the <a href="/protocols/python/data-structures/#build-one-list-from-another">next chapter</a> introduces it. The variable of its loop isn’t visible outside. <a href="#user-content-fnref-comp" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/data-structures/">Next chapter<strong>Data structures</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/functions/">5. Functions</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

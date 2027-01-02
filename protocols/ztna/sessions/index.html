@@ -1,0 +1,139 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Checks during a session, and logs (ZTNA deep dive) | Rogerio Palmares</title><meta name="description" content="Why a decision at sign-in isn't enough, how a changed posture ends an open session, CAEP events between the identity provider and other systems, and the fields that a ZTNA log needs."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/ztna/sessions/"><meta property="og:title" content="Checks during a session, and logs (ZTNA deep dive)"><meta property="og:description" content="Why a decision at sign-in isn't enough, how a changed posture ends an open session, CAEP events between the identity provider and other systems, and the fields that a ZTNA log needs."><meta property="og:url" content="https://rogeriopalmares.com/protocols/ztna/sessions/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Checks during a session, and logs (ZTNA deep dive)","headline":"Checks during a session, and logs (ZTNA deep dive)","description":"Why a decision at sign-in isn't enough, how a changed posture ends an open session, CAEP events between the identity provider and other systems, and the fields that a ZTNA log needs.","url":"https://rogeriopalmares.com/protocols/ztna/sessions/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security" aria-current="true">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in ZTNA"><p><a href="/protocols/ztna/">ZTNA</a> deep dive, chapter 7 of 8</p><ol role="list"><li><a href="/protocols/ztna/overview/" aria-label="Chapter 1: How ZTNA works" title="How ZTNA works"><span></span></a></li><li><a href="/protocols/ztna/zero-trust/" aria-label="Chapter 2: Zero trust and NIST SP 800-207" title="Zero trust and NIST SP 800-207"><span></span></a></li><li><a href="/protocols/ztna/identity/" aria-label="Chapter 3: Identity and device posture" title="Identity and device posture"><span></span></a></li><li><a href="/protocols/ztna/broker/" aria-label="Chapter 4: Broker and connector" title="Broker and connector"><span></span></a></li><li><a href="/protocols/ztna/firewall/" aria-label="Chapter 5: Access proxy on a firewall" title="Access proxy on a firewall"><span></span></a></li><li><a href="/protocols/ztna/products/" aria-label="Chapter 6: Four products compared" title="Four products compared"><span></span></a></li><li><a href="/protocols/ztna/sessions/" aria-label="Chapter 7: Checks during a session, and logs" title="Checks during a session, and logs" aria-current="page"><span></span></a></li><li><a href="/protocols/ztna/design/" aria-label="Chapter 8: Limits and troubleshooting" title="Limits and troubleshooting"><span></span></a></li></ol></nav><h1 class="big">Checks during a session, and logs</h1><p class="lede">After this chapter you know how an open session can be ended when a device or user changes, and what the log of a ZTNA service can tell you afterwards.</p><p class="needs">Builds on <a href="/protocols/ztna/identity/">3. Identity and device posture</a> and <a href="/protocols/ztna/firewall/">5. Access proxy on a firewall</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#a-changed-posture-ends-the-session">A changed posture ends the session</a></li><li><a href="#when-the-identity-changes">When the identity changes</a></li><li><a href="#what-the-log-records">What the log records</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose"><p>A decision is only as good as the facts at the moment it was made. Anna opens an application at 9:00 on a healthy computer. At 11:00 malware puts a file on it that one of the posture rules looks for. If nothing looks at the computer again, the session from 9:00 goes on as if nothing had happened.</p>
+<p>So a ZTNA service has to compare open sessions with the policy again when something changes. How fast it reacts depends on how the news reaches the enforcement point.</p>
+<h2 id="a-changed-posture-ends-the-session">A changed posture ends the session</h2>
+<p>Follow the chain in Fortinet’s design. Each link passes the change to the next:</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:640px"><svg viewBox="0 0 640 380" role="img" aria-labelledby="zp-title zp-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="zp-title">A session that ends when the posture changes</title>
+<desc id="zp-desc">The session from FortiClient through the FortiGate to the server is open. FortiClient reports a change to EMS, EMS changes the tags and updates the FortiGate, the FortiGate finds that the session no longer matches the policy and terminates it.</desc>
+<defs>
+<marker id="zp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="zp-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow-hi" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+
+<rect class="d-node-hi" x="18" y="10" width="124" height="46" rx="6"/><text class="d-t" x="80.0" y="31.0" text-anchor="middle">FortiClient</text><text class="d-xs" x="80.0" y="47.0" text-anchor="middle">on the computer</text>
+<line class="d-lifeline" x1="80" y1="56" x2="80" y2="366"/>
+<rect class="d-node" x="188" y="10" width="124" height="46" rx="6"/><text class="d-t" x="250.0" y="31.0" text-anchor="middle">EMS</text><text class="d-xs" x="250.0" y="47.0" text-anchor="middle">tags the device</text>
+<line class="d-lifeline" x1="250" y1="56" x2="250" y2="366"/>
+<rect class="d-node" x="358" y="10" width="124" height="46" rx="6"/><text class="d-t" x="420.0" y="31.0" text-anchor="middle">FortiGate</text><text class="d-xs" x="420.0" y="47.0" text-anchor="middle">access proxy</text>
+<line class="d-lifeline" x1="420" y1="56" x2="420" y2="366"/>
+<rect class="d-node" x="508" y="10" width="124" height="46" rx="6"/><text class="d-t" x="570.0" y="31.0" text-anchor="middle">Server</text><text class="d-xs" x="570.0" y="47.0" text-anchor="middle">10.88.0.3</text>
+<line class="d-lifeline" x1="570" y1="56" x2="570" y2="366"/>
+<line class="d-under" x1="80" y1="98" x2="418" y2="98"/><line class="d-msg-hi" x1="80" y1="98" x2="418" y2="98" marker-end="url(#zp-ah)"/><circle class="d-badge" cx="94" cy="84" r="8"/><text class="d-num" x="94" y="88" text-anchor="middle">1</text><text class="d-s" x="260.0" y="90" text-anchor="middle">HTTPS session, allowed by policy 10</text>
+<line class="d-under" x1="420" y1="98" x2="568" y2="98"/><line class="d-msg-hi" x1="420" y1="98" x2="568" y2="98" marker-end="url(#zp-ah)"/>
+<line class="d-msg" x1="80" y1="148" x2="248" y2="148" marker-end="url(#zp-a)"/><circle class="d-badge" cx="94" cy="134" r="8"/><text class="d-num" x="94" y="138" text-anchor="middle">2</text><text class="d-s" x="175.0" y="140" text-anchor="middle">posture changed</text>
+<line class="d-msg" x1="250" y1="198" x2="418" y2="198" marker-end="url(#zp-a)"/><circle class="d-badge" cx="264" cy="184" r="8"/><text class="d-num" x="264" y="188" text-anchor="middle">3</text><text class="d-s" x="345.0" y="190" text-anchor="middle">new tags</text>
+<path class="d-msg" d="M420,232 H454 V254 H422" marker-end="url(#zp-a)"/><circle class="d-badge" cx="434" cy="222" r="8"/>
+<text class="d-num" x="434" y="226" text-anchor="middle">4</text>
+<text class="d-s" x="462" y="247" text-anchor="start">policies read again</text>
+<line class="d-deny" x1="80" y1="306" x2="568" y2="306"/><path class="d-deny" d="M312,298 L328,314 M328,298 L312,314"/><circle class="d-badge" cx="94" cy="292" r="8"/>
+<text class="d-num" x="94" y="296" text-anchor="middle">5</text>
+<text class="d-s d-no" x="214" y="298" text-anchor="middle">session terminated</text>
+<text class="d-xs" x="80" y="346" text-anchor="start">The next request starts from the beginning and is denied by policy 9.</text>
+</svg></div><figcaption><p><strong>From the change to the end of the session.</strong> FortiClient reports to EMS (2), EMS updates the FortiGate (3), and the FortiGate reads its policies again for the open session (4). The policies no longer allow it, so it is terminated (5).</p></figcaption></figure>
+<ol>
+<li>Anna has an open session, which policy 10 allowed.</li>
+<li>The file from the rule in chapter 3 appears on the computer, and FortiClient reports it to EMS.</li>
+<li>EMS adds the tag <code>Malicious-File-Detected</code> and updates the FortiGate. The two keep a connection open for this.</li>
+<li>The FortiGate compares the open session with the policies.</li>
+<li>Policy 9 now matches first, so the session isn’t allowed any more, and the FortiGate terminates it.<sup><a href="#user-content-fn-forti" id="user-content-fnref-forti" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></li>
+</ol>
+<p>Anna sees the application stop in the middle of her work. That is the intended result, and it is also a support call, so tell users which checks can end a session and how to fix the cause.</p>
+<p>HPE describes the same behaviour for its service: when a session no longer meets a policy rule, it is terminated immediately.<sup><a href="#user-content-fn-hpe" id="user-content-fnref-hpe" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<p>The weak point of the chain is its first link. A computer that is switched off, or an agent that can’t reach its management server, reports nothing. Find out how long your product trusts the last report, and what it does after that.</p>
+<h2 id="when-the-identity-changes">When the identity changes</h2>
+<p>Posture is half of the decision. The user can change too: an account is disabled, a password is reset after a theft, or someone leaves the company. The identity provider knows this first, and the ZTNA service needs to hear about it.</p>
+<p><strong>CAEP</strong>, the Continuous Access Evaluation Profile of the OpenID Foundation, is a standard for such messages. Version 1.0 was approved in 2025. One system sends an event, and the systems that receive it can reduce or end access:<sup><a href="#user-content-fn-caep" id="user-content-fnref-caep" data-footnote-ref="true" aria-describedby="footnote-label">3</a></sup></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>What happened</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>session-revoked</code></td>
+<td>the session of a user was ended</td>
+</tr>
+<tr>
+<td><code>credential-change</code></td>
+<td>a password or another credential was created, changed, revoked or deleted</td>
+</tr>
+<tr>
+<td><code>token-claims-change</code></td>
+<td>something in the user’s token changed, such as a role</td>
+</tr>
+<tr>
+<td><code>device-compliance-change</code></td>
+<td>a device became compliant or stopped being so</td>
+</tr>
+</tbody>
+</table></div>
+<p>The main fields of a device event say what the state was and what it is now:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="json"><code><span class="line"><span style="color:#010409">{</span></span>
+<span class="line"><span style="color:#024C1A">  &quot;current_status&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;not-compliant&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#024C1A">  &quot;previous_status&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;compliant&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#024C1A">  &quot;initiating_entity&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;policy&quot;</span></span>
+<span class="line"><span style="color:#010409">}</span></span></code></pre>
+<p>A standard helps only if both sides implement it. Ask your identity provider and your ZTNA vendor which of these events they send and accept.</p>
+<h2 id="what-the-log-records">What the log records</h2>
+<p>The service sees each request with the user, the device and the decision, so its log can answer questions that a list of IP addresses can’t. These are the kinds of field to look for, with their names in Fortinet’s example logs:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Field</th>
+<th>On a FortiGate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which device?</td>
+<td>device identifier and posture</td>
+<td><code>clientdeviceid</code>, <code>clientdevicetags</code></td>
+</tr>
+<tr>
+<td>Which application?</td>
+<td>the real server and port</td>
+<td><code>dstip</code>, <code>dstport</code></td>
+</tr>
+<tr>
+<td>What was decided, and by which rule?</td>
+<td>action and policy</td>
+<td><code>action</code>, <code>policyname</code></td>
+</tr>
+<tr>
+<td>Why was it denied?</td>
+<td>message with the tag that matched</td>
+<td><code>msg</code></td>
+</tr>
+<tr>
+<td>How much, for how long?</td>
+<td>bytes and duration</td>
+<td><code>sentbyte</code>, <code>rcvdbyte</code>, <code>duration</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Denied requests are worth reading too. A group of users who are all denied the same application usually means that a policy is missing. One user who is denied many applications they never used before is a reason to look at the account.</p>
+<p>Keep these logs at least as long as those of the applications. As chapter 4 showed, the application may only know the address of the connector, and the ZTNA log is then the only place that links a request to a person.</p>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-forti">
+<p><a href="https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/25915/establish-device-identity-and-trust-context-with-forticlient-ems">Establish device identity and trust context with FortiClient EMS</a>, FortiOS 7.6.3: if the posture no longer matches the policy on an existing session, “then the session is terminated”. <a href="#user-content-fnref-forti" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-hpe">
+<p><a href="https://arubanetworking.hpe.com/techdocs/VSG/docs/125-remote-worker-design/esp-rw-015-platform-constructs/">Platform Constructs</a>, HPE Aruba Networking validated solution guide. <a href="#user-content-fnref-hpe" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-caep">
+<p><a href="https://openid.net/specs/openid-caep-1_0-final.html">OpenID CAEP 1.0</a>, section 3. It also defines events for the assurance level, new and presented sessions, and risk level. <a href="#user-content-fnref-caep" data-footnote-backref aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/ztna/design/">Next chapter<strong>Limits and troubleshooting</strong></a><p class="next-before">Previous chapter: <a href="/protocols/ztna/products/">6. Four products compared</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

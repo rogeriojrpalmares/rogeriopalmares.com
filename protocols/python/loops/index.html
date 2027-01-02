@@ -1,0 +1,167 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loops (Python deep dive) | Rogerio Palmares</title><meta name="description" content="for loops over lists, strings and dictionaries, range, enumerate and zip, break and continue, nested loops, while loops and loops that never end."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/loops/"><meta property="og:title" content="Loops (Python deep dive)"><meta property="og:description" content="for loops over lists, strings and dictionaries, range, enumerate and zip, break and continue, nested loops, while loops and loops that never end."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/loops/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Loops (Python deep dive)","headline":"Loops (Python deep dive)","description":"for loops over lists, strings and dictionaries, range, enumerate and zip, break and continue, nested loops, while loops and loops that never end.","url":"https://rogeriopalmares.com/protocols/python/loops/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 4 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops" aria-current="page"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">Loops</h1><p class="lede">After this chapter you can do the same work for every line of an output or every device of a list, and repeat something until it succeeds.</p><p class="needs">Builds on <a href="/protocols/python/conditions/">3. Conditions and booleans</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#for-once-for-each-item">for: once for each item</a></li><li><a href="#go-through-a-dictionary">Go through a dictionary</a></li><li><a href="#range-count">range: count</a></li><li><a href="#break-and-continue">break and continue</a></li><li><a href="#a-loop-inside-a-loop">A loop inside a loop</a></li><li><a href="#while-until-something-changes">while: until something changes</a></li><li><a href="#mistakes-to-look-for">Mistakes to look for</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A <strong>loop</strong> runs the same lines several times. Python has two kinds. A <code>for</code> loop goes through a group of values, one at a time. A <code>while</code> loop repeats as long as a condition is true.</p>
+<h2 id="for-once-for-each-item">for: once for each item</h2>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">switches </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> switch </span><span style="color:#A0111F">in</span><span style="color:#010409"> switches:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;Checking </span><span style="color:#A0111F">{</span><span style="color:#010409">switch</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;done&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>Checking sw1</span></span>
+<span class="line"><span>Checking sw2</span></span>
+<span class="line"><span>Checking sw3</span></span>
+<span class="line"><span>done</span></span></code></pre>
+<p>The line with <code>for</code> names a variable, here <code>switch</code>. In each round, it refers to the next item of the list. The indented lines run once per round, and after the last item the script goes on below the loop.</p>
+<p>We usually want to keep something from each round. Create an empty list, <code>[]</code>, before the loop. Inside, <code>append</code> adds a value at the end of it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">output </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;&quot;&quot;Gi1/0/1 connected 10</span></span>
+<span class="line"><span style="color:#032563">Gi1/0/2 notconnect 20</span></span>
+<span class="line"><span style="color:#032563">Gi1/0/3 err-disabled 20</span></span>
+<span class="line"><span style="color:#032563">Gi1/0/4 connected 30&quot;&quot;&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">not_connected </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> output.splitlines():</span></span>
+<span class="line"><span style="color:#010409">    name, status, vlan </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split()</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> status </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;connected&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">        not_connected.append(name)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(not_connected)    </span><span style="color:#59636E"># [&#39;Gi1/0/2&#39;, &#39;Gi1/0/3&#39;]</span></span></code></pre>
+<p>This is the pattern of most scripts that read device output. Take one line at a time, split it, decide with <code>if</code>, and collect. If the empty list were created inside the loop, every round would start with a new one, and only the last round would be left.</p>
+<h2 id="go-through-a-dictionary">Go through a dictionary</h2>
+<p>A <strong>dictionary</strong> stores each value under a key. It is written in curly brackets, as <code>key: value</code>, and <code>addresses[&quot;sw1&quot;]</code> finds the value for the key <code>&quot;sw1&quot;</code>. A loop over a dictionary gives you its keys. With <code>items</code> you get the key and the value together:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">addresses </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.0.12&quot;</span><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name, address </span><span style="color:#A0111F">in</span><span style="color:#010409"> addresses.items():</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563"> is at </span><span style="color:#A0111F">{</span><span style="color:#010409">address</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>sw1 is at 10.255.0.11</span></span>
+<span class="line"><span>sw2 is at 10.255.0.12</span></span></code></pre>
+<p>The two names after <code>for</code> take the two halves of each pair. <a href="/protocols/python/data-structures/#dictionaries-find-a-value-by-its-key">Chapter 7</a> has more on dictionaries.</p>
+<h2 id="range-count">range: count</h2>
+<p><code>range</code> produces whole numbers. The last one isn’t included, as in a slice:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> port </span><span style="color:#A0111F">in</span><span style="color:#512598"> range</span><span style="color:#010409">(</span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">4</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;interface Gi1/0/</span><span style="color:#A0111F">{</span><span style="color:#010409">port</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>interface Gi1/0/1</span></span>
+<span class="line"><span>interface Gi1/0/2</span></span>
+<span class="line"><span>interface Gi1/0/3</span></span></code></pre>
+<p><code>range(3)</code> starts at 0 and gives 0, 1 and 2. A third number is the step, so <code>range(10, 50, 10)</code> gives 10, 20, 30 and 40.</p>
+<p>You don’t need <code>range</code> to go through a list. If you want the position as well as the item, use <code>enumerate</code>. If you want two lists side by side, use <code>zip</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">hops </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;10.0.12.2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.0.24.4&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;192.0.2.1&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">times </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">1.2</span><span style="color:#010409">, </span><span style="color:#023B95">3.8</span><span style="color:#010409">, </span><span style="color:#023B95">11.4</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> number, hop </span><span style="color:#A0111F">in</span><span style="color:#512598"> enumerate</span><span style="color:#010409">(hops, </span><span style="color:#702C00">start</span><span style="color:#A0111F">=</span><span style="color:#023B95">1</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(number, hop)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> hop, milliseconds </span><span style="color:#A0111F">in</span><span style="color:#512598"> zip</span><span style="color:#010409">(hops, times):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">hop</span><span style="color:#A0111F">}</span><span style="color:#032563"> answered in </span><span style="color:#A0111F">{</span><span style="color:#010409">milliseconds</span><span style="color:#A0111F">}</span><span style="color:#032563"> ms&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>1 10.0.12.2</span></span>
+<span class="line"><span>2 10.0.24.4</span></span>
+<span class="line"><span>3 192.0.2.1</span></span>
+<span class="line"><span>10.0.12.2 answered in 1.2 ms</span></span>
+<span class="line"><span>10.0.24.4 answered in 3.8 ms</span></span>
+<span class="line"><span>192.0.2.1 answered in 11.4 ms</span></span></code></pre>
+<p><code>zip</code> stops at the end of the shorter list without saying so. If both have to have the same length, <code>zip(hops, times, strict=True)</code> stops with an error when they don’t.</p>
+<h2 id="break-and-continue">break and continue</h2>
+<p><code>break</code> ends the loop at once. <code>continue</code> ends only this round, and goes on with the next item:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">output </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;&quot;&quot;! Last configuration change at 09:14:02</span></span>
+<span class="line"><span style="color:#032563">hostname sw1</span></span>
+<span class="line"><span style="color:#032563">!</span></span>
+<span class="line"><span style="color:#032563">ntp server 10.0.0.10</span></span>
+<span class="line"><span style="color:#032563">ntp server 10.0.0.11&quot;&quot;&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> output.splitlines():</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> line.startswith(</span><span style="color:#032563">&quot;!&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">        continue</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;read:&quot;</span><span style="color:#010409">, line)</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> line.startswith(</span><span style="color:#032563">&quot;ntp server&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;first NTP server:&quot;</span><span style="color:#010409">, line.split()[</span><span style="color:#A0111F">-</span><span style="color:#023B95">1</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#A0111F">        break</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>read: hostname sw1</span></span>
+<span class="line"><span>read: ntp server 10.0.0.10</span></span>
+<span class="line"><span>first NTP server: 10.0.0.10</span></span></code></pre>
+<p>The two lines with <code>!</code> were skipped, and the second NTP server was never read, because the loop had ended.</p>
+<p>What if there is no such line? A loop can have an <code>else</code>, which runs only if no <code>break</code> ended it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> line </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#032563">&quot;hostname sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;ip routing&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> line.startswith(</span><span style="color:#032563">&quot;ntp server&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;found&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">        break</span></span>
+<span class="line"><span style="color:#A0111F">else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;no NTP server configured&quot;</span><span style="color:#010409">)    </span><span style="color:#59636E"># no NTP server configured</span></span></code></pre>
+<h2 id="a-loop-inside-a-loop">A loop inside a loop</h2>
+<p>If each item holds a list of its own, you need a second loop inside the first. The inner one runs completely for every round of the outer one:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">vlans </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">: [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">], </span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">: [</span><span style="color:#023B95">10</span><span style="color:#010409">]}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> switch, ids </span><span style="color:#A0111F">in</span><span style="color:#010409"> vlans.items():</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">switch</span><span style="color:#A0111F">}</span><span style="color:#032563">:&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">in</span><span style="color:#010409"> ids:</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;  vlan </span><span style="color:#A0111F">{</span><span style="color:#010409">vlan</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>sw1:</span></span>
+<span class="line"><span>  vlan 10</span></span>
+<span class="line"><span>  vlan 20</span></span>
+<span class="line"><span>sw2:</span></span>
+<span class="line"><span>  vlan 10</span></span></code></pre>
+<p><code>break</code> and <code>continue</code> always belong to the innermost loop they stand in.</p>
+<h2 id="while-until-something-changes">while: until something changes</h2>
+<p>Use <code>while</code> when you don’t know in advance how many rounds it takes. A device that restarts, for example, answers after some time. Here a list of prepared answers stands in for the ping:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">answers </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">False</span><span style="color:#010409">, </span><span style="color:#023B95">False</span><span style="color:#010409">, </span><span style="color:#023B95">True</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#010409">attempt </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 0</span></span>
+<span class="line"><span style="color:#010409">reachable </span><span style="color:#A0111F">=</span><span style="color:#023B95"> False</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">while</span><span style="color:#A0111F"> not</span><span style="color:#010409"> reachable </span><span style="color:#A0111F">and</span><span style="color:#010409"> attempt </span><span style="color:#A0111F">&lt;</span><span style="color:#023B95"> 5</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    reachable </span><span style="color:#A0111F">=</span><span style="color:#010409"> answers[attempt]</span></span>
+<span class="line"><span style="color:#010409">    attempt </span><span style="color:#A0111F">+=</span><span style="color:#023B95"> 1</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;attempt </span><span style="color:#A0111F">{</span><span style="color:#010409">attempt</span><span style="color:#A0111F">}</span><span style="color:#032563">: </span><span style="color:#A0111F">{</span><span style="color:#032563">&#39;answer&#39;</span><span style="color:#A0111F"> if</span><span style="color:#010409"> reachable </span><span style="color:#A0111F">else</span><span style="color:#032563"> &#39;no answer&#39;</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>attempt 1: no answer</span></span>
+<span class="line"><span>attempt 2: no answer</span></span>
+<span class="line"><span>attempt 3: answer</span></span></code></pre>
+<p>Python tests the condition before every round. The loop ends when the device answers, or after five attempts. <code>attempt += 1</code> is the short way to write <code>attempt = attempt + 1</code>. In a real script, <code>time.sleep(10)</code> from the module <code>time</code> would wait 10 seconds between the attempts.</p>
+<p>The limit on the attempts matters. Without it, a device that never comes back would keep the script running for ever. The same happens if you forget <code>attempt += 1</code>, because then nothing changes from one round to the next. In a terminal, Ctrl+C stops such a script. On this page, it is stopped after 10 seconds.</p>
+<p><code>while True:</code> has no end of its own and relies on a <code>break</code> inside. It suits a loop that should decide in the middle whether to go on.</p>
+<h2 id="mistakes-to-look-for">Mistakes to look for</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Probable cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The result has only the last item</td>
+<td>the list or the sum is created inside the loop</td>
+<td>create it before the loop</td>
+</tr>
+<tr>
+<td>A line is printed once instead of every time</td>
+<td>it isn’t indented under the <code>for</code></td>
+<td>indent it</td>
+</tr>
+<tr>
+<td>The last port is missing</td>
+<td><code>range</code> stops before its second number</td>
+<td><code>range(1, 49)</code> for ports 1 to 48</td>
+</tr>
+<tr>
+<td><code>not enough values to unpack</code></td>
+<td>a line has fewer columns than you have names</td>
+<td>skip lines that don’t fit with <code>continue</code></td>
+</tr>
+<tr>
+<td>Some items are skipped</td>
+<td>the loop removes items from the list it goes through</td>
+<td><a href="/protocols/python/data-structures/#build-one-list-from-another">build a new list</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="practise">Practise</h2>
+<p>Change the first example with device output, so that it counts how many ports are in each VLAN. Use a dictionary with the VLAN as its key. <code>count.get(vlan, 0)</code> gives the number so far, or 0 for a VLAN that isn’t in <code>count</code> yet.</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/controlflow.html#for-statements">for statements</a>, <a href="https://docs.python.org/3/tutorial/controlflow.html#the-range-function">range</a>, <a href="https://docs.python.org/3/tutorial/controlflow.html#break-and-continue-statements">break and continue</a> and <a href="https://docs.python.org/3/tutorial/datastructures.html#looping-techniques">looping techniques</a>.</li>
+<li>The Python documentation on <a href="https://docs.python.org/3/builtins/functions.html#enumerate">enumerate</a> and <a href="https://docs.python.org/3/builtins/functions.html#zip">zip</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/functions/">Next chapter<strong>Functions</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/conditions/">3. Conditions and booleans</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

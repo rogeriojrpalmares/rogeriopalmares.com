@@ -1,0 +1,225 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The os module, paths and renaming files (Python deep dive) | Rogerio Palmares</title><meta name="description" content="Current folder, listing and creating folders, rename, remove and stat, os.walk, os.path and pathlib, environment variables, and renaming many files safely."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python/os-module/"><meta property="og:title" content="The os module, paths and renaming files (Python deep dive)"><meta property="og:description" content="Current folder, listing and creating folders, rename, remove and stat, os.walk, os.path and pathlib, environment variables, and renaming many files safely."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python/os-module/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"The os module, paths and renaming files (Python deep dive)","headline":"The os module, paths and renaming files (Python deep dive)","description":"Current folder, listing and creating folders, rename, remove and stat, os.walk, os.path and pathlib, environment variables, and renaming many files safely.","url":"https://rogeriopalmares.com/protocols/python/os-module/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python"><p><a href="/protocols/python/">Python</a> deep dive, chapter 11 of 17</p><ol role="list"><li><a href="/protocols/python/strings/" aria-label="Chapter 1: Strings" title="Strings"><span></span></a></li><li><a href="/protocols/python/numbers/" aria-label="Chapter 2: Integers and floats" title="Integers and floats"><span></span></a></li><li><a href="/protocols/python/conditions/" aria-label="Chapter 3: Conditions and booleans" title="Conditions and booleans"><span></span></a></li><li><a href="/protocols/python/loops/" aria-label="Chapter 4: Loops" title="Loops"><span></span></a></li><li><a href="/protocols/python/functions/" aria-label="Chapter 5: Functions" title="Functions"><span></span></a></li><li><a href="/protocols/python/scope/" aria-label="Chapter 6: Variable scope" title="Variable scope"><span></span></a></li><li><a href="/protocols/python/data-structures/" aria-label="Chapter 7: Data structures" title="Data structures"><span></span></a></li><li><a href="/protocols/python/sorting/" aria-label="Chapter 8: Sorting" title="Sorting"><span></span></a></li><li><a href="/protocols/python/errors/" aria-label="Chapter 9: Errors and exceptions" title="Errors and exceptions"><span></span></a></li><li><a href="/protocols/python/files/" aria-label="Chapter 10: Reading and writing files" title="Reading and writing files"><span></span></a></li><li><a href="/protocols/python/os-module/" aria-label="Chapter 11: The os module, paths and renaming files" title="The os module, paths and renaming files" aria-current="page"><span></span></a></li><li><a href="/protocols/python/csv/" aria-label="Chapter 12: CSV files" title="CSV files"><span></span></a></li><li><a href="/protocols/python/dates/" aria-label="Chapter 13: Dates, times and time zones" title="Dates, times and time zones"><span></span></a></li><li><a href="/protocols/python/modules/" aria-label="Chapter 14: Modules, packages and the standard library" title="Modules, packages and the standard library"><span></span></a></li><li><a href="/protocols/python/environments/" aria-label="Chapter 15: PATH, Python versions and Pipenv" title="PATH, Python versions and Pipenv"><span></span></a></li><li><a href="/protocols/python/testing/" aria-label="Chapter 16: Unit tests with unittest" title="Unit tests with unittest"><span></span></a></li><li><a href="/protocols/python/requests/" aria-label="Chapter 17: HTTP and APIs with Requests" title="HTTP and APIs with Requests"><span></span></a></li></ol></nav><h1 class="big">The os module, paths and renaming files</h1><p class="lede">After this chapter you can find, create and rename files and folders from a script, and tidy up a folder of backups without losing any.</p><p class="needs">Builds on <a href="/protocols/python/files/">10. Reading and writing files</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#where-am-i">Where am I?</a></li><li><a href="#look-into-a-folder">Look into a folder</a></li><li><a href="#build-and-take-apart-a-path">Build and take apart a path</a></li><li><a href="#size-and-time-of-a-file">Size and time of a file</a></li><li><a href="#go-through-all-folders-below">Go through all folders below</a></li><li><a href="#rename-and-remove">Rename and remove</a></li><li><a href="#environment-variables">Environment variables</a></li><li><a href="#rename-many-files">Rename many files</a></li><li><a href="#the-same-with-pathlib">The same with pathlib</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>The module <code>os</code> gives a script access to the operating system: folders, file names, sizes, and the settings that a program was started with. It works the same way on Windows, macOS and Linux.</p>
+<p>We use it on a small folder with backups of configurations. The names come from an old tool, and we will correct them at the end of the chapter:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">import</span><span style="color:#010409"> os</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">os.makedirs(</span><span style="color:#032563">&quot;backups/old&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">exist_ok</span><span style="color:#A0111F">=</span><span style="color:#023B95">True</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">names </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span></span>
+<span class="line"><span style="color:#032563">    &quot;dub-sw1_running-config_14-01-2027.txt&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;dub-sw1_running-config_02-12-2026.txt&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;ork-sw1_running-config_14-01-2027.txt&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;notes.txt&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#010409"> names:</span></span>
+<span class="line"><span style="color:#A0111F">    with</span><span style="color:#512598"> open</span><span style="color:#010409">(os.path.join(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">, name), </span><span style="color:#032563">&quot;w&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#702C00">        file</span><span style="color:#010409">.write(</span><span style="color:#032563">&quot;hostname &quot;</span><span style="color:#A0111F"> +</span><span style="color:#010409"> name[:</span><span style="color:#023B95">7</span><span style="color:#010409">] </span><span style="color:#A0111F">+</span><span style="color:#032563"> &quot;</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<p><code>makedirs</code> creates a folder and any folder above it that is missing. <code>mkdir</code> creates only one. With <code>exist_ok=True</code>, it isn’t an error if the folder is there already.</p>
+<h2 id="where-am-i">Where am I?</h2>
+<p>Every running program has a <strong>current folder</strong>. A name without a full path is looked up from there. When you start a script in a terminal, it is the folder the terminal is in:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.getcwd())    </span><span style="color:#59636E"># /home/ana/scripts</span></span>
+<span class="line"><span style="color:#010409">os.chdir(</span><span style="color:#032563">&quot;/home/ana/backups&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.getcwd())    </span><span style="color:#59636E"># /home/ana/backups</span></span></code></pre>
+<p><code>chdir</code> changes it for the whole script, including every library you use. It is usually better to stay where you are and give a path with each name.</p>
+<p>A script that runs on a schedule often starts in another folder than you expect. To find a file that lies beside the script, build the path from <code>__file__</code>, the name of the script itself: <code>os.path.dirname(os.path.abspath(__file__))</code> is the folder it is in.</p>
+<h2 id="look-into-a-folder">Look into a folder</h2>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#512598"> sorted</span><span style="color:#010409">(os.listdir(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">)):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(name)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>dub-sw1_running-config_02-12-2026.txt</span></span>
+<span class="line"><span>dub-sw1_running-config_14-01-2027.txt</span></span>
+<span class="line"><span>notes.txt</span></span>
+<span class="line"><span>old</span></span>
+<span class="line"><span>ork-sw1_running-config_14-01-2027.txt</span></span></code></pre>
+<p><code>listdir</code> returns the names only, without the folder in front, and in no particular order. That is why we sort them, and why the next example has to add the folder again.</p>
+<p>The order also shows what is wrong with these names. The backup from January comes after the one from December, but only because 14 is more than 02. A date that begins with the day doesn’t sort by time.</p>
+<h2 id="build-and-take-apart-a-path">Build and take apart a path</h2>
+<p>Windows separates folders with a backslash, and macOS and Linux with a slash. The functions in <code>os.path</code> use the right one, so don’t join paths with <code>+</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">path </span><span style="color:#A0111F">=</span><span style="color:#010409"> os.path.join(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;notes.txt&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.path.exists(path))          </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.path.isdir(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">))      </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.path.isfile(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">))     </span><span style="color:#59636E"># False</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.path.basename(path))        </span><span style="color:#59636E"># notes.txt</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.path.dirname(path))         </span><span style="color:#59636E"># backups</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.path.splitext(</span><span style="color:#032563">&quot;notes.txt&quot;</span><span style="color:#010409">))  </span><span style="color:#59636E"># (&#39;notes&#39;, &#39;.txt&#39;)</span></span></code></pre>
+<p><code>splitext</code> cuts off the ending of the name and returns both parts.</p>
+<h2 id="size-and-time-of-a-file">Size and time of a file</h2>
+<p><code>os.stat</code> returns what the system knows about a file. The size is in bytes, and the time of the last change is a number of seconds since 1 January 1970:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">info </span><span style="color:#A0111F">=</span><span style="color:#010409"> os.stat(</span><span style="color:#032563">&quot;backups/notes.txt&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(info.st_size)     </span><span style="color:#59636E"># 17</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(info.st_mtime)    </span><span style="color:#59636E"># 1799934842.193</span></span></code></pre>
+<p><a href="/protocols/python/dates/">Chapter 13</a> turns such a number into a date.</p>
+<h2 id="go-through-all-folders-below">Go through all folders below</h2>
+<p><code>listdir</code> looks into one folder. <code>os.walk</code> goes through a folder and everything under it. For each folder it gives you the path, the folders in it and the files in it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">with</span><span style="color:#512598"> open</span><span style="color:#010409">(</span><span style="color:#032563">&quot;backups/old/dub-sw9.txt&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;w&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">encoding</span><span style="color:#A0111F">=</span><span style="color:#032563">&quot;utf-8&quot;</span><span style="color:#010409">) </span><span style="color:#A0111F">as</span><span style="color:#702C00"> file</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#702C00">    file</span><span style="color:#010409">.write(</span><span style="color:#032563">&quot;hostname dub-sw9</span><span style="color:#A0111F">\n</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> folder, subfolders, files </span><span style="color:#A0111F">in</span><span style="color:#010409"> os.walk(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#512598"> sorted</span><span style="color:#010409">(files):</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> name.startswith(</span><span style="color:#032563">&quot;dub-&quot;</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#512598">            print</span><span style="color:#010409">(os.path.join(folder, name))</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>backups/dub-sw1_running-config_02-12-2026.txt</span></span>
+<span class="line"><span>backups/dub-sw1_running-config_14-01-2027.txt</span></span>
+<span class="line"><span>backups/old/dub-sw9.txt</span></span></code></pre>
+<h2 id="rename-and-remove">Rename and remove</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>Does</th>
+<th>Be careful</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>os.rename(old, new)</code></td>
+<td>renames or moves a file or folder</td>
+<td>if <code>new</code> is an existing file, macOS and Linux replace it without asking, and Windows stops with a <code>FileExistsError</code></td>
+</tr>
+<tr>
+<td><code>os.replace(old, new)</code></td>
+<td>the same, and replaces an existing file on every system</td>
+<td></td>
+</tr>
+<tr>
+<td><code>os.remove(path)</code></td>
+<td>deletes a file</td>
+<td>it doesn’t go to the recycle bin</td>
+</tr>
+<tr>
+<td><code>os.rmdir(path)</code></td>
+<td>deletes an empty folder</td>
+<td>stops with an <code>OSError</code> if there is something in it</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>shutil.rmtree</code> deletes a folder with everything inside. Print the path before you use it, because a wrong variable there can’t be undone.</p>
+<h2 id="environment-variables">Environment variables</h2>
+<p>An <strong>environment variable</strong> is a named piece of text that a program receives from the terminal or the service that started it. <code>os.environ</code> holds them like a dictionary. It is a common way to give a script its password, because the password then isn’t in the code:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">os.environ[</span><span style="color:#032563">&quot;LAB_USERNAME&quot;</span><span style="color:#010409">] </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;ana&quot;</span><span style="color:#59636E">    # normally set outside the script</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.environ[</span><span style="color:#032563">&quot;LAB_USERNAME&quot;</span><span style="color:#010409">])              </span><span style="color:#59636E"># ana</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.environ.get(</span><span style="color:#032563">&quot;LAB_PASSWORD&quot;</span><span style="color:#010409">))          </span><span style="color:#59636E"># None</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(os.environ.get(</span><span style="color:#032563">&quot;LAB_PORT&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;22&quot;</span><span style="color:#010409">))        </span><span style="color:#59636E"># 22</span></span></code></pre>
+<p>The values are always text, so the port is <code>&quot;22&quot;</code> and not a number. On macOS and Linux, <code>export LAB_PASSWORD=...</code> sets one in the terminal. In PowerShell, it is <code>$env:LAB_PASSWORD = &quot;...&quot;</code>.</p>
+<h2 id="rename-many-files">Rename many files</h2>
+<p>Back to the backups. We want <code>2027-01-14_dub-sw1.txt</code> instead of <code>dub-sw1_running-config_14-01-2027.txt</code>, because names that begin with year, month and day sort by time.</p>
+<p>First comes a function that turns one name into another. It touches no files, so it can be tried without any risk:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> new_name</span><span style="color:#010409">(name):</span></span>
+<span class="line"><span style="color:#032563">    &quot;&quot;&quot;Return the new name, or None if this isn&#39;t a backup.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#010409">    stem, ending </span><span style="color:#A0111F">=</span><span style="color:#010409"> os.path.splitext(name)</span></span>
+<span class="line"><span style="color:#010409">    parts </span><span style="color:#A0111F">=</span><span style="color:#010409"> stem.split(</span><span style="color:#032563">&quot;_&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#512598"> len</span><span style="color:#010409">(parts) </span><span style="color:#A0111F">!=</span><span style="color:#023B95"> 3</span><span style="color:#A0111F"> or</span><span style="color:#010409"> parts[</span><span style="color:#023B95">1</span><span style="color:#010409">] </span><span style="color:#A0111F">!=</span><span style="color:#032563"> &quot;running-config&quot;</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> None</span></span>
+<span class="line"><span style="color:#010409">    device, _, date </span><span style="color:#A0111F">=</span><span style="color:#010409"> parts</span></span>
+<span class="line"><span style="color:#010409">    day, month, year </span><span style="color:#A0111F">=</span><span style="color:#010409"> date.split(</span><span style="color:#032563">&quot;-&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#010409">year</span><span style="color:#A0111F">}</span><span style="color:#032563">-</span><span style="color:#A0111F">{</span><span style="color:#010409">month</span><span style="color:#A0111F">}</span><span style="color:#032563">-</span><span style="color:#A0111F">{</span><span style="color:#010409">day</span><span style="color:#A0111F">}</span><span style="color:#032563">_</span><span style="color:#A0111F">{</span><span style="color:#010409">device</span><span style="color:#A0111F">}{</span><span style="color:#010409">ending</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(new_name(</span><span style="color:#032563">&quot;dub-sw1_running-config_14-01-2027.txt&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#59636E"># 2027-01-14_dub-sw1.txt</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(new_name(</span><span style="color:#032563">&quot;notes.txt&quot;</span><span style="color:#010409">))</span></span>
+<span class="line"><span style="color:#59636E"># None</span></span></code></pre>
+<p>By convention, <code>_</code> is the name for a value that you don’t need.</p>
+<p>The second function goes through the folder. By default it only prints what it would do:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> rename_backups</span><span style="color:#010409">(folder, </span><span style="color:#A0111F">*</span><span style="color:#010409">, dry_run</span><span style="color:#A0111F">=</span><span style="color:#023B95">True</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#512598"> sorted</span><span style="color:#010409">(os.listdir(folder)):</span></span>
+<span class="line"><span style="color:#010409">        new </span><span style="color:#A0111F">=</span><span style="color:#010409"> new_name(name)</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> new </span><span style="color:#A0111F">is</span><span style="color:#023B95"> None</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">            print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;skip    </span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">            continue</span></span>
+<span class="line"><span style="color:#010409">        target </span><span style="color:#A0111F">=</span><span style="color:#010409"> os.path.join(folder, new)</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> os.path.exists(target):</span></span>
+<span class="line"><span style="color:#512598">            print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;exists  </span><span style="color:#A0111F">{</span><span style="color:#010409">new</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">            continue</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#A0111F">f</span><span style="color:#032563">&quot;rename  </span><span style="color:#A0111F">{</span><span style="color:#010409">name</span><span style="color:#A0111F">}</span><span style="color:#032563"> to </span><span style="color:#A0111F">{</span><span style="color:#010409">new</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#010409"> dry_run:</span></span>
+<span class="line"><span style="color:#010409">            os.rename(os.path.join(folder, name), target)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">rename_backups(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>rename  dub-sw1_running-config_02-12-2026.txt to 2026-12-02_dub-sw1.txt</span></span>
+<span class="line"><span>rename  dub-sw1_running-config_14-01-2027.txt to 2027-01-14_dub-sw1.txt</span></span>
+<span class="line"><span>skip    notes.txt</span></span>
+<span class="line"><span>skip    old</span></span>
+<span class="line"><span>rename  ork-sw1_running-config_14-01-2027.txt to 2027-01-14_ork-sw1.txt</span></span></code></pre>
+<p>Read that list before you go on. Files that don’t match the pattern are skipped and reported, and a name that is already taken is left alone. If it looks right, run it again for real:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">rename_backups(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">, </span><span style="color:#702C00">dry_run</span><span style="color:#A0111F">=</span><span style="color:#023B95">False</span><span style="color:#010409">)</span></span></code></pre>
+<p>It prints the same lines, and this time it renames the files:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> name </span><span style="color:#A0111F">in</span><span style="color:#512598"> sorted</span><span style="color:#010409">(os.listdir(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">)):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(name)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>2026-12-02_dub-sw1.txt</span></span>
+<span class="line"><span>2027-01-14_dub-sw1.txt</span></span>
+<span class="line"><span>2027-01-14_ork-sw1.txt</span></span>
+<span class="line"><span>notes.txt</span></span>
+<span class="line"><span>old</span></span></code></pre>
+<p>The backups are now in order of their date. Running the script a second time does no harm, because the new names don’t match the old pattern.</p>
+<h2 id="the-same-with-pathlib">The same with pathlib</h2>
+<p>The module <code>pathlib</code>, which the last chapter used to read a file, covers most of this too. A <code>Path</code> is an object, and <code>/</code> joins its parts:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">from</span><span style="color:#010409"> pathlib </span><span style="color:#A0111F">import</span><span style="color:#010409"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">folder </span><span style="color:#A0111F">=</span><span style="color:#010409"> Path(</span><span style="color:#032563">&quot;backups&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> path </span><span style="color:#A0111F">in</span><span style="color:#512598"> sorted</span><span style="color:#010409">(folder.glob(</span><span style="color:#032563">&quot;2027-*.txt&quot;</span><span style="color:#010409">)):</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(path.name, path.stem, path.suffix)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>2027-01-14_dub-sw1.txt 2027-01-14_dub-sw1 .txt</span></span>
+<span class="line"><span>2027-01-14_ork-sw1.txt 2027-01-14_ork-sw1 .txt</span></span></code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>With <code>os</code></th>
+<th>With <code>pathlib</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>os.getcwd()</code></td>
+<td><code>Path.cwd()</code></td>
+</tr>
+<tr>
+<td><code>os.path.join(folder, name)</code></td>
+<td><code>folder / name</code></td>
+</tr>
+<tr>
+<td><code>os.path.exists(path)</code></td>
+<td><code>path.exists()</code></td>
+</tr>
+<tr>
+<td><code>os.listdir(folder)</code></td>
+<td><code>folder.iterdir()</code></td>
+</tr>
+<tr>
+<td><code>os.walk(folder)</code> and a test of each name</td>
+<td><code>folder.rglob(&quot;*.txt&quot;)</code></td>
+</tr>
+<tr>
+<td><code>os.path.splitext(name)</code></td>
+<td><code>path.stem</code> and <code>path.suffix</code></td>
+</tr>
+<tr>
+<td><code>os.rename(old, new)</code></td>
+<td><code>old.rename(new)</code></td>
+</tr>
+<tr>
+<td><code>os.remove(path)</code></td>
+<td><code>path.unlink()</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>In new scripts, <code>pathlib</code> is easier to read. You will still meet <code>os</code> in older code, and environment variables have no counterpart in <code>pathlib</code>.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Add a check to <code>new_name</code> that the date has three parts, and return <code>None</code> if it doesn’t.</li>
+<li>Write a function that lists all files under <code>backups</code> that are smaller than a size you give it. An empty or very small backup is usually a failed one.</li>
+<li>Rewrite <code>rename_backups</code> with <code>pathlib</code>.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python documentation on <a href="https://docs.python.org/3/library/os.html">os</a>, <a href="https://docs.python.org/3/library/os.path.html">os.path</a>, <a href="https://docs.python.org/3/library/pathlib.html">pathlib</a>, with the <a href="https://docs.python.org/3/library/pathlib.html#corresponding-tools">table of matching functions</a>, and <a href="https://docs.python.org/3/library/shutil.html">shutil</a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python/csv/">Next chapter<strong>CSV files</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python/files/">10. Reading and writing files</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

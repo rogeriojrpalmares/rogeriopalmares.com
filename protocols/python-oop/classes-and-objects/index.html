@@ -1,0 +1,257 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Classes and objects (Python OOP deep dive) | Rogerio Palmares</title><meta name="description" content="Why use a class, defining a class, creating objects, instance variables, __init__, methods and self."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python-oop/classes-and-objects/"><meta property="og:title" content="Classes and objects (Python OOP deep dive)"><meta property="og:description" content="Why use a class, defining a class, creating objects, instance variables, __init__, methods and self."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python-oop/classes-and-objects/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Classes and objects (Python OOP deep dive)","headline":"Classes and objects (Python OOP deep dive)","description":"Why use a class, defining a class, creating objects, instance variables, __init__, methods and self.","url":"https://rogeriopalmares.com/protocols/python-oop/classes-and-objects/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python OOP"><p><a href="/protocols/python-oop/">Python OOP</a> deep dive, chapter 1 of 8</p><ol role="list"><li><a href="/protocols/python-oop/classes-and-objects/" aria-label="Chapter 1: Classes and objects" title="Classes and objects" aria-current="page"><span></span></a></li><li><a href="/protocols/python-oop/class-variables/" aria-label="Chapter 2: Class variables" title="Class variables"><span></span></a></li><li><a href="/protocols/python-oop/class-and-static-methods/" aria-label="Chapter 3: Class methods and static methods" title="Class methods and static methods"><span></span></a></li><li><a href="/protocols/python-oop/inheritance/" aria-label="Chapter 4: Inheritance" title="Inheritance"><span></span></a></li><li><a href="/protocols/python-oop/composition/" aria-label="Chapter 5: Composition and duck typing" title="Composition and duck typing"><span></span></a></li><li><a href="/protocols/python-oop/special-methods/" aria-label="Chapter 6: Special methods" title="Special methods"><span></span></a></li><li><a href="/protocols/python-oop/properties/" aria-label="Chapter 7: Properties" title="Properties"><span></span></a></li><li><a href="/protocols/python-oop/when-to-use-classes/" aria-label="Chapter 8: When to use a class" title="When to use a class"><span></span></a></li></ol></nav><h1 class="big">Classes and objects</h1><p class="lede">After this chapter you can write a class for a network device, create as many objects from it as you have devices, and explain what self is.</p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#function-method-class-and-object">Function, method, class and object</a></li><li><a href="#why-use-a-class">Why use a class</a></li><li><a href="#define-a-class-and-create-objects">Define a class and create objects</a></li><li><a href="#instance-variables">Instance variables</a></li><li><a href="#__init__-sets-up-every-object">__init__ sets up every object</a></li><li><a href="#methods-and-self">Methods and self</a></li><li><a href="#an-object-remembers">An object remembers</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p>A <strong>class</strong> describes one kind of thing: the data that belongs to it, and the functions that work on that data. From the class you create <strong>objects</strong>, one for each real thing. If the class is <code>Switch</code>, the objects are sw1, sw2 and every other switch in the network. Writing programs around classes and objects is called <strong>object-oriented programming</strong>, or OOP.</p>
+<h2 id="function-method-class-and-object">Function, method, class and object</h2>
+<p>You have used all four already, perhaps without the names:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">hostname </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;sw1&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">len</span><span style="color:#010409">(hostname))        </span><span style="color:#59636E"># 3</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(hostname.upper())     </span><span style="color:#59636E"># SW1</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">type</span><span style="color:#010409">(hostname))       </span><span style="color:#59636E"># &lt;class &#39;str&#39;&gt;</span></span></code></pre>
+<p><code>len</code> is a function. It stands on its own, and we give it the value in brackets. <code>upper</code> is a <strong>method</strong>, a function that belongs to a type of value. We write it after the value and a dot, and it works on that value.</p>
+<p>The last line shows where the method comes from. <code>hostname</code> is an object of the class <code>str</code>, Python’s name for strings. The class defines <code>upper</code> once, and every string has it.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Word</th>
+<th>What it is</th>
+<th>On a network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Function</td>
+<td>code with a name</td>
+<td><code>parse(output)</code> turns output into interfaces</td>
+</tr>
+<tr>
+<td>Class</td>
+<td>the description of a type: which data, which methods</td>
+<td>what every router connection has and can do</td>
+</tr>
+<tr>
+<td>Object</td>
+<td>one value of that type, with its own data</td>
+<td>the connection to r1</td>
+</tr>
+<tr>
+<td>Method</td>
+<td>a function defined in a class, called on an object</td>
+<td><code>r1.send_command(&quot;show version&quot;)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>If you have used Netmiko, the last two rows are familiar. <code>ConnectHandler</code> gives you an object that holds an open SSH session, and <code>send_command</code> is a method of it.</p>
+<p>An object is also called an <strong>instance</strong> of its class. The two words mean the same: sw1 is a <code>Switch</code> object, or an instance of <code>Switch</code>.</p>
+<h2 id="why-use-a-class">Why use a class</h2>
+<p>Without a class, a script that works on switches keeps the data in one place and the functions in another:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> {</span></span>
+<span class="line"><span style="color:#032563">    &quot;hostname&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;address&quot;</span><span style="color:#010409">: </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">,</span></span>
+<span class="line"><span style="color:#032563">    &quot;vlans&quot;</span><span style="color:#010409">: [</span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">],</span></span>
+<span class="line"><span style="color:#010409">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> has_vlan</span><span style="color:#010409">(switch, vlan):</span></span>
+<span class="line"><span style="color:#A0111F">    return</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">in</span><span style="color:#010409"> switch[</span><span style="color:#032563">&quot;vlans&quot;</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">def</span><span style="color:#512598"> add_vlan</span><span style="color:#010409">(switch, vlan):</span></span>
+<span class="line"><span style="color:#A0111F">    if</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">not</span><span style="color:#A0111F"> in</span><span style="color:#010409"> switch[</span><span style="color:#032563">&quot;vlans&quot;</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#010409">        switch[</span><span style="color:#032563">&quot;vlans&quot;</span><span style="color:#010409">].append(vlan)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">add_vlan(sw1, </span><span style="color:#023B95">30</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(has_vlan(sw1, </span><span style="color:#023B95">30</span><span style="color:#010409">))    </span><span style="color:#59636E"># True</span></span></code></pre>
+<p>This works, and for a short script it is enough. But nothing in the code says that these three pieces belong together. Someone who reads the dictionary doesn’t know which functions accept it, and someone who reads <code>has_vlan</code> has to find out which keys the dictionary needs.</p>
+<p>A class puts the data and the functions in one place, under one name. That gives you two things:</p>
+<ul>
+<li><strong>Reuse.</strong> Another script imports <code>Switch</code> and gets the data together with everything that can be done with it.</li>
+<li><strong>Room to build on it.</strong> A new kind of device can start from an existing class and add only what is different. The chapter on <a href="/protocols/python-oop/inheritance/">inheritance</a> does that.</li>
+</ul>
+<h2 id="define-a-class-and-create-objects">Define a class and create objects</h2>
+<p>The smallest class has a name and nothing else. <code>pass</code> is the Python statement that does nothing, and it stands here because the block can’t be empty:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    pass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch()</span></span>
+<span class="line"><span style="color:#010409">sw2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">type</span><span style="color:#010409">(sw1).</span><span style="color:#023B95">__name__</span><span style="color:#010409">)    </span><span style="color:#59636E"># Switch</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1 </span><span style="color:#A0111F">is</span><span style="color:#010409"> sw2)            </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>Like <code>def</code>, the <code>class</code> block only defines something. To get an object, call the class as if it were a function. Each call creates a new object, so <code>sw1</code> and <code>sw2</code> are two separate objects in memory. <code>is</code> checks whether two names refer to the same object, and here they don’t.</p>
+<p>By convention, the name of a class starts with a capital and has no underscores, such as <code>Switch</code> or <code>AccessPort</code>. Variables and functions stay in lower case, so you can tell in any line which of the two you are looking at.</p>
+<h2 id="instance-variables">Instance variables</h2>
+<p>The values that an object holds are its <strong>attributes</strong>. One that belongs to a single object is called an <strong>instance variable</strong>. You set it with a dot:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">sw1.hostname </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;sw1&quot;</span></span>
+<span class="line"><span style="color:#010409">sw1.address </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;10.255.0.11&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw2.hostname </span><span style="color:#A0111F">=</span><span style="color:#032563"> &quot;sw2&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.hostname, sw1.address)    </span><span style="color:#59636E"># sw1 10.255.0.11</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.hostname)                 </span><span style="color:#59636E"># sw2</span></span></code></pre>
+<p>Setting <code>hostname</code> on sw1 has no effect on sw2, because each object keeps its own values. That is the point of an instance variable: the hostname is different on every switch.</p>
+<p>But we forgot the address of sw2, and Python doesn’t complain until some later line needs it:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.address)</span></span>
+<span class="line"><span style="color:#59636E"># AttributeError: &#39;Switch&#39; object has no attribute &#39;address&#39;</span></span></code></pre>
+<p>In a long script, that line can be far away from the mistake. With 40 switches you would also write the same two or three assignments 40 times.</p>
+<h2 id="__init__-sets-up-every-object">__init__ sets up every object</h2>
+<p>A class can say what each new object needs. The method for that is called <code>__init__</code>, with two underscores on each side:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.vlans </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">1</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.12&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.address)    </span><span style="color:#59636E"># 10.255.0.11</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.address)    </span><span style="color:#59636E"># 10.255.0.12</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.vlans)      </span><span style="color:#59636E"># [1]</span></span></code></pre>
+<p>Python runs <code>__init__</code> by itself each time you create an object. In <code>Switch(&quot;sw1&quot;, &quot;10.255.0.11&quot;)</code> it happens in this order:</p>
+<ol>
+<li>Python creates an empty <code>Switch</code> object.</li>
+<li>It calls <code>__init__</code> and passes the new object as <code>self</code>, then the two arguments from the brackets.</li>
+<li><code>self.hostname = hostname</code> stores the first argument in the object. The other lines do the same for the rest.</li>
+<li>The finished object is returned, and we give it the name <code>sw1</code>.</li>
+</ol>
+<p>Not every attribute has to come from an argument. Every switch starts with VLAN 1 here, so <code>__init__</code> sets <code>vlans</code> without asking.</p>
+<p><code>hostname</code> and <code>self.hostname</code> are two different things. The first is the parameter, which is gone when <code>__init__</code> ends. The second is stored in the object and stays as long as the object does.</p>
+<p>Now a missing address is found where the mistake is, in the line that creates the switch:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#010409">sw3 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw3&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#59636E"># TypeError: Switch.__init__() missing 1 required positional argument: &#39;address&#39;</span></span></code></pre>
+<h2 id="methods-and-self">Methods and self</h2>
+<p>A method is a function inside the class. Its first parameter is <code>self</code>, and through it the method reaches the data of the object. Here are the two functions from the beginning, now as methods:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.vlans </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">1</span><span style="color:#010409">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> has_vlan</span><span style="color:#010409">(self, vlan):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Return True if the VLAN exists on this switch.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#010409"> vlan </span><span style="color:#A0111F">in</span><span style="color:#023B95"> self</span><span style="color:#010409">.vlans</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> add_vlan</span><span style="color:#010409">(self, vlan):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Add a VLAN, unless the switch has it already.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#A0111F"> not</span><span style="color:#023B95"> self</span><span style="color:#010409">.has_vlan(vlan):</span></span>
+<span class="line"><span style="color:#023B95">            self</span><span style="color:#010409">.vlans.append(vlan)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw2 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw2&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.12&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1.add_vlan(</span><span style="color:#023B95">10</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw1.add_vlan(</span><span style="color:#023B95">20</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">sw2.add_vlan(</span><span style="color:#023B95">30</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.vlans)           </span><span style="color:#59636E"># [1, 10, 20]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.vlans)           </span><span style="color:#59636E"># [1, 30]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw2.has_vlan(</span><span style="color:#023B95">10</span><span style="color:#010409">))    </span><span style="color:#59636E"># False</span></span></code></pre>
+<p><code>self</code> is the object that the method was called on. In <code>sw1.add_vlan(10)</code>, <code>self</code> is sw1 and <code>vlan</code> is 10. In the call to sw2, the same code runs with <code>self</code> as sw2, so VLAN 30 ends up on the other switch.</p>
+<p>A method can call another method of the same object, also through <code>self</code>. <code>add_vlan</code> does that with <code>self.has_vlan(vlan)</code>.</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 290" role="img" aria-labelledby="oo-title oo-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="oo-title">One class and two objects</title>
+<desc id="oo-desc">The class Switch has the methods __init__, has_vlan and add_vlan. Two objects were created from it. The object sw1 has the hostname sw1, the address 10.255.0.11 and the VLANs 1, 10 and 20. The object sw2 has the hostname sw2, the address 10.255.0.12 and the VLANs 1 and 30.</desc>
+<defs>
+<marker id="oo-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text class="d-t" x="16" y="24">Class</text>
+<rect class="d-node-hi" x="16" y="76" width="250" height="152" rx="8"/>
+<text class="d-t d-mono" x="34" y="104">Switch</text>
+<text class="d-s d-mono" x="34" y="138">__init__()</text>
+<text class="d-s d-mono" x="34" y="166">has_vlan()</text>
+<text class="d-s d-mono" x="34" y="194">add_vlan()</text>
+<text class="d-t" x="410" y="24">Objects</text>
+<rect class="d-node" x="410" y="40" width="294" height="111" rx="8"/>
+<text class="d-t d-mono" x="428" y="66">sw1</text>
+<text class="d-s d-mono" x="428" y="92">hostname</text>
+<text class="d-s d-mono" x="522" y="92">'sw1'</text>
+<text class="d-s d-mono" x="428" y="115">address</text>
+<text class="d-s d-mono" x="522" y="115">'10.255.0.11'</text>
+<text class="d-s d-mono" x="428" y="138">vlans</text>
+<text class="d-s d-mono" x="522" y="138">[1, 10, 20]</text>
+<rect class="d-node" x="410" y="166" width="294" height="111" rx="8"/>
+<text class="d-t d-mono" x="428" y="192">sw2</text>
+<text class="d-s d-mono" x="428" y="218">hostname</text>
+<text class="d-s d-mono" x="522" y="218">'sw2'</text>
+<text class="d-s d-mono" x="428" y="241">address</text>
+<text class="d-s d-mono" x="522" y="241">'10.255.0.12'</text>
+<text class="d-s d-mono" x="428" y="264">vlans</text>
+<text class="d-s d-mono" x="522" y="264">[1, 30]</text>
+<line class="d-msg" x1="268" y1="130" x2="406" y2="96" marker-end="url(#oo-a)"/>
+<line class="d-msg" x1="268" y1="174" x2="406" y2="222" marker-end="url(#oo-a)"/>
+<text class="d-s" x="286" y="158">creates</text>
+</svg>
+</div><figcaption><p><strong>One class, two objects.</strong> The methods exist once, in the class. Each object has its own <code>hostname</code>, <code>address</code> and <code>vlans</code>, so a VLAN added to sw1 doesn’t appear on sw2.</p></figcaption></figure>
+<h3 id="where-the-object-comes-from">Where the object comes from</h3>
+<p>You write <code>self</code> in the definition and leave it out of the call, and that confuses most people at first. These two lines do the same:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#010409">sw1.add_vlan(</span><span style="color:#023B95">40</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">Switch.add_vlan(sw1, </span><span style="color:#023B95">40</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.vlans)    </span><span style="color:#59636E"># [1, 10, 20, 40]</span></span></code></pre>
+<p>The second line is what the first one means. Python finds <code>add_vlan</code> in the class of <code>sw1</code> and passes <code>sw1</code> as the first argument. VLAN 40 is in the list only once, because the second call found that it was there already.</p>
+<p>The name <code>self</code> is a convention and not a keyword. Python would accept another name, but everyone uses this one, so use it too.</p>
+<h3 id="two-mistakes-with-self">Two mistakes with self</h3>
+<p>If you forget <code>self</code> in the definition, the call fails with a message that seems to count wrong:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Router</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> add_route</span><span style="color:#010409">(prefix):</span></span>
+<span class="line"><span style="color:#512598">        print</span><span style="color:#010409">(</span><span style="color:#032563">&quot;adding&quot;</span><span style="color:#010409">, prefix)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">r1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Router()</span></span>
+<span class="line"><span style="color:#010409">r1.add_route(</span><span style="color:#032563">&quot;10.1.0.0/16&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#59636E"># TypeError: Router.add_route() takes 1 positional argument but 2 were given</span></span></code></pre>
+<p>You passed one argument. The object is the second one that Python counted, and the definition has no parameter for it.</p>
+<p>The other mistake is to write <code>vlans</code> where you mean <code>self.vlans</code>. Inside a method, a name without <code>self</code> is an ordinary local variable, so a value that you assign to it is gone when the method ends.</p>
+<h2 id="an-object-remembers">An object remembers</h2>
+<p>A function forgets everything when it returns. An object keeps its data between calls, and some jobs need that.</p>
+<p>Error counters are one of them. An interface reports how many errors it has had in total since the counter was last cleared, so a single value of 120 may be a problem from last year. What we want to know is whether the number is still rising. So a script has to remember the last reading, and it has to do that for every interface separately:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> ErrorWatch</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, name):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.name </span><span style="color:#A0111F">=</span><span style="color:#010409"> name</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.last </span><span style="color:#A0111F">=</span><span style="color:#023B95"> None</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.new </span><span style="color:#A0111F">=</span><span style="color:#010409"> []</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> add</span><span style="color:#010409">(self, total):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Store a reading of the error counter.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#023B95"> self</span><span style="color:#010409">.last </span><span style="color:#A0111F">is</span><span style="color:#A0111F"> not</span><span style="color:#023B95"> None</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">            if</span><span style="color:#010409"> total </span><span style="color:#A0111F">&lt;</span><span style="color:#023B95"> self</span><span style="color:#010409">.last:</span></span>
+<span class="line"><span style="color:#023B95">                self</span><span style="color:#010409">.new.append(total)</span></span>
+<span class="line"><span style="color:#A0111F">            else</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#023B95">                self</span><span style="color:#010409">.new.append(total </span><span style="color:#A0111F">-</span><span style="color:#023B95"> self</span><span style="color:#010409">.last)</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.last </span><span style="color:#A0111F">=</span><span style="color:#010409"> total</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> is_rising</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Return True if the last three readings all rose.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#512598"> len</span><span style="color:#010409">(</span><span style="color:#023B95">self</span><span style="color:#010409">.new) </span><span style="color:#A0111F">&gt;=</span><span style="color:#023B95"> 3</span><span style="color:#A0111F"> and</span><span style="color:#512598"> min</span><span style="color:#010409">(</span><span style="color:#023B95">self</span><span style="color:#010409">.new[</span><span style="color:#A0111F">-</span><span style="color:#023B95">3</span><span style="color:#010409">:]) </span><span style="color:#A0111F">&gt;</span><span style="color:#023B95"> 0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">uplink </span><span style="color:#A0111F">=</span><span style="color:#010409"> ErrorWatch(</span><span style="color:#032563">&quot;Gi1/0/1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">server </span><span style="color:#A0111F">=</span><span style="color:#010409"> ErrorWatch(</span><span style="color:#032563">&quot;Gi1/0/2&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> total </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#023B95">120</span><span style="color:#010409">, </span><span style="color:#023B95">120</span><span style="color:#010409">, </span><span style="color:#023B95">120</span><span style="color:#010409">, </span><span style="color:#023B95">120</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#010409">    uplink.add(total)</span></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> total </span><span style="color:#A0111F">in</span><span style="color:#010409"> [</span><span style="color:#023B95">40</span><span style="color:#010409">, </span><span style="color:#023B95">55</span><span style="color:#010409">, </span><span style="color:#023B95">71</span><span style="color:#010409">, </span><span style="color:#023B95">90</span><span style="color:#010409">]:</span></span>
+<span class="line"><span style="color:#010409">    server.add(total)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(uplink.is_rising())    </span><span style="color:#59636E"># False</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(server.is_rising())    </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(server.new)            </span><span style="color:#59636E"># [15, 16, 19]</span></span></code></pre>
+<p>Gi1/0/1 has the higher total, but all of its errors are old. Gi1/0/2 gets new ones with every reading, so that is the interface to look at.</p>
+<p><code>if total &lt; self.last</code> handles a counter that someone has cleared. It starts again at 0, so the new total is the number of new errors.</p>
+<p><code>add</code> changes the object and returns nothing. <code>is_rising</code> returns an answer and changes nothing. Try to keep the two kinds of method apart. Then a script can ask as often as it likes, and a <code>print</code> that you add to find a mistake doesn’t alter the result.</p>
+<h2 id="practise">Practise</h2>
+<p>Press Edit in an example above, change it, then press Run.</p>
+<ol>
+<li>Give <code>Switch</code> a method <code>remove_vlan</code> that takes a VLAN out of the list if it is there. After <code>sw1.remove_vlan(10)</code>, <code>sw1.vlans</code> shouldn’t have 10 in it, and <code>sw1.remove_vlan(999)</code> shouldn’t stop the script.</li>
+<li>Give <code>Switch</code> a third argument, <code>location</code>, and create sw1 with it. Then create sw2 without a location and read what Python says.</li>
+<li>Give <code>ErrorWatch</code> a method <code>total_new</code> that returns the sum of all new errors. For <code>server</code> the answer is 50.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/classes.html">classes</a>, with <a href="https://docs.python.org/3/tutorial/classes.html#class-objects">class objects</a> for <code>__init__</code> and <a href="https://docs.python.org/3/tutorial/classes.html#method-objects">method objects</a> for <code>self</code>.</li>
+<li>The language reference on <a href="https://docs.python.org/3/reference/datamodel.html#object.__init__"><code>__init__</code></a>.</li>
+<li>PEP 8 on the <a href="https://peps.python.org/pep-0008/#class-names">names of classes</a> and on <a href="https://peps.python.org/pep-0008/#function-and-method-arguments"><code>self</code></a>.</li>
+</ul></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python-oop/class-variables/">Next chapter<strong>Class variables</strong></a><p class="next-before">Read first: <a href="/protocols/python-oop/">About this deep dive</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inheritance (Python OOP deep dive) | Rogerio Palmares</title><meta name="description" content="Parent classes and subclasses, the method resolution order, help(), changing class variables and methods in a subclass, super(), isinstance."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/python-oop/inheritance/"><meta property="og:title" content="Inheritance (Python OOP deep dive)"><meta property="og:description" content="Parent classes and subclasses, the method resolution order, help(), changing class variables and methods in a subclass, super(), isinstance."><meta property="og:url" content="https://rogeriopalmares.com/protocols/python-oop/inheritance/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Inheritance (Python OOP deep dive)","headline":"Inheritance (Python OOP deep dive)","description":"Parent classes and subclasses, the method resolution order, help(), changing class variables and methods in a subclass, super(), isinstance.","url":"https://rogeriopalmares.com/protocols/python-oop/inheritance/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"><link rel="stylesheet" href="/_astro/_chapter_.Dv7QuFcT.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking">Networking</a><a href="/#security">Security</a><a href="/#automation" aria-current="true">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><article><header class="wrap page-head"><nav class="track kind" aria-label="Chapters in Python OOP"><p><a href="/protocols/python-oop/">Python OOP</a> deep dive, chapter 4 of 8</p><ol role="list"><li><a href="/protocols/python-oop/classes-and-objects/" aria-label="Chapter 1: Classes and objects" title="Classes and objects"><span></span></a></li><li><a href="/protocols/python-oop/class-variables/" aria-label="Chapter 2: Class variables" title="Class variables"><span></span></a></li><li><a href="/protocols/python-oop/class-and-static-methods/" aria-label="Chapter 3: Class methods and static methods" title="Class methods and static methods"><span></span></a></li><li><a href="/protocols/python-oop/inheritance/" aria-label="Chapter 4: Inheritance" title="Inheritance" aria-current="page"><span></span></a></li><li><a href="/protocols/python-oop/composition/" aria-label="Chapter 5: Composition and duck typing" title="Composition and duck typing"><span></span></a></li><li><a href="/protocols/python-oop/special-methods/" aria-label="Chapter 6: Special methods" title="Special methods"><span></span></a></li><li><a href="/protocols/python-oop/properties/" aria-label="Chapter 7: Properties" title="Properties"><span></span></a></li><li><a href="/protocols/python-oop/when-to-use-classes/" aria-label="Chapter 8: When to use a class" title="When to use a class"><span></span></a></li></ol></nav><h1 class="big">Inheritance</h1><p class="lede">After this chapter you can write switch and router classes that share the code of a device class, and say in which class Python finds each method.</p><p class="needs">Builds on <a href="/protocols/python-oop/classes-and-objects/">1. Classes and objects</a>, <a href="/protocols/python-oop/class-variables/">2. Class variables</a> and <a href="/protocols/python-oop/class-and-static-methods/">3. Class methods and static methods</a></p></header><div class="wrap article"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol role="list"><li><a href="#create-a-subclass">Create a subclass</a></li><li><a href="#method-resolution-order">Method resolution order</a></li><li><a href="#change-a-value-in-a-subclass">Change a value in a subclass</a></li><li><a href="#give-a-subclass-its-own-__init__">Give a subclass its own __init__</a></li><li><a href="#extend-a-method">Extend a method</a></li><li><a href="#class-methods-in-a-subclass">Class methods in a subclass</a></li><li><a href="#ask-what-an-object-is">Ask what an object is</a></li><li><a href="#keep-the-chain-short">Keep the chain short</a></li><li><a href="#practise">Practise</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><script>
+  {
+    const box = document.querySelector('.toc details');
+    const narrow = matchMedia('(max-width: 1100px)');
+    const fit = () => { box.open = !narrow.matches; };
+    fit();
+    narrow.addEventListener('change', fit);
+  }
+</script><div class="prose" data-python="/assets/pyodide/314.0.8/"><p><strong>Inheritance</strong> lets a class start with everything that another class has. A switch and a router both have a hostname and a management address, and a monitoring system polls both. You write that once, in a class <code>Device</code>. The classes <code>Switch</code> and <code>Router</code> inherit it and add what only they have.</p>
+<p><code>Device</code> is called the <strong>parent class</strong>, and <code>Switch</code> and <code>Router</code> are its <strong>subclasses</strong>.<sup><a href="#user-content-fn-names" id="user-content-fnref-names" data-footnote-ref="true" aria-describedby="footnote-label">1</a></sup></p>
+<h2 id="create-a-subclass">Create a subclass</h2>
+<p>Write the name of the parent in brackets after the name of the new class:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Device</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">    poll_seconds </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 300</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> polls_per_day</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Return how often this device is polled in a day.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> 86400</span><span style="color:#A0111F"> //</span><span style="color:#023B95"> self</span><span style="color:#010409">.poll_seconds</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> describe</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Return one line for a report.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.hostname</span><span style="color:#A0111F">}</span><span style="color:#032563"> (</span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.address</span><span style="color:#A0111F">}</span><span style="color:#032563">)&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    pass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Router</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    pass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#010409">r1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Router(</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.describe())         </span><span style="color:#59636E"># sw1 (10.255.0.11)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(r1.polls_per_day())     </span><span style="color:#59636E"># 288</span></span></code></pre>
+<p><code>Switch</code> is empty and still has an <code>__init__</code>, a <code>describe</code> and a <code>polls_per_day</code>, because it inherits all three. 86,400 is the number of seconds in a day, so with one poll every 300 seconds there are 288.</p>
+<h2 id="method-resolution-order">Method resolution order</h2>
+<p>How does Python find <code>describe</code> when you call it on sw1? The <a href="/protocols/python-oop/class-variables/">chapter on class variables</a> gave the first two places: the object, then its class. If the name isn’t there either, the search goes on in the parent, then in the parent of the parent, and stops at the first match.</p>
+<p>The order of the classes in this search is the <strong>method resolution order</strong>, or MRO. Every class can show its own:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> step </span><span style="color:#A0111F">in</span><span style="color:#010409"> Switch.</span><span style="color:#023B95">__mro__</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(step.</span><span style="color:#023B95">__name__</span><span style="color:#010409">)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>Switch</span></span>
+<span class="line"><span>Device</span></span>
+<span class="line"><span>object</span></span></code></pre>
+<p>For <code>sw1.describe()</code>, Python looks in the object, then in <code>Switch</code>, and finds the method in <code>Device</code>. The search for <code>__init__</code> takes the same way when you create the switch.</p>
+<p>The last class, <code>object</code>, is Python’s own. Every class inherits from it, even if you don’t write it. If a name isn’t in any of the classes, you get an <code>AttributeError</code>.</p>
+<p>A class can also have two or more parents, as in <code>class Firewall(Router, Logger)</code>. The MRO then puts all of them into one order. In simple cases, that is the first parent with its own parents, and then the second one. Most network scripts don’t need this.<sup><a href="#user-content-fn-mro" id="user-content-fnref-mro" data-footnote-ref="true" aria-describedby="footnote-label">2</a></sup></p>
+<h3 id="let-help-show-it">Let help() show it</h3>
+<p><code>help</code> prints what a class has and where it comes from. This is part of what <code>help(Switch)</code> shows for the class above:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">help</span><span style="color:#010409">(Switch)</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>class Switch(Device)</span></span>
+<span class="line"><span> |  Switch(hostname, address)</span></span>
+<span class="line"><span> |</span></span>
+<span class="line"><span> |  Method resolution order:</span></span>
+<span class="line"><span> |      Switch</span></span>
+<span class="line"><span> |      Device</span></span>
+<span class="line"><span> |      builtins.object</span></span>
+<span class="line"><span> |</span></span>
+<span class="line"><span> |  Methods inherited from Device:</span></span>
+<span class="line"><span> |</span></span>
+<span class="line"><span> |  __init__(self, hostname, address)</span></span>
+<span class="line"><span> |      Initialize self.  See help(type(self)) for accurate signature.</span></span>
+<span class="line"><span> |</span></span>
+<span class="line"><span> |  describe(self)</span></span>
+<span class="line"><span> |      Return one line for a report.</span></span>
+<span class="line"><span> |</span></span>
+<span class="line"><span> |  polls_per_day(self)</span></span>
+<span class="line"><span> |      Return how often this device is polled in a day.</span></span>
+<span class="line"><span> |</span></span>
+<span class="line"><span> |  ----------------------------------------------------------------------</span></span>
+<span class="line"><span> |  Data and other attributes inherited from Device:</span></span>
+<span class="line"><span> |</span></span>
+<span class="line"><span> |  poll_seconds = 300</span></span></code></pre>
+<p>The MRO is at the top. Below it, each group says from which class the methods and the class variables are inherited. The explanations of the methods come from their docstrings, so your own classes get a useful help page if you write them.</p>
+<p>This is most useful with a class that you didn’t write. Try it on <code>ipaddress.IPv4Interface</code>, and you see that it inherits from <code>IPv4Address</code>.</p>
+<h2 id="change-a-value-in-a-subclass">Change a value in a subclass</h2>
+<p>Suppose routers should be polled every minute. Set the class variable in the subclass:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Router</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">    poll_seconds </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 60</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">r1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Router(</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.1&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(r1.polls_per_day())         </span><span style="color:#59636E"># 1440</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.polls_per_day())        </span><span style="color:#59636E"># 288</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(Device.poll_seconds)        </span><span style="color:#59636E"># 300</span></span></code></pre>
+<p>The method <code>polls_per_day</code> exists once, in <code>Device</code>. When it reads <code>self.poll_seconds</code>, the search starts again at the object, so for r1 it finds the 60 in <code>Router</code> before it gets to <code>Device</code>. The parent and the switches aren’t affected.</p>
+<p>This works only because the method says <code>self.poll_seconds</code>. With <code>Device.poll_seconds</code>, every router would be counted with 300 seconds.</p>
+<figure class="figure"><div class="figure-frame figure-scroll" tabindex="0" role="region" aria-label="Diagram" style="--w:720px"><svg viewBox="0 0 720 300" role="img" aria-labelledby="om-title om-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="om-title">How Python looks up a name for the router r1</title>
+<desc id="om-desc">The object r1 has a hostname and an address. Its class Router has poll_seconds 60. The parent class Device has its own poll_seconds of 300, which is not used here, and the methods __init__, polls_per_day and describe, which are. Python searches the object first, then Router, then Device.</desc>
+<defs>
+<marker id="om-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<circle class="d-badge" cx="27" cy="20" r="11"/>
+<text class="d-num" x="27" y="24" text-anchor="middle">1</text>
+<text class="d-t" x="46" y="24">the object</text>
+<circle class="d-badge" cx="273" cy="20" r="11"/>
+<text class="d-num" x="273" y="24" text-anchor="middle">2</text>
+<text class="d-t" x="292" y="24">its class</text>
+<circle class="d-badge" cx="519" cy="20" r="11"/>
+<text class="d-num" x="519" y="24" text-anchor="middle">3</text>
+<text class="d-t" x="538" y="24">the parent class</text>
+<rect class="d-node" x="16" y="42" width="196" height="204" rx="8"/>
+<text class="d-t d-mono" x="30" y="68">r1</text>
+<rect class="d-node-hi" x="30" y="82" width="168" height="34" rx="4"/>
+<text class="d-s d-mono" x="114.0" y="104" text-anchor="middle">hostname</text>
+<rect class="d-node-hi" x="30" y="122" width="168" height="34" rx="4"/>
+<text class="d-s d-mono" x="114.0" y="144" text-anchor="middle">address</text>
+<rect class="d-node" x="262" y="42" width="196" height="204" rx="8"/>
+<text class="d-t d-mono" x="276" y="68">Router</text>
+<rect class="d-node-hi" x="276" y="82" width="168" height="34" rx="4"/>
+<text class="d-s d-mono" x="360.0" y="104" text-anchor="middle">poll_seconds = 60</text>
+<rect class="d-node" x="508" y="42" width="196" height="204" rx="8"/>
+<text class="d-t d-mono" x="522" y="68">Device</text>
+<rect class="d-zone-c" x="522" y="82" width="168" height="34" rx="4"/>
+<text class="d-s d-mono" x="606.0" y="104" text-anchor="middle">poll_seconds = 300</text>
+<rect class="d-node-hi" x="522" y="122" width="168" height="34" rx="4"/>
+<text class="d-s d-mono" x="606.0" y="144" text-anchor="middle">__init__()</text>
+<rect class="d-node-hi" x="522" y="162" width="168" height="34" rx="4"/>
+<text class="d-s d-mono" x="606.0" y="184" text-anchor="middle">polls_per_day()</text>
+<rect class="d-node-hi" x="522" y="202" width="168" height="34" rx="4"/>
+<text class="d-s d-mono" x="606.0" y="224" text-anchor="middle">describe()</text>
+<line class="d-msg" x1="214" y1="180" x2="258" y2="180" marker-end="url(#om-a)"/>
+<line class="d-msg" x1="460" y1="180" x2="504" y2="180" marker-end="url(#om-a)"/>
+<rect class="d-node-hi" x="16" y="268" width="22" height="18" rx="3"/>
+<text class="d-s" x="48" y="282">used for r1</text>
+<rect class="d-zone-c" x="150" y="268" width="22" height="18" rx="3"/>
+<text class="d-s" x="182" y="282">hidden by the value in Router</text>
+</svg>
+</div><figcaption><p><strong>Where Python finds each name for r1.</strong> It looks in the object first, then in <code>Router</code>, then in <code>Device</code>. The interval comes from the subclass, and the methods come from the parent.</p></figcaption></figure>
+<h2 id="give-a-subclass-its-own-__init__">Give a subclass its own __init__</h2>
+<p>A switch has VLANs, and a router that runs BGP has an AS number. The parent knows neither, so each subclass needs an <code>__init__</code> with one more value. That new <code>__init__</code> replaces the inherited one, because Python finds it first and stops there. The hostname and the address would then never be set.</p>
+<p><code>super()</code> solves this. It gives access to the methods of the next class in the MRO, so the subclass can run the parent’s <code>__init__</code> and then add its own part:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address, vlans</span><span style="color:#A0111F">=</span><span style="color:#023B95">None</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#023B95">        super</span><span style="color:#010409">().</span><span style="color:#512598">__init__</span><span style="color:#010409">(hostname, address)</span></span>
+<span class="line"><span style="color:#A0111F">        if</span><span style="color:#010409"> vlans </span><span style="color:#A0111F">is</span><span style="color:#023B95"> None</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#010409">            vlans </span><span style="color:#A0111F">=</span><span style="color:#010409"> [</span><span style="color:#023B95">1</span><span style="color:#010409">]</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.vlans </span><span style="color:#A0111F">=</span><span style="color:#010409"> vlans</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Router</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">    poll_seconds </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 60</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address, asn):</span></span>
+<span class="line"><span style="color:#023B95">        super</span><span style="color:#010409">().</span><span style="color:#512598">__init__</span><span style="color:#010409">(hostname, address)</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.asn </span><span style="color:#A0111F">=</span><span style="color:#010409"> asn</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch(</span><span style="color:#032563">&quot;sw1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.11&quot;</span><span style="color:#010409">, [</span><span style="color:#023B95">1</span><span style="color:#010409">, </span><span style="color:#023B95">10</span><span style="color:#010409">, </span><span style="color:#023B95">20</span><span style="color:#010409">])</span></span>
+<span class="line"><span style="color:#010409">r1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Router(</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.1&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">65001</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(sw1.hostname, sw1.vlans)    </span><span style="color:#59636E"># sw1 [1, 10, 20]</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(r1.hostname, r1.asn)        </span><span style="color:#59636E"># r1 65001</span></span></code></pre>
+<p>You could copy the two lines from <code>Device</code> into each subclass instead. Then a change to <code>Device</code> would also have to be made in every copy.</p>
+<p><code>vlans=None</code> stands in the definition and not <code>vlans=[1]</code>, because Python creates a default only once. All switches would share that one list, as with <a href="/protocols/python-oop/class-variables/#never-put-a-list-in-the-class-body">a list in the class body</a>.</p>
+<p>If you forget the line with <code>super()</code>, creating the object works. The error comes later, in a method that needs the missing value:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run" data-raises><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> BadRouter</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address, asn):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.asn </span><span style="color:#A0111F">=</span><span style="color:#010409"> asn</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">r9 </span><span style="color:#A0111F">=</span><span style="color:#010409"> BadRouter(</span><span style="color:#032563">&quot;r9&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.9&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">65009</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(r9.describe())</span></span>
+<span class="line"><span style="color:#59636E"># AttributeError: &#39;BadRouter&#39; object has no attribute &#39;hostname&#39;</span></span></code></pre>
+<h2 id="extend-a-method">Extend a method</h2>
+<p>A subclass can define a method that the parent has too. This is called <strong>overriding</strong> the method. If you want to add to the parent’s version and not replace it, call it through <code>super()</code>:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Router</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#010409">    poll_seconds </span><span style="color:#A0111F">=</span><span style="color:#023B95"> 60</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address, asn):</span></span>
+<span class="line"><span style="color:#023B95">        super</span><span style="color:#010409">().</span><span style="color:#512598">__init__</span><span style="color:#010409">(hostname, address)</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.asn </span><span style="color:#A0111F">=</span><span style="color:#010409"> asn</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> describe</span><span style="color:#010409">(self):</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> super</span><span style="color:#010409">().describe() </span><span style="color:#A0111F">+</span><span style="color:#A0111F"> f</span><span style="color:#032563">&quot;, AS </span><span style="color:#A0111F">{</span><span style="color:#023B95">self</span><span style="color:#010409">.asn</span><span style="color:#A0111F">}</span><span style="color:#032563">&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">r1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Router(</span><span style="color:#032563">&quot;r1&quot;</span><span style="color:#010409">, </span><span style="color:#032563">&quot;10.255.0.1&quot;</span><span style="color:#010409">, </span><span style="color:#023B95">65001</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">for</span><span style="color:#010409"> device </span><span style="color:#A0111F">in</span><span style="color:#010409"> [sw1, r1]:</span></span>
+<span class="line"><span style="color:#512598">    print</span><span style="color:#010409">(device.describe())</span></span></code></pre>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>sw1 (10.255.0.11)</span></span>
+<span class="line"><span>r1 (10.255.0.1), AS 65001</span></span></code></pre>
+<p>The loop makes the same call on both devices, and each answers in its own way. It doesn’t need an <code>if</code> to find out what kind of device it has.</p>
+<h2 id="class-methods-in-a-subclass">Class methods in a subclass</h2>
+<p>A class method receives the class that it was called on. For an inherited one, that is the subclass:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Device</span><span style="color:#010409">:</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> __init__</span><span style="color:#010409">(self, hostname, address):</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.hostname </span><span style="color:#A0111F">=</span><span style="color:#010409"> hostname</span></span>
+<span class="line"><span style="color:#023B95">        self</span><span style="color:#010409">.address </span><span style="color:#A0111F">=</span><span style="color:#010409"> address</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">    @</span><span style="color:#023B95">classmethod</span></span>
+<span class="line"><span style="color:#A0111F">    def</span><span style="color:#512598"> from_csv</span><span style="color:#010409">(cls, line):</span></span>
+<span class="line"><span style="color:#032563">        &quot;&quot;&quot;Create a device from &#39;hostname,address&#39;.&quot;&quot;&quot;</span></span>
+<span class="line"><span style="color:#010409">        hostname, address </span><span style="color:#A0111F">=</span><span style="color:#010409"> line.split(</span><span style="color:#032563">&quot;,&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"><span style="color:#A0111F">        return</span><span style="color:#023B95"> cls</span><span style="color:#010409">(hostname, address)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#A0111F">class</span><span style="color:#702C00"> Switch</span><span style="color:#010409">(</span><span style="color:#023B95">Device</span><span style="color:#010409">):</span></span>
+<span class="line"><span style="color:#A0111F">    pass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#010409">sw1 </span><span style="color:#A0111F">=</span><span style="color:#010409"> Switch.from_csv(</span><span style="color:#032563">&quot;sw1,10.255.0.11&quot;</span><span style="color:#010409">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#023B95">type</span><span style="color:#010409">(sw1).</span><span style="color:#023B95">__name__</span><span style="color:#010409">)    </span><span style="color:#59636E"># Switch</span></span></code></pre>
+<p><code>cls</code> is <code>Switch</code> here, so the constructor that is written in <code>Device</code> creates a switch. That is the reason to write <code>cls(...)</code> in an alternative constructor and not <code>Device(...)</code>, which would create a plain <code>Device</code> every time.</p>
+<h2 id="ask-what-an-object-is">Ask what an object is</h2>
+<p><code>isinstance</code> checks whether an object belongs to a class or to one of its subclasses. <code>issubclass</code> does the same for two classes:</p>
+<pre class="astro-code github-light-high-contrast" style="background-color:#ffffff;color:#010409;overflow-x:auto" tabindex="0" data-language="python" data-example="run"><code><span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">isinstance</span><span style="color:#010409">(sw1, Switch))       </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">isinstance</span><span style="color:#010409">(sw1, Device))       </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">issubclass</span><span style="color:#010409">(Switch, Device))    </span><span style="color:#59636E"># True</span></span>
+<span class="line"><span style="color:#512598">print</span><span style="color:#010409">(</span><span style="color:#512598">issubclass</span><span style="color:#010409">(Device, Switch))    </span><span style="color:#59636E"># False</span></span></code></pre>
+<p>A switch is a device, but not every device is a switch. <code>isinstance</code> is useful to pick some objects out of a mixed list, such as all switches in an inventory. If you find yourself writing <code>if isinstance(...)</code> to decide how to do something, consider a method that each subclass overrides, such as <code>describe</code> above.</p>
+<h2 id="keep-the-chain-short">Keep the chain short</h2>
+<p>Use inheritance when the subclass really is a kind of the parent: a router is a device. If you only want to use some code from another class, the <a href="/protocols/python-oop/composition/">next chapter</a> has a better way.</p>
+<p>Also avoid many levels. With four classes above each other, you may have to read all four to know what one method does.</p>
+<h2 id="practise">Practise</h2>
+<ol>
+<li>Create a class <code>Firewall</code> that inherits from the first <code>Device</code>, with a <code>poll_seconds</code> of 30. <code>polls_per_day()</code> should return 2880.</li>
+<li>Give <code>Firewall</code> its own <code>__init__</code> with a list of <code>zones</code>. Then remove the line with <code>super()</code> and see which call fails.</li>
+<li>Override <code>describe</code> in <code>Switch</code> so that the line ends with the number of VLANs.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>The Python tutorial on <a href="https://docs.python.org/3/tutorial/classes.html#inheritance">inheritance</a>, and the documentation of <a href="https://docs.python.org/3/library/functions.html#super">super</a>, <a href="https://docs.python.org/3/library/functions.html#isinstance">isinstance</a> and <a href="https://docs.python.org/3/library/functions.html#help">help</a>.</li>
+<li>The text of <code>help(Switch)</code> is shortened from Python 3.13. Other versions can format it differently.</li>
+</ul>
+<section data-footnotes="true" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-names">
+<p>You will also meet base class and superclass for the parent, and child class or derived class for the subclass. The Python documentation uses base class and derived class. <a href="#user-content-fnref-names" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-mro">
+<p>The exact rules are in <a href="https://docs.python.org/3/howto/mro.html">The Python 2.3 Method Resolution Order</a>, which still describes current versions. <a href="#user-content-fnref-mro" data-footnote-backref aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></div></article><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/python-oop/composition/">Next chapter<strong>Composition and duck typing</strong></a><p class="next-before">Previous chapter: <a href="/protocols/python-oop/class-and-static-methods/">3. Class methods and static methods</a></p></div></nav><script type="module" src="/_astro/Column.astro_astro_type_script_index_0_lang.B6ZT_Cnt.js"></script></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>

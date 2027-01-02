@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BGP deep dive | Rogerio Palmares</title><meta name="description" content="BGP explained with captures: sessions and states, UPDATE and path attributes, iBGP, best path selection, routing policy, traffic engineering, route reflectors, convergence, MP-BGP, leaks and hijacks, RPKI, tuning and troubleshooting."><meta name="author" content="Rogerio Palmares"><link rel="canonical" href="https://rogeriopalmares.com/protocols/bgp/"><meta property="og:title" content="BGP deep dive"><meta property="og:description" content="BGP explained with captures: sessions and states, UPDATE and path attributes, iBGP, best path selection, routing policy, traffic engineering, route reflectors, convergence, MP-BGP, leaks and hijacks, RPKI, tuning and troubleshooting."><meta property="og:url" content="https://rogeriopalmares.com/protocols/bgp/"><meta property="og:site_name" content="Rogerio Palmares"><meta property="og:locale" content="en_GB"><meta property="og:type" content="website"><meta property="og:image" content="https://rogeriopalmares.com/assets/img/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Rogerio Palmares"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/_astro/atkinson-hyperlegible-next-latin-wght-normal.C_xdwKcO.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light only"><script>document.documentElement.className = 'js';</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"BGP deep dive","headline":"BGP deep dive","description":"BGP explained with captures: sessions and states, UPDATE and path attributes, iBGP, best path selection, routing policy, traffic engineering, route reflectors, convergence, MP-BGP, leaks and hijacks, RPKI, tuning and troubleshooting.","url":"https://rogeriopalmares.com/protocols/bgp/","image":"https://rogeriopalmares.com/assets/img/social-card.png","author":{"@type":"Person","name":"Rogerio Palmares","url":"https://rogeriopalmares.com/about/"}}</script><link rel="stylesheet" href="/_astro/Base.B2F6QhRC.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header wrap"><a class="site-name" href="/">Rogerio Palmares</a><button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Main"><a href="/#networking" aria-current="true">Networking</a><a href="/#security">Security</a><a href="/#automation">Automation</a><a href="/about/">About</a></nav></header><main id="content" tabindex="-1"><div class="wrap page-head"><p class="meta kind">Deep dive, 15 chapters</p><h1 class="giant">BGP</h1><p class="lede">BGP carries routes between the networks that make up the Internet, and lets each of them decide which routes it uses and passes on. These chapters start with one route on its way across five networks, and end with a hijack and the checks that stop it.</p></div><section class="wrap subject" aria-labelledby="chapters"><h2 id="chapters">Chapters</h2><ol class="chapters" role="list"><li><span aria-hidden="true">1</span><div><a href="/protocols/bgp/overview/">How BGP works</a><p>Autonomous systems, prefixes and AS paths, eBGP and iBGP, best path selection, policy and the five BGP message types in outline.</p></div></li><li><span aria-hidden="true">2</span><div><a href="/protocols/bgp/session/">Peers and sessions</a><p>TCP port 179, OPEN fields, capabilities, hold time and keepalives, session states, collisions, multihop, and reasons why a session stays down.</p></div></li><li><span aria-hidden="true">3</span><div><a href="/protocols/bgp/updates/">Announcing and withdrawing routes</a><p>UPDATE and withdrawal, implicit withdrawal, End-of-RIB, Adj-RIB-In, Loc-RIB and Adj-RIB-Out, route refresh, network statements and aggregation.</p></div></li><li><span aria-hidden="true">4</span><div><a href="/protocols/bgp/attributes/">Path attributes</a><p>AS_PATH and loop detection, NEXT_HOP, ORIGIN, LOCAL_PREF, MULTI_EXIT_DISC and COMMUNITIES, and how far each attribute travels.</p></div></li><li><span aria-hidden="true">5</span><div><a href="/protocols/bgp/ibgp/">BGP inside your AS</a><p>iBGP rules, the full mesh, next-hop-self, loopback sessions, the division of work with the IGP, and synchronising all routers of an AS.</p></div></li><li><span aria-hidden="true">6</span><div><a href="/protocols/bgp/best-path/">Best path selection</a><p>The decision process step by step, MED comparison, eBGP over iBGP, IGP cost, router ID, vendor differences and BGP multipath, with nine tables to solve.</p></div></li><li><span aria-hidden="true">7</span><div><a href="/protocols/bgp/policy/">Routing policy</a><p>Import and export policy, customer, peer and provider relations, communities, default deny (RFC 8212), prefix filters and route servers at exchange points.</p></div></li><li><span aria-hidden="true">8</span><div><a href="/protocols/bgp/traffic/">Traffic engineering with two providers</a><p>Outbound control with local preference, inbound control with AS path prepending, more specific prefixes, MED and provider communities, and multihoming designs.</p></div></li><li><span aria-hidden="true">9</span><div><a href="/protocols/bgp/reflectors/">Route reflectors</a><p>Clients and non-clients, reflection rules, ORIGINATOR_ID and CLUSTER_LIST, hidden paths, ADD-PATH, placement, redundancy and confederations.</p></div></li><li><span aria-hidden="true">10</span><div><a href="/protocols/bgp/convergence/">How fast BGP recovers</a><p>Failure detection by link state, hold timer and BFD, withdrawal and path hunting, MRAI, graceful shutdown, graceful restart and route flap damping, with measured outages.</p></div></li><li><span aria-hidden="true">11</span><div><a href="/protocols/bgp/families/">Address families and IPv6</a><p>Multiprotocol BGP, AFI and SAFI, MP_REACH_NLRI and MP_UNREACH_NLRI, IPv6 sessions, IPv4 routes with IPv6 next hops and unnumbered peering.</p></div></li><li><span aria-hidden="true">12</span><div><a href="/protocols/bgp/leaks/">Route leaks, hijacks and session protection</a><p>Route leaks, exact-prefix and more specific hijacks, maximum prefix limits, prefix filters, GTSM, TCP MD5 and TCP-AO.</p></div></li><li><span aria-hidden="true">13</span><div><a href="/protocols/bgp/rpki/">RPKI and secure routing</a><p>ROAs, validators and the RTR protocol, route origin validation, maxLength, forged origins, BGP roles and ONLY_TO_CUSTOMER, ASPA and BGPsec.</p></div></li><li><span aria-hidden="true">14</span><div><a href="/protocols/bgp/tuning/">Tuning BGP</a><p>Next-hop tracking, ADD-PATH and best external, BFD and timers, update groups, table size and memory, TCP segment size, MRAI, and a starting configuration with measurements.</p></div></li><li><span aria-hidden="true">15</span><div><a href="/protocols/bgp/troubleshooting/">Troubleshooting BGP</a><p>Order of checks for sessions and routes, reading show bgp output, missing and unused routes, wrong exits, and a session that hangs because of the MTU.</p></div></li></ol></section><div class="wrap"><div class="prose chapter-prose"><h2 id="before-you-start">Before you start</h2>
+<p>You should know IP addresses, prefixes and what a routing table is. It also helps to know what an interior routing protocol does. The <a href="/protocols/ospf/overview/">first chapter on OSPF</a> is enough for that. You don’t need to know BGP, because each chapter explains its own terms.</p>
+<p>If BGP is new to you, read the chapters in order. Each one uses only what the earlier ones explained, and says at the top which of them it builds on. If you are here to solve a problem, start with <a href="/protocols/bgp/troubleshooting/">the last chapter</a>. It lists the checks in order and links back to the explanations.</p>
+<h2 id="the-network">The network</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Router</th>
+<th>Network</th>
+<th>What it does here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>AS 64500, ours</td>
+<td>connected to provider A, and the router we follow</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>AS 64500, ours</td>
+<td>connected to provider B</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>AS 64500, ours</td>
+<td>connected to our customer, and later a route reflector</td>
+</tr>
+<tr>
+<td>A</td>
+<td>AS 64501</td>
+<td>our first provider</td>
+</tr>
+<tr>
+<td>B</td>
+<td>AS 64502</td>
+<td>our second provider, also connected to A</td>
+</tr>
+<tr>
+<td>C</td>
+<td>AS 64520</td>
+<td>our customer</td>
+</tr>
+<tr>
+<td>D</td>
+<td>AS 64510</td>
+<td>a distant network behind B</td>
+</tr>
+<tr>
+<td>X</td>
+<td>AS 64530</td>
+<td>a customer of A that announces D’s prefix (chapters 12 and 13)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="where-the-packets-come-from">Where the packets come from</h2>
+<p>Each router is a copy of FRRouting, a free routing software, and they are joined by virtual cables. The captures show the BGP sessions between them. The IPv6 messages in chapter 11 come from GoBGP, another free implementation.</p>
+<p>The messages and attributes follow the standards, so you’ll see the same ones on Cisco or Juniper routers. Defaults differ between vendors, and the text says so where it matters. The times belong to the example network. It has a handful of routes and forwards packets in software, so a router with a full Internet table will take longer.</p>
+<p>Optimal route reflection, best external, prefix-independent convergence, confederations, BGP unnumbered, TCP-AO, ASPA and BGPsec weren’t tested. What the chapters say about these comes from the RFCs and drafts.</p>
+<p><a href="/assets/captures/bgp.zip">Download the captures</a> (ZIP) and open them in Wireshark beside the text.</p></div></div><nav class="next" aria-label="Before and after this page"><div class="wrap"><a class="next-main" href="/protocols/bgp/overview/">Start with chapter 1<strong>How BGP works</strong></a><p class="next-before">Read first: <a href="/protocols/ospf/">OSPF</a></p></div></nav></main><footer class="site-footer"><div class="wrap"><p>Free to read. Views are my own, not my employer’s.</p><nav aria-label="More"><a href="/protocols/">Deep dives</a><a href="/notes/">Articles</a><a href="/talks/">Talks</a><a href="https://www.linkedin.com/in/rogeriopalmares/" rel="me">LinkedIn</a><a href="/feed.xml">RSS</a></nav></div></footer><script type="module">var e=document.querySelector(`.menu-button`),t=t=>{e.setAttribute(`aria-expanded`,String(t)),e.textContent=t?`Close`:`Menu`};e.addEventListener(`click`,()=>t(e.getAttribute(`aria-expanded`)!==`true`)),document.querySelector(`#menu`).addEventListener(`click`,()=>t(!1)),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});</script></body></html>
